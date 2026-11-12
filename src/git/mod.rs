@@ -113,15 +113,35 @@ impl Repo {
         self.run(&["rev-parse", "--verify", "--quiet", "HEAD"]).is_err()
     }
 
-    fn run(&self, args: &[&str]) -> Result<String> {
+    pub(crate) fn run(&self, args: &[&str]) -> Result<String> {
         run_in(&self.root, args)
     }
 }
 
 fn run_in(dir: &Path, args: &[&str]) -> Result<String> {
-    let output = Command::new("git")
-        .arg("-C")
-        .arg(dir)
+    run(Some(dir), args)
+}
+
+/// Voert git uit zonder repository, bijvoorbeeld voor `git config --file`.
+pub(crate) fn run_plain(args: &[&str]) -> Result<String> {
+    run(None, args)
+}
+
+/// Maakt van "sleutel bestaat niet" (foutcode `code`) een `None` in plaats van een fout.
+pub(crate) fn absent_on(code: i32, result: Result<String>) -> Result<Option<String>> {
+    match result {
+        Ok(out) => Ok(Some(out)),
+        Err(GitError::Failed { code: Some(c), .. }) if c == code => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+fn run(dir: Option<&Path>, args: &[&str]) -> Result<String> {
+    let mut command = Command::new("git");
+    if let Some(dir) = dir {
+        command.arg("-C").arg(dir);
+    }
+    let output = command
         // Paden met niet-ASCII-tekens ongewijzigd teruggeven in plaats van als \303\251.
         .args(["-c", "core.quotepath=false"])
         .args(args)
