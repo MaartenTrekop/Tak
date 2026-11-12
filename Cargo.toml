@@ -1,0 +1,7 @@
+[package]
+name = "tak"
+version = "0.1.0"
+edition = "2021"
+description = "Git client: leeslaag bovenop de git CLI"
+
+[dependencies]
