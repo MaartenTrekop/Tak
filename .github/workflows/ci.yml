@@ -52,8 +52,8 @@ jobs:
           key: venster-windows-${{ hashFiles('Cargo.lock') }}
       - name: Bouwen
         working-directory: app
-        # --no-bundle: alleen de executable, geen installatieprogramma.
-        run: npx --yes @tauri-apps/cli@2 build --no-bundle -- --locked
+        # Bouwt de executable en een installatieprogramma (NSIS).
+        run: npx --yes @tauri-apps/cli@2 build -- --locked
       - name: Programma starten
         # Bewijst dat het venster-programma start en niet meteen afsluit.
         shell: pwsh
@@ -71,6 +71,12 @@ jobs:
         with:
           name: tak-venster-windows
           path: target/release/tak-gui.exe
+          if-no-files-found: error
+      - name: Installatieprogramma bewaren
+        uses: actions/upload-artifact@v7
+        with:
+          name: tak-installer-windows
+          path: target/release/bundle/nsis/*.exe
           if-no-files-found: error
 
   test:

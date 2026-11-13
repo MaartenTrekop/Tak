@@ -161,6 +161,15 @@
     'Account {id} was saved.': 'Account {id} is opgeslagen.',
     'Terminal': 'Terminal',
     'Pages': "Pagina's",
+    'Resolve in lazygit': 'Oplossen in lazygit',
+    'Fetch automatically': 'Automatisch ophalen',
+    'Off': 'Uit',
+    'Every 5 minutes': 'Elke 5 minuten',
+    'Every 15 minutes': 'Elke 15 minuten',
+    'Every 30 minutes': 'Elke 30 minuten',
+    'Rules updated {changed} after an automatic fetch.': 'Regels hebben {changed} bijgewerkt na automatisch ophalen.',
+    'After an automatic fetch, rules stopped for {blocked}. See Rules.': 'Na automatisch ophalen zijn regels gestopt voor {blocked}. Zie Regels.',
+    'last run {time}': 'laatst uitgevoerd {time}',
     'Rules': 'Regels',
     'Preview': 'Voorbeeld',
     'Changes in the selected file': 'Wijzigingen in het geselecteerde bestand',
@@ -311,8 +320,10 @@
     light: prefs.get('tak.theme', 'dark') === 'light',
     menu: null, // 'repo' of 'acc'
     toastTimer: null,
-    term: { open: false, tab: 'lazygit', sessions: {} },
-    page: 'history', // 'history' of 'rules'
+    term: { tab: 'lazygit', sessions: {} },
+    autoFetch: Number(prefs.get('tak.autoFetch', 0)) || 0, // minuten; 0 is uit
+    lastFetch: Date.now(),
+    page: 'history', // 'history', 'rules' of 'terminal'
     file: null, // geselecteerd bestand in de lijst met lokale wijzigingen
     diff: null, // het voorbeeld van dat bestand
     rules: [],
@@ -501,8 +512,9 @@
       const snap = await invoke('snapshot', { path });
       if (state.repo !== snap.root) {
         closeTerminals();
-        state.results = {};
+        state.results = prefs.get(`tak.results.${snap.root}`, {});
         state.ruleSel = null;
+        if (state.page === 'terminal') state.page = 'history';
       }
       state.repo = snap.root;
       state.selected = snap.branch;
@@ -570,6 +582,7 @@
   function fetchAll() {
     return act(t('Fetching'), async () => {
       await invoke('fetch', { path: state.repo });
+      state.lastFetch = Date.now();
       const ran = await runFetchRules();
       await refresh();
       const changed = plural(ran.changed, 'branch', 'branches');
@@ -972,7 +985,8 @@
     renderTerminal();
     $('page-history').hidden = state.page !== 'history';
     $('page-rules').hidden = state.page !== 'rules';
-    for (const page of ['history', 'rules']) {
+    $('page-terminal').hidden = state.page !== 'terminal';
+    for (const page of ['history', 'rules', 'terminal']) {
       const on = state.page === page;
       $(`nav-${page}`).className = `nav-item${on ? ' on' : ''}`;
       if (on) $(`nav-${page}`).setAttribute('aria-current', 'page');
@@ -1014,7 +1028,7 @@
   }
 
   function fitSession(session) {
-    if (!session || session.dead || $('term-body').hidden) return;
+    if (!session || session.dead || $('page-terminal').hidden) return;
     try {
       session.fit.fit();
     } catch (e) {
@@ -1071,10 +1085,18 @@
 
   function showTerminal(tab) {
     if (!state.repo) return;
-    state.term.open = true;
+    state.page = 'terminal';
     state.term.tab = tab;
-    renderTerminal();
+    renderAll();
     ensureSession(tab);
+  }
+
+  /// Wisselt van pagina. Wie de terminal verlaat, ziet daarna wat daar veranderd is.
+  function showPage(page) {
+    const leavingTerminal = state.page === 'terminal' && page !== 'terminal';
+    state.page = page;
+    renderAll();
+    if (leavingTerminal) quietRefresh();
   }
 
   function closeTerminals() {
@@ -1085,26 +1107,18 @@
       session.term.dispose();
     }
     state.term.sessions = {};
-    state.term.open = false;
     for (const tab of ['lazygit', 'shell']) $(`term-${tab}`).replaceChildren();
   }
 
   function renderTerminal() {
-    const { open, tab } = state.term;
+    const visible = state.page === 'terminal';
     for (const name of ['lazygit', 'shell']) {
-      const on = open && tab === name;
+      const on = visible && state.term.tab === name;
       $(`tab-${name}`).className = `tab mono${on ? ' on' : ''}`;
       $(`tab-${name}`).setAttribute('aria-pressed', String(on));
-      $(`term-${name}`).hidden = tab !== name;
+      $(`term-${name}`).hidden = state.term.tab !== name;
     }
-    $('term-body').hidden = !open;
     $('term-note').textContent = state.snap ? t('Runs in {folder}', { folder: state.snap.name }) : '';
-    const toggle = $('term-toggle');
-    const label = t(open ? 'Collapse terminal' : 'Expand terminal');
-    toggle.setAttribute('aria-label', label);
-    toggle.title = label;
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.replaceChildren(icon(open ? ICONS.down : ICONS.up, 14));
     $('lazygit-btn').disabled = !state.snap;
   }
 
@@ -1155,6 +1169,33 @@
 
   const stoppedRules = () => state.rules.filter((r) => r.enabled && state.results[r.id] && state.results[r.id].steps.some((x) => x.blocked)).length;
 
+  function setResult(id, steps, applied) {
+    state.results[id] = { steps, applied, at: Math.floor(Date.now() / 1000) };
+    prefs.set(`tak.results.${state.repo}`, state.results);
+  }
+
+  /// Haalt op de achtergrond op en draait de regels die daarop wachten. Een mislukte poging
+  /// (bijvoorbeeld zonder netwerk) geeft geen melding; de volgende poging komt vanzelf.
+  async function autoFetchTick() {
+    if (!state.autoFetch || !state.repo || !state.snap || !state.snap.hasRemote || state.busy) return;
+    if (Date.now() - state.lastFetch < state.autoFetch * 60000) return;
+    state.lastFetch = Date.now();
+    state.busy = t('Fetching');
+    renderAll();
+    try {
+      await invoke('fetch', { path: state.repo });
+      const ran = await runFetchRules();
+      await refresh();
+      if (ran.blocked) note(t('After an automatic fetch, rules stopped for {blocked}. See Rules.', { blocked: plural(ran.blocked, 'branch', 'branches') }), 'info');
+      else if (ran.changed) note(t('Rules updated {changed} after an automatic fetch.', { changed: plural(ran.changed, 'branch', 'branches') }), 'ok');
+    } catch (e) {
+      // Stil: zie de toelichting hierboven.
+    } finally {
+      state.busy = null;
+      renderAll();
+    }
+  }
+
   async function loadRules() {
     if (!state.repo) return;
     try {
@@ -1168,7 +1209,7 @@
   function runRule(id, apply) {
     return act(t(apply ? 'Running rule' : 'Checking rule'), async () => {
       const steps = await invoke('rule_run', { path: state.repo, id, apply });
-      state.results[id] = { steps, applied: apply };
+      setResult(id, steps, apply);
       state.ruleSel = id;
       if (apply) await refresh();
     });
@@ -1180,7 +1221,7 @@
     const total = { count: due.length, changed: 0, blocked: 0 };
     for (const rule of due) {
       const steps = await invoke('rule_run', { path: state.repo, id: rule.id, apply: true });
-      state.results[rule.id] = { steps, applied: true };
+      setResult(rule.id, steps, true);
       total.changed += steps.filter((x) => x.changed).length;
       total.blocked += steps.filter((x) => x.blocked).length;
     }
@@ -1198,6 +1239,7 @@
     return act(t('Remove rule {name}', rule), async () => {
       await invoke('rule_remove', { path: state.repo, id: rule.id });
       delete state.results[rule.id];
+      prefs.set(`tak.results.${state.repo}`, state.results);
       if (state.ruleSel === rule.id) state.ruleSel = null;
       await loadRules();
     });
@@ -1271,7 +1313,8 @@
     const result = rule && state.results[rule.id];
     $('rule-result').hidden = !result;
     if (!result) return;
-    $('rule-result-kind').textContent = t(result.applied ? 'Result' : 'Check (nothing was changed)');
+    $('rule-lazygit').hidden = !result.steps.some((x) => x.code === 'conflict');
+    $('rule-result-kind').textContent = `${t(result.applied ? 'Result' : 'Check (nothing was changed)')}${result.at ? ` · ${t('last run {time}', { time: when(result.at) })}` : ''}`;
     $('rule-result-title').textContent = rule.name;
     $('rule-steps').replaceChildren(...(result.steps.length ? result.steps.map((step) => {
       const cls = stepClass(step);
@@ -1405,20 +1448,20 @@
   $('lazygit-btn').addEventListener('click', () => showTerminal('lazygit'));
   $('tab-lazygit').addEventListener('click', () => showTerminal('lazygit'));
   $('tab-shell').addEventListener('click', () => showTerminal('shell'));
-  $('term-toggle').addEventListener('click', () => {
-    if (state.term.open) {
-      state.term.open = false;
-      renderTerminal();
-      // In de terminal kan van alles veranderd zijn; lees de repository opnieuw.
-      quietRefresh();
-    } else {
-      showTerminal(state.term.tab);
-    }
-  });
   // De focus verlaat de terminal: wat daar gedaan is, moet in de rest van het scherm te zien zijn.
   $('term-body').addEventListener('focusout', () => setTimeout(quietRefresh, 300));
-  $('nav-history').addEventListener('click', () => { state.page = 'history'; renderAll(); });
-  $('nav-rules').addEventListener('click', () => { state.page = 'rules'; renderAll(); });
+  $('nav-history').addEventListener('click', () => showPage('history'));
+  $('nav-rules').addEventListener('click', () => showPage('rules'));
+  $('nav-terminal').addEventListener('click', () => showTerminal(state.term.tab));
+  $('rule-lazygit').addEventListener('click', () => showTerminal('lazygit'));
+  $('s-autofetch').addEventListener('change', () => {
+    state.autoFetch = Number($('s-autofetch').value) || 0;
+    state.lastFetch = Date.now();
+    prefs.set('tak.autoFetch', state.autoFetch);
+  });
+  // Eens per minuut kijken of het tijd is om op te halen. De gebeurtenis maakt het testbaar.
+  window.addEventListener('tak:tick', autoFetchTick);
+  setInterval(() => window.dispatchEvent(new window.Event('tak:tick')), 60000);
   $('rule-new').addEventListener('click', () => { state.ruleForm = !state.ruleForm; renderRuleForm(); if (state.ruleForm) $('r-name').focus(); });
   $('rule-cancel').addEventListener('click', () => { state.ruleForm = false; renderRuleForm(); });
   $('rule-form').addEventListener('submit', saveRule);
@@ -1451,6 +1494,7 @@
   $('push-after').checked = prefs.get('tak.pushAfter', false);
   $('s-lang').value = state.lang;
   $('s-theme').value = state.light ? 'light' : 'dark';
+  $('s-autofetch').value = String(state.autoFetch);
   applyLanguage();
   renderAll();
   const last = prefs.get('tak.repo', null);

@@ -47,18 +47,25 @@ Stap 6: regels en het bestandsvoorbeeld.
 - regels draaien op verzoek of na elke keer ophalen, en staan per repository in `.git/tak-rules`
 - naast de bestandenlijst staat een voorbeeld van de wijzigingen in het geselecteerde bestand
 
-Nog niet: rebasen als regel (daar is een force-push voor nodig), en ophalen op een timer.
+Stap 7: afwerking.
+
+- de terminal is een eigen pagina (History, Rules, Terminal in het menu links) in plaats van een balk onderaan
+- automatisch ophalen in Settings (uit, of elke 5, 15 of 30 minuten); daarna draaien de regels die op ophalen wachten
+- de laatste uitkomst per regel wordt per repository onthouden
+- GitHub Actions bouwt ook een installatieprogramma voor Windows (artifact `tak-installer-windows`)
+
+Nog niet: rebasen als regel (daar is een force-push voor nodig), ondertekenen van het programma, en inloggen bij GitHub of Azure DevOps voor pull requests.
 
 ## Programma met venster
 
-GitHub Actions bouwt bij elke push `tak-gui.exe` voor Windows (artifact `tak-venster-windows`).
+GitHub Actions bouwt bij elke push `tak-gui.exe` voor Windows (artifact `tak-venster-windows`) en een installatieprogramma (artifact `tak-installer-windows`).
 Het programma heeft git nodig, en de WebView2-runtime die bij Windows 10 en 11 hoort.
 
 Zelf bouwen kan met Node en Rust:
 
 ```
 cd app
-npx @tauri-apps/cli@2 build --no-bundle
+npx @tauri-apps/cli@2 build
 ```
 
 ## Proberen

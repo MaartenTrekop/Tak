@@ -297,10 +297,12 @@ class FakeTerminal {
 window.Terminal = FakeTerminal;
 window.FitAddon = { FitAddon: class { fit() {} } };
 
-assert.equal($('term-body').hidden, true);
+assert.equal($('page-terminal').hidden, true);
 $('lazygit-btn').click();
 await tick(); await tick();
-assert.equal($('term-body').hidden, false);
+assert.equal($('page-terminal').hidden, false);
+assert.equal($('page-history').hidden, true);
+assert.equal($('nav-terminal').getAttribute('aria-current'), 'page');
 assert.equal($('tab-lazygit').getAttribute('aria-pressed'), 'true');
 assert.deepEqual(plain(last('term_open').args), { path: '/werk/klantportaal', program: 'lazygit', cols: 100, rows: 30 });
 handlers['term-data']({ payload: { id: 7, data: Buffer.from('status: klaar').toString('base64') } });
@@ -335,10 +337,13 @@ $('lazygit-btn').click();
 await tick(); await tick();
 assert.equal($('toast-text').textContent, 'Could not start lazygit. Is it installed and on your PATH?');
 
-// Inklappen laat alleen de balk over.
-$('term-toggle').click();
-assert.equal($('term-body').hidden, true);
-assert.equal($('term-toggle').getAttribute('aria-expanded'), 'false');
+// De terminal is een eigen pagina: terug naar History verbergt hem en ververst de repository.
+const snapshotsBefore = calls.filter((c) => c.command === 'snapshot').length;
+$('nav-history').click();
+await tick(); await tick();
+assert.equal($('page-terminal').hidden, true);
+assert.equal($('page-history').hidden, false);
+assert.equal(calls.filter((c) => c.command === 'snapshot').length, snapshotsBefore + 1);
 
 // 19. Voorbeeld: het eerste bestand is geselecteerd; een klik op een naam toont dat bestand.
 current = snapshot();
@@ -402,7 +407,8 @@ ruleButton('Check').click();
 await tick(); await tick();
 assert.deepEqual(plain(last('rule_run').args), { path: '/werk/klantportaal', id: 'feature-branches-bijwerken', apply: false });
 assert.equal($('rule-result').hidden, false);
-assert.equal($('rule-result-kind').textContent, 'Check (nothing was changed)');
+assert.match($('rule-result-kind').textContent, /^Check \(nothing was changed\) · last run /);
+assert.equal($('rule-lazygit').hidden, false);
 assert.match($('rule-steps').textContent, /feature\/schoonWould merge 2 commits from the base/);
 assert.match($('rule-steps').textContent, /feature\/botstStopped: conflict in 2 filessrc\/a\.rssrc\/b\.rs/);
 assert.match(document.querySelector('.rule-status').textContent, /Stopped for 1 branch/);
@@ -413,7 +419,7 @@ assert.equal($('nav-rules-badge').textContent, '1 stopped');
 ruleButton('Run').click();
 await tick(); await tick();
 assert.equal(last('rule_run').args.apply, true);
-assert.equal($('rule-result-kind').textContent, 'Result');
+assert.match($('rule-result-kind').textContent, /^Result · last run /);
 assert.match($('rule-steps').textContent, /Merged 2 commits from the base/);
 
 // Na ophalen draaien de regels die daarop wachten, en de melding zegt wat er gebeurd is.
@@ -443,6 +449,35 @@ failNext = { command: 'rule_save', error: { code: 'rule_id', message: 'invalid r
 $('rule-form').dispatchEvent(new window.Event('submit', { cancelable: true }));
 await tick(); await tick();
 assert.equal($('rule-form-note').textContent, 'Give the rule a name with at least one letter or digit.');
+
+// 21. Automatisch ophalen: staat uit, en haalt na het ingestelde aantal minuten vanzelf op.
+const fetches = () => calls.filter((c) => c.command === 'fetch').length;
+const realNow = window.Date.now;
+let before = fetches();
+window.Date.now = () => realNow() + 60 * 60000;
+window.dispatchEvent(new window.Event('tak:tick'));
+await tick(); await tick();
+assert.equal(fetches(), before, 'uit is uit');
+window.Date.now = realNow;
+assert.equal($('s-autofetch').value, '0');
+$('s-autofetch').value = '5';
+$('s-autofetch').dispatchEvent(new window.Event('change'));
+window.dispatchEvent(new window.Event('tak:tick'));
+await tick(); await tick();
+assert.equal(fetches(), before, 'nog geen vijf minuten voorbij');
+window.Date.now = () => realNow() + 6 * 60000;
+window.dispatchEvent(new window.Event('tak:tick'));
+await tick(); await tick();
+assert.equal(fetches(), before + 1);
+// Een mislukte poging op de achtergrond geeft geen foutmelding.
+$('toast-close').click();
+window.Date.now = () => realNow() + 20 * 60000;
+failNext = { command: 'fetch', error: { code: 'git_failed', message: 'no network', arg: null } };
+window.dispatchEvent(new window.Event('tak:tick'));
+await tick(); await tick();
+assert.equal($('toast').hidden, true);
+assert.equal($('fetch-btn').disabled, false);
+window.Date.now = realNow;
 
 console.log(`rooktest geslaagd: ${calls.length} commando's nagebootst`);
 window.close();

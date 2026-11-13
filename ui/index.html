@@ -85,6 +85,10 @@
         <span data-t="Rules"></span>
         <span id="nav-rules-badge" class="pill warn" hidden></span>
       </button>
+      <button type="button" id="nav-terminal" class="nav-item">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l4 4-4 4"></path><path d="M12 16h7"></path></svg>
+        <span data-t="Terminal"></span>
+      </button>
     </nav>
     <div id="branch-groups" class="groups"></div>
   </aside>
@@ -175,21 +179,23 @@
         <h3 id="rule-result-title"></h3>
       </div>
       <div id="rule-steps" class="steps"></div>
+      <button type="button" id="rule-lazygit" class="btn primary start" data-t="Resolve in lazygit" hidden></button>
     </section>
     </div>
 
+    <div id="page-terminal" class="page" hidden>
     <section class="terminal" id="terminal" data-t-aria="Terminal">
       <div class="term-bar">
         <button type="button" id="tab-lazygit" class="tab mono" aria-pressed="false">lazygit</button>
         <button type="button" id="tab-shell" class="tab mono" aria-pressed="false">shell</button>
         <span id="term-note" class="small muted grow"></span>
-        <button type="button" id="term-toggle" class="btn icon" aria-expanded="false" aria-controls="term-body"></button>
       </div>
-      <div id="term-body" class="term-body" hidden>
+      <div id="term-body" class="term-body">
         <div id="term-lazygit" class="term-view"></div>
         <div id="term-shell" class="term-view" hidden></div>
       </div>
     </section>
+    </div>
   </main>
 </div>
 
@@ -232,6 +238,8 @@
   <div class="fields">
     <div class="field"><label for="s-lang" data-t="Language"></label>
       <select id="s-lang"><option value="en">English</option><option value="nl">Nederlands</option></select></div>
+    <div class="field"><label for="s-autofetch" data-t="Fetch automatically"></label>
+      <select id="s-autofetch"><option value="0" data-t="Off"></option><option value="5" data-t="Every 5 minutes"></option><option value="15" data-t="Every 15 minutes"></option><option value="30" data-t="Every 30 minutes"></option></select></div>
     <div class="field"><label for="s-theme" data-t="Theme"></label>
       <select id="s-theme"><option value="dark" data-t="Dark"></option><option value="light" data-t="Light"></option></select></div>
   </div>
