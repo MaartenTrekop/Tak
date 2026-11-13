@@ -5,6 +5,7 @@
 //! betrouwbaar te parsen is.
 
 mod branches;
+pub mod graph;
 mod log;
 mod status;
 mod write;
@@ -179,6 +180,14 @@ pub(crate) fn absent_on(code: i32, result: Result<String>) -> Result<Option<Stri
 
 fn run(dir: Option<&Path>, args: &[&str]) -> Result<String> {
     let mut command = Command::new("git");
+    // Vanuit een programma met een venster zou Windows voor elke git-aanroep
+    // kort een zwart consolevenster tonen. Deze vlag voorkomt dat.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
     if let Some(dir) = dir {
         command.arg("-C").arg(dir);
     }
