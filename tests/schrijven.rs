@@ -94,10 +94,10 @@ fn stagen_unstagen_en_committen() {
 
     write(&ik, "a.txt", "een\ntwee\n");
     write(&ik, "b.txt", "nieuw\n");
-    write(&ik, "*.txt", "bestand met een sterretje als naam\n");
+    write(&ik, "[ab].txt", "bestand met blokhaken in de naam\n");
 
-    // Een sterretje in de naam is één bestand, geen jokerteken.
-    repo.stage(&["*.txt"]).unwrap();
+    // Blokhaken in de naam zijn één bestand, geen patroon dat ook a.txt en b.txt pakt.
+    repo.stage(&["[ab].txt"]).unwrap();
     let staged = |repo: &Repo| -> Vec<String> {
         let mut v: Vec<String> = repo
             .status()
@@ -110,14 +110,14 @@ fn stagen_unstagen_en_committen() {
         v.sort();
         v
     };
-    assert_eq!(staged(&repo), vec!["*.txt"]);
+    assert_eq!(staged(&repo), vec!["[ab].txt"]);
 
     repo.stage(&["a.txt", "b.txt"]).unwrap();
-    assert_eq!(staged(&repo), vec!["*.txt", "a.txt", "b.txt"]);
+    assert_eq!(staged(&repo), vec!["[ab].txt", "a.txt", "b.txt"]);
 
     // Unstagen laat de wijziging in de werkmap staan.
     repo.unstage(&["a.txt"]).unwrap();
-    assert_eq!(staged(&repo), vec!["*.txt", "b.txt"]);
+    assert_eq!(staged(&repo), vec!["[ab].txt", "b.txt"]);
     let s = repo.status().unwrap();
     assert_eq!(
         s.changes
@@ -136,7 +136,7 @@ fn stagen_unstagen_en_committen() {
     assert_eq!(git(&ik, &["log", "-1", "--format=%s"]), "twee bestanden");
     assert_eq!(
         git(&ik, &["show", "--name-only", "--format=", "HEAD"]),
-        "*.txt\nb.txt"
+        "[ab].txt\nb.txt"
     );
     assert_eq!(staged(&repo), Vec::<String>::new());
 

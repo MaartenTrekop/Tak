@@ -1,0 +1,58 @@
+name: CI
+
+# Draait bij elke push naar elke branch, en met de hand via "Run workflow".
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Een nieuwe push op dezelfde branch breekt de vorige run af.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  controle:
+    name: Opmaak en lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Opmaak controleren
+        run: cargo fmt --check
+      - name: Lint
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+  test:
+    name: Test en build (${{ matrix.naam }})
+    strategy:
+      # Laat de andere systemen doorlopen als er één faalt.
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            naam: linux
+            bestand: tak
+          - os: windows-latest
+            naam: windows
+            bestand: tak.exe
+          - os: macos-latest
+            naam: macos
+            bestand: tak
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Git instellen voor de tests
+        # De tests vergelijken bestandsinhoud; zonder dit zet git op Windows regeleinden om.
+        run: git config --global core.autocrlf false
+      - name: Tests
+        run: cargo test --locked
+      - name: Executable bouwen
+        run: cargo build --release --locked
+      - name: Executable bewaren
+        uses: actions/upload-artifact@v7
+        with:
+          name: tak-${{ matrix.naam }}
+          path: target/release/${{ matrix.bestand }}
+          if-no-files-found: error
