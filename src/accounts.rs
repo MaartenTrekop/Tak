@@ -392,18 +392,6 @@ impl Repo {
             email: self.config_get(&[], "user.email")?,
         })
     }
-
-    /// Remotes met hun URL, bijvoorbeeld `("origin", "git@github.com:naam/repo.git")`.
-    pub fn remote_urls(&self) -> Result<Vec<(String, String)>> {
-        let out = absent_on(1, self.run(&["config", "--local", "--get-regexp", r"^remote\..*\.url$"]))?;
-        let mut remotes = Vec::new();
-        for line in out.unwrap_or_default().lines() {
-            let Some((key, url)) = line.split_once(' ') else { continue };
-            let Some(name) = key.strip_prefix("remote.").and_then(|k| k.strip_suffix(".url")) else { continue };
-            remotes.push((name.to_string(), url.to_string()));
-        }
-        Ok(remotes)
-    }
 }
 
 /// Accounts die bij de remote van een repository passen, op basis van de provider.

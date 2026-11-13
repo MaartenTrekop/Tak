@@ -7,10 +7,12 @@
 mod branches;
 mod log;
 mod status;
+mod write;
 
 pub use branches::{Branch, BranchKind, Tracking};
 pub use log::Commit;
 pub use status::{Change, ChangeKind, Status};
+pub use write::PullOutcome;
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -28,6 +30,8 @@ pub enum GitError {
     },
     /// De uitvoer van `git` had een onverwachte vorm.
     Parse(String),
+    /// Tak voert de actie niet uit, bijvoorbeeld committen zonder gestagede bestanden.
+    Refused(String),
 }
 
 impl fmt::Display for GitError {
@@ -39,6 +43,7 @@ impl fmt::Display for GitError {
                 write!(f, "git {} mislukte (code {code}): {}", args.join(" "), stderr.trim())
             }
             GitError::Parse(msg) => write!(f, "onverwachte uitvoer van git: {msg}"),
+            GitError::Refused(msg) => write!(f, "{msg}"),
         }
     }
 }
@@ -107,6 +112,18 @@ impl Repo {
             Err(GitError::Failed { .. }) if self.is_unborn() => Ok(Vec::new()),
             Err(e) => Err(e),
         }
+    }
+
+    /// Remotes met hun URL, bijvoorbeeld `("origin", "git@github.com:naam/repo.git")`.
+    pub fn remote_urls(&self) -> Result<Vec<(String, String)>> {
+        let out = absent_on(1, self.run(&["config", "--local", "--get-regexp", r"^remote\..*\.url$"]))?;
+        let mut remotes = Vec::new();
+        for line in out.unwrap_or_default().lines() {
+            let Some((key, url)) = line.split_once(' ') else { continue };
+            let Some(name) = key.strip_prefix("remote.").and_then(|k| k.strip_suffix(".url")) else { continue };
+            remotes.push((name.to_string(), url.to_string()));
+        }
+        Ok(remotes)
     }
 
     fn is_unborn(&self) -> bool {

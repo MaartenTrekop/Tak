@@ -4,6 +4,14 @@
 //!     tak branches [pad]
 //!     tak log      [pad] [aantal]
 //!
+//!     tak [-C pad] fetch
+//!     tak [-C pad] pull                      alleen fast-forward
+//!     tak [-C pad] push                      nooit met force
+//!     tak [-C pad] stage   <bestanden…|--all>
+//!     tak [-C pad] unstage <bestanden…|--all>
+//!     tak [-C pad] commit -m <bericht> [--push]
+//!     tak [-C pad] switch <branch>
+//!
 //!     tak account list
 //!     tak account add <naam> --name <naam in commits> --email <e-mail> --provider <github|azure|other>
 //!                            [--ssh-key <pad>] [--username <gebruikersnaam>]
@@ -17,25 +25,36 @@ use std::process::ExitCode;
 use std::path::PathBuf;
 
 use tak::accounts::{suggest, Account, AccountStore, Provider};
-use tak::git::{BranchKind, ChangeKind, Repo, Tracking};
+use tak::git::{BranchKind, ChangeKind, PullOutcome, Repo, Tracking};
 
 type CliResult = Result<(), Box<dyn std::error::Error>>;
 
-const USAGE: &str = "gebruik: tak <status|branches|log> [pad] [aantal]\n         tak account <list|add|remove|use|show|clear> ...";
+const USAGE: &str = "gebruik: tak <status|branches|log> [pad] [aantal]\n         tak [-C pad] <fetch|pull|push|stage|unstage|commit|switch> ...\n         tak account <list|add|remove|use|show|clear> ...";
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    // `-C <pad>` vooraan kiest de repository, net als bij git.
+    let mut dir: Option<String> = None;
+    if args.first().map(String::as_str) == Some("-C") && args.len() >= 2 {
+        dir = Some(args.remove(1));
+        args.remove(0);
+    }
     let command = args.first().map(String::as_str).unwrap_or("");
-    let path = args.get(1).map(String::as_str).unwrap_or(".");
+    // De leescommando's accepteren het pad ook als eerste argument.
+    let positional = if dir.is_some() { 1 } else { 2 };
+    let path = dir.as_deref().or(args.get(1).map(String::as_str)).unwrap_or(".");
 
     let result = match command {
         "status" => status(path),
         "branches" => branches(path),
         "log" => {
-            let limit = args.get(2).and_then(|n| n.parse().ok()).unwrap_or(20);
+            let limit = args.get(positional).and_then(|n| n.parse().ok()).unwrap_or(20);
             log(path, limit)
         }
         "account" => account(&args[1..]),
+        "fetch" | "pull" | "push" | "stage" | "unstage" | "commit" | "switch" => {
+            write(dir.as_deref().unwrap_or("."), command, &args[1..])
+        }
         _ => {
             eprintln!("{USAGE}");
             return ExitCode::from(2);
@@ -237,6 +256,71 @@ fn account(args: &[String]) -> CliResult {
             } else {
                 println!("deze repository was niet gekoppeld; er is niets gewijzigd");
             }
+        }
+        _ => return Err(USAGE.into()),
+    }
+    Ok(())
+}
+
+fn report_push(repo: &Repo) -> CliResult {
+    match repo.push()? {
+        Some(upstream) => println!("gepusht; upstream ingesteld op {upstream}"),
+        None => println!("gepusht"),
+    }
+    Ok(())
+}
+
+fn write(path: &str, command: &str, args: &[String]) -> CliResult {
+    let repo = Repo::open(path)?;
+    let files: Vec<&str> = args.iter().map(String::as_str).collect();
+    match command {
+        "fetch" => {
+            repo.fetch()?;
+            println!("opgehaald");
+        }
+        "pull" => match repo.pull()? {
+            PullOutcome::UpToDate => println!("al bij"),
+            PullOutcome::FastForwarded { commits } => println!("{commits} commits binnengehaald"),
+            PullOutcome::Diverged { ahead, behind } => {
+                println!("niets gewijzigd: je branch is {ahead} vooruit en {behind} achter");
+                println!("kies zelf: rebasen of mergen (bijvoorbeeld in lazygit)");
+            }
+        },
+        "push" => report_push(&repo)?,
+        "stage" | "unstage" => {
+            let all = files == ["--all"];
+            if files.is_empty() {
+                return Err("geef bestanden op, of --all".into());
+            }
+            match (command, all) {
+                ("stage", true) => repo.stage_all()?,
+                ("stage", false) => repo.stage(&files)?,
+                (_, true) => repo.unstage_all()?,
+                (_, false) => repo.unstage(&files)?,
+            }
+            let staged = repo.status()?.changes.iter().filter(|c| c.staged.is_some()).count();
+            println!("{staged} bestanden gestaged");
+        }
+        "commit" => {
+            let mut message = None;
+            let mut push = false;
+            let mut rest = files.iter();
+            while let Some(arg) = rest.next() {
+                match *arg {
+                    "-m" => message = Some(*rest.next().ok_or("-m mist een bericht")?),
+                    "--push" => push = true,
+                    other => return Err(format!("onbekende optie: {other}").into()),
+                }
+            }
+            let id = repo.commit(message.ok_or("geef een bericht op met -m")?)?;
+            println!("commit {} gemaakt", &id[..7]);
+            if push {
+                report_push(&repo)?;
+            }
+        }
+        "switch" => {
+            let name = files.first().ok_or("naar welke branch?")?;
+            println!("nu op {}", repo.switch(name)?);
         }
         _ => return Err(USAGE.into()),
     }
