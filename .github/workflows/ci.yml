@@ -20,9 +20,46 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Opmaak controleren
-        run: cargo fmt --check
+        run: cargo fmt --all --check
       - name: Lint
         run: cargo clippy --all-targets --locked -- -D warnings
+
+  scherm:
+    name: Rooktest van het scherm
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: uitest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Testhulpmiddelen installeren
+        run: npm ci
+      - name: Scherm testen met een nagebootste Rust-kant
+        run: npm test
+
+  venster:
+    name: Programma met venster bouwen (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Eerder gebouwde onderdelen hergebruiken
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: venster-windows-${{ hashFiles('Cargo.lock') }}
+      - name: Bouwen
+        working-directory: app
+        # --no-bundle: alleen de executable, geen installatieprogramma.
+        run: npx --yes @tauri-apps/cli@2 build --no-bundle -- --locked
+      - name: Executable bewaren
+        uses: actions/upload-artifact@v7
+        with:
+          name: tak-venster-windows
+          path: target/release/tak-gui.exe
+          if-no-files-found: error
 
   test:
     name: Test en build (${{ matrix.naam }})

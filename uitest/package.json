@@ -1,0 +1,13 @@
+{
+  "name": "tak-uitest",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Rooktest van het scherm, met een nagebootste Rust-kant",
+  "type": "module",
+  "scripts": {
+    "test": "node smoke.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.1"
+  }
+}

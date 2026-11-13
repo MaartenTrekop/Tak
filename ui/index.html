@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tak</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app" class="tak">
+
+<header class="bar">
+  <h1 class="sr">Tak</h1>
+  <div class="logo">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.5"></circle><circle cx="6" cy="19" r="2.5"></circle><circle cx="18" cy="9" r="2.5"></circle><path d="M6 7.5v9"></path><path d="M18 11.5c0 4-6 3-12 5"></path></svg>
+    <span>Tak</span>
+  </div>
+
+  <div class="menu-wrap">
+    <button type="button" id="repo-btn" class="btn" aria-expanded="false" aria-controls="repo-menu">
+      <span id="repo-name" class="strong">Geen repository</span>
+      <span id="repo-branch" class="mono muted"></span>
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+    </button>
+    <div id="repo-menu" class="menu in" hidden>
+      <div class="menu-title">Recent geopend</div>
+      <div id="recent-list" class="menu-list"></div>
+      <div class="menu-foot">
+        <button type="button" id="open-folder" class="btn grow">Map openen…</button>
+      </div>
+    </div>
+  </div>
+
+  <span id="busy" class="busy muted" role="status" aria-live="polite"></span>
+  <div class="spacer"></div>
+
+  <button type="button" id="theme-btn" class="btn icon"></button>
+
+  <div class="menu-wrap">
+    <button type="button" id="acc-btn" class="btn" aria-expanded="false" aria-controls="acc-menu">
+      <span id="acc-dot" class="dot" aria-hidden="true"></span>
+      <span id="acc-label">Geen account</span>
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+    </button>
+    <div id="acc-menu" class="menu right in" hidden>
+      <div class="menu-title">Account voor deze repository</div>
+      <div id="acc-identity" class="menu-note muted"></div>
+      <div id="acc-list" class="menu-list"></div>
+      <div class="menu-foot">
+        <button type="button" id="acc-manage" class="btn grow">Accounts beheren…</button>
+        <button type="button" id="acc-clear" class="btn grow">Ontkoppelen</button>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" id="fetch-btn" class="btn">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"></path><path d="M7 11l5 5 5-5"></path><path d="M5 20h14"></path></svg>
+    <span>Alles ophalen</span>
+  </button>
+</header>
+
+<section id="welcome" class="welcome" aria-label="Begin">
+  <div class="panel welcome-card">
+    <h2>Open een repository</h2>
+    <p class="muted">Kies de map van een git-repository. Tak leest alleen; er verandert niets tot je zelf iets doet.</p>
+    <button type="button" id="welcome-open" class="btn primary">Map openen…</button>
+    <div id="welcome-recent" class="menu-list"></div>
+  </div>
+</section>
+
+<div id="work" class="body" hidden>
+  <aside class="side" aria-label="Branches">
+    <div id="branch-groups" class="groups"></div>
+  </aside>
+
+  <main class="main">
+    <section class="panel changes" aria-label="Lokale wijzigingen">
+      <div class="col">
+        <h2>Lokale wijzigingen</h2>
+        <span id="staged-text" class="small muted"></span>
+        <label class="check strong" id="all-row">
+          <input type="checkbox" id="all-check">
+          <span>Alles stagen</span>
+        </label>
+        <div id="file-list" class="files"></div>
+      </div>
+      <div class="col">
+        <label for="commit-msg" class="small strong">Commitbericht</label>
+        <textarea id="commit-msg" rows="3" placeholder="Wat heb je veranderd?"></textarea>
+        <label class="check">
+          <input type="checkbox" id="push-after">
+          <span>Direct pushen na de commit</span>
+        </label>
+        <button type="button" id="commit-btn" class="btn primary start">Committen</button>
+        <span id="commit-hint" class="small muted"></span>
+      </div>
+    </section>
+
+    <section class="panel history" id="history" aria-label="Historie">
+      <div class="panel-head">
+        <div class="col tight grow">
+          <h2>Historie</h2>
+          <span id="hist-meta" class="small muted"></span>
+        </div>
+        <button type="button" id="switch-btn" class="btn" hidden>Uitchecken</button>
+        <button type="button" id="pull-btn" class="btn">Pullen</button>
+        <button type="button" id="push-btn" class="btn">Pushen</button>
+        <button type="button" id="hist-toggle" class="btn icon" aria-expanded="true" aria-controls="commit-wrap"></button>
+      </div>
+      <div id="commit-wrap" class="commit-wrap">
+        <ol id="commit-list" class="commits"></ol>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast in" hidden>
+  <span id="toast-icon" class="toast-icon"></span>
+  <span id="toast-text" class="grow"></span>
+  <button type="button" id="toast-close" class="btn icon small-icon" aria-label="Melding sluiten">
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+  </button>
+</div>
+
+<dialog id="acc-dialog" aria-labelledby="acc-dialog-title">
+  <div class="dialog-head">
+    <h2 id="acc-dialog-title">Accounts</h2>
+    <button type="button" id="acc-dialog-close" class="btn icon" aria-label="Sluiten">
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+    </button>
+  </div>
+  <p class="small muted">Een account bevat geen wachtwoorden of tokens. Alleen wie je bent en welke sleutel erbij hoort.</p>
+  <div id="acc-existing" class="menu-list"></div>
+  <form id="acc-form" class="form">
+    <h3>Account toevoegen of wijzigen</h3>
+    <div class="fields">
+      <div class="field"><label for="f-id">Korte naam</label><input id="f-id" type="text" placeholder="werk" autocomplete="off" required></div>
+      <div class="field"><label for="f-provider">Provider</label>
+        <select id="f-provider"><option value="github">GitHub</option><option value="azure">Azure DevOps</option><option value="other">Anders</option></select></div>
+      <div class="field"><label for="f-name">Naam in commits</label><input id="f-name" type="text" autocomplete="off" required></div>
+      <div class="field"><label for="f-email">E-mail in commits</label><input id="f-email" type="email" autocomplete="off" required></div>
+      <div class="field wide"><label for="f-key">Pad naar SSH-sleutel (optioneel)</label><input id="f-key" type="text" class="mono" placeholder="C:\Users\jij\.ssh\id_rsa_werk" autocomplete="off"></div>
+      <div class="field wide"><label for="f-user">Gebruikersnaam voor HTTPS (optioneel)</label><input id="f-user" type="text" autocomplete="off"></div>
+    </div>
+    <div id="acc-form-note" class="small" role="status"></div>
+    <div class="row">
+      <button type="submit" class="btn primary">Opslaan</button>
+    </div>
+  </form>
+</dialog>
+
+<button type="button" id="backdrop" class="bd" aria-label="Menu sluiten" hidden></button>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -5,3 +5,11 @@ edition = "2021"
 description = "Git client: leeslaag bovenop de git CLI"
 
 [dependencies]
+
+# De opdrachtregel en bibliotheek staan in de hoofdmap; het programma met venster in app/.
+# `cargo test` en `cargo build` in de hoofdmap bouwen alleen de bibliotheek en de opdrachtregel,
+# zodat daar geen venster-bibliotheken voor nodig zijn.
+[workspace]
+members = [".", "app"]
+default-members = ["."]
+resolver = "2"

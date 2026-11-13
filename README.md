@@ -27,6 +27,26 @@ Stap 3: schrijven.
 - `stage` en `unstage` per bestand of alles, `commit` met optioneel direct pushen
 - `switch`: wisselen van branch; een remote branch wordt een lokale branch die de remote volgt
 
+Stap 4: het programma met venster (Tauri).
+
+- Historie-pagina: branches links (vastpinnen, inklappen), commitlijst met graph, lokale wijzigingen met stagen en committen
+- repository kiezen en onthouden, account per repository in de bovenbalk, accounts beheren
+- ophalen, pullen, pushen en uitchecken vanuit het scherm, lichte en donkere modus
+
+Nog niet in het venster: de terminal met lazygit en de Regels-pagina.
+
+## Programma met venster
+
+GitHub Actions bouwt bij elke push `tak-gui.exe` voor Windows (artifact `tak-venster-windows`).
+Het programma heeft git nodig, en de WebView2-runtime die bij Windows 10 en 11 hoort.
+
+Zelf bouwen kan met Node en Rust:
+
+```
+cd app
+npx @tauri-apps/cli@2 build --no-bundle
+```
+
 ## Proberen
 
 Rust en git zijn nodig.
@@ -65,5 +85,8 @@ De profielen staan in `~/.config/tak/accounts` (of in het bestand uit `TAK_CONFI
 
 - `src/git/`: de enige plek waar `git` wordt uitgevoerd, met een parser per leescommando en `write.rs` voor de acties
 - `src/accounts.rs`: profielen en de koppeling van een repository aan een account
+- `app/`: het programma met venster; een dunne laag Tauri-commando's bovenop de bibliotheek
+- `ui/`: het scherm (HTML, CSS en JavaScript zonder bouwstap)
+- `uitest/`: rooktest van het scherm met een nagebootste Rust-kant
 - `src/main.rs`: kleine opdrachtregel om de git-laag te proberen
 - `tests/`: tests tegen een echte, tijdelijke repository en een echt accountbestand
