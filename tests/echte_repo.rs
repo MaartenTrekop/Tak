@@ -189,12 +189,30 @@ fn conflict_wordt_herkend() {
     write(&t.dir, "a.txt", "main\n");
     git(&t.dir, &["commit", "-q", "-am", "main"]);
     // De merge mislukt bewust; dat levert het conflict op.
-    let _ = Command::new("git")
+    // De identiteit gaat expliciet mee: zonder globale git-config (zoals in CI) stopt
+    // git anders al vóór de merge.
+    let merge = Command::new("git")
         .arg("-C")
         .arg(&t.dir)
+        .args([
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+        ])
         .args(["merge", "-q", "ander"])
         .output()
         .unwrap();
+    assert!(
+        !merge.status.success(),
+        "de merge hoort op een conflict te stoppen"
+    );
+    assert!(
+        String::from_utf8_lossy(&merge.stdout).contains("CONFLICT"),
+        "onverwachte uitvoer: {}{}",
+        String::from_utf8_lossy(&merge.stdout),
+        String::from_utf8_lossy(&merge.stderr)
+    );
 
     let s = Repo::open(&t.dir).unwrap().status().unwrap();
     assert_eq!(s.changes.len(), 1);
