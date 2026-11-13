@@ -29,7 +29,7 @@ use tak::git::{BranchKind, ChangeKind, PullOutcome, Repo, Tracking};
 
 type CliResult = Result<(), Box<dyn std::error::Error>>;
 
-const USAGE: &str = "gebruik: tak <status|branches|log> [pad] [aantal]\n         tak [-C pad] <fetch|pull|push|stage|unstage|commit|switch> ...\n         tak account <list|add|remove|use|show|clear> ...";
+const USAGE: &str = "usage: tak <status|branches|log> [path] [count]\n       tak [-C path] <fetch|pull|push|stage|unstage|commit|switch> ...\n       tak account <list|add|remove|use|show|clear> ...";
 
 fn main() -> ExitCode {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
@@ -70,7 +70,7 @@ fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("fout: {e}");
+            eprintln!("error: {e}");
             ExitCode::FAILURE
         }
     }
@@ -78,36 +78,36 @@ fn main() -> ExitCode {
 
 fn label(kind: Option<ChangeKind>) -> &'static str {
     match kind {
-        Some(ChangeKind::Added) => "nieuw",
-        Some(ChangeKind::Modified) => "gewijzigd",
-        Some(ChangeKind::Deleted) => "verwijderd",
-        Some(ChangeKind::Renamed) => "hernoemd",
-        Some(ChangeKind::Copied) => "gekopieerd",
-        Some(ChangeKind::TypeChanged) => "type gewijzigd",
-        Some(ChangeKind::Untracked) => "onbekend bij git",
+        Some(ChangeKind::Added) => "new",
+        Some(ChangeKind::Modified) => "modified",
+        Some(ChangeKind::Deleted) => "deleted",
+        Some(ChangeKind::Renamed) => "renamed",
+        Some(ChangeKind::Copied) => "copied",
+        Some(ChangeKind::TypeChanged) => "type changed",
+        Some(ChangeKind::Untracked) => "untracked",
         None => "-",
     }
 }
 
 fn status(path: &str) -> CliResult {
     let status = Repo::open(path)?.status()?;
-    let branch = status.branch.as_deref().unwrap_or("(losse HEAD)");
+    let branch = status.branch.as_deref().unwrap_or("(detached HEAD)");
     match &status.upstream {
         Some(up) => println!(
-            "{branch} -> {up}  ({} vooruit, {} achter)",
+            "{branch} -> {up}  ({} ahead, {} behind)",
             status.ahead, status.behind
         ),
-        None => println!("{branch}  (geen upstream)"),
+        None => println!("{branch}  (no upstream)"),
     }
     if status.is_clean() {
-        println!("werkmap is schoon");
+        println!("working tree is clean");
     }
     for c in &status.changes {
         if c.conflicted {
             println!("  CONFLICT           {}", c.path);
         } else {
             println!(
-                "  gestaged: {:<15} werkmap: {:<17} {}",
+                "  staged: {:<13} worktree: {:<13} {}",
                 label(c.staged),
                 label(c.unstaged),
                 c.path
@@ -120,21 +120,21 @@ fn status(path: &str) -> CliResult {
 fn branches(path: &str) -> CliResult {
     for b in Repo::open(path)?.branches()? {
         let kind = match b.kind {
-            BranchKind::Local => "lokaal",
+            BranchKind::Local => "local ",
             BranchKind::Remote => "remote",
         };
         let stand = match (&b.kind, &b.tracking) {
             (BranchKind::Remote, _) => String::new(),
-            (_, Tracking::None) => "geen upstream".to_string(),
-            (_, Tracking::Gone) => "upstream verdwenen".to_string(),
+            (_, Tracking::None) => "no upstream".to_string(),
+            (_, Tracking::Gone) => "upstream gone".to_string(),
             (
                 _,
                 Tracking::Counts {
                     ahead: 0,
                     behind: 0,
                 },
-            ) => "gelijk".to_string(),
-            (_, Tracking::Counts { ahead, behind }) => format!("{ahead} vooruit, {behind} achter"),
+            ) => "up to date".to_string(),
+            (_, Tracking::Counts { ahead, behind }) => format!("{ahead} ahead, {behind} behind"),
         };
         let head = if b.is_head { "*" } else { " " };
         println!("{head} {kind}  {:<32} {stand}", b.name);
@@ -162,7 +162,7 @@ fn log(path: &str, limit: usize) -> CliResult {
 
 fn store() -> Result<AccountStore, Box<dyn std::error::Error>> {
     let file =
-        AccountStore::default_path().ok_or("geen configuratiemap gevonden; zet TAK_CONFIG")?;
+        AccountStore::default_path().ok_or("no configuration folder found; set TAK_CONFIG")?;
     Ok(AccountStore::at(file))
 }
 
@@ -193,10 +193,10 @@ fn describe(a: &Account) -> String {
         a.provider.as_str()
     );
     if let Some(key) = &a.ssh_key {
-        text.push_str(&format!("  sleutel: {}", key.display()));
+        text.push_str(&format!("  key: {}", key.display()));
     }
     if let Some(user) = &a.username {
-        text.push_str(&format!("  gebruiker: {user}"));
+        text.push_str(&format!("  user: {user}"));
     }
     text
 }
@@ -208,64 +208,55 @@ fn account(args: &[String]) -> CliResult {
         "list" => {
             let accounts = store()?.list()?;
             if accounts.is_empty() {
-                println!("nog geen accounts; voeg er een toe met: tak account add");
+                println!("no accounts yet; add one with: tak account add");
             }
             for a in &accounts {
                 println!("{}", describe(a));
             }
         }
         "add" => {
-            let id = arg(1).ok_or("geef het account een naam, bijvoorbeeld: werk")?;
+            let id = arg(1).ok_or("give the account a short name, for example: work")?;
             let mut options = std::collections::HashMap::new();
             let mut rest = args[2..].iter();
             while let Some(flag) = rest.next() {
-                let value = rest
-                    .next()
-                    .ok_or_else(|| format!("{flag} mist een waarde"))?;
+                let value = rest.next().ok_or_else(|| format!("{flag} needs a value"))?;
                 options.insert(flag.as_str(), value.as_str());
             }
             let mut take = |flag: &str| options.remove(flag);
             let provider =
-                take("--provider").ok_or("--provider ontbreekt (github, azure of other)")?;
+                take("--provider").ok_or("--provider is missing (github, azure or other)")?;
             let account = Account {
                 id: id.to_string(),
-                name: take("--name").ok_or("--name ontbreekt")?.to_string(),
-                email: take("--email").ok_or("--email ontbreekt")?.to_string(),
+                name: take("--name").ok_or("--name is missing")?.to_string(),
+                email: take("--email").ok_or("--email is missing")?.to_string(),
                 provider: Provider::parse(provider)
-                    .ok_or("--provider moet github, azure of other zijn")?,
+                    .ok_or("--provider must be github, azure or other")?,
                 ssh_key: take("--ssh-key").map(absolute),
                 username: take("--username").map(String::from),
             };
             if let Some(unknown) = options.keys().next() {
-                return Err(format!("onbekende optie: {unknown}").into());
+                return Err(format!("unknown option: {unknown}").into());
             }
             store()?.save(&account)?;
-            println!("opgeslagen: {}", describe(&account));
+            println!("saved: {}", describe(&account));
             for w in account.warnings() {
-                println!("let op: {w}");
+                println!("warning: {w}");
             }
         }
         "remove" => {
-            let id = arg(1).ok_or("welk account moet weg?")?;
+            let id = arg(1).ok_or("which account should be removed?")?;
             store()?.remove(id)?;
-            println!("verwijderd: {id}");
+            println!("removed: {id}");
         }
         "use" => {
-            let id = arg(1).ok_or("welk account wil je gebruiken?")?;
+            let id = arg(1).ok_or("which account do you want to use?")?;
             let account = store()?.get(id)?;
             let repo = Repo::open(arg(2).unwrap_or("."))?;
             let warnings = repo.apply_account(&account)?;
-            println!(
-                "{} gebruikt nu account {}",
-                repo.root().display(),
-                account.id
-            );
-            println!(
-                "commits komen op naam van {} <{}>",
-                account.name, account.email
-            );
+            println!("{} now uses account {}", repo.root().display(), account.id);
+            println!("commits are made as {} <{}>", account.name, account.email);
             for w in warnings {
-                println!("let op: {w}");
+                println!("warning: {w}");
             }
         }
         "show" => {
@@ -274,31 +265,31 @@ fn account(args: &[String]) -> CliResult {
             match repo.account_id()? {
                 Some(id) => match accounts.iter().find(|a| a.id == id) {
                     Some(a) => println!("account: {}", describe(a)),
-                    None => println!("account: {id} (bestaat niet meer in je accounts)"),
+                    None => println!("account: {id} (no longer in your accounts)"),
                 },
-                None => println!("account: niet gekoppeld"),
+                None => println!("account: not linked"),
             }
             let identity = repo.identity()?;
             println!(
-                "commits komen op naam van {} <{}>",
-                identity.name.as_deref().unwrap_or("(geen naam ingesteld)"),
-                identity.email.as_deref().unwrap_or("geen e-mail ingesteld")
+                "commits are made as {} <{}>",
+                identity.name.as_deref().unwrap_or("(no name set)"),
+                identity.email.as_deref().unwrap_or("no email set")
             );
             if repo.account_id()?.is_none() {
                 let remotes = repo.remote_urls()?;
                 let fitting = suggest(&accounts, &remotes);
                 if !fitting.is_empty() {
                     let names: Vec<&str> = fitting.iter().map(|a| a.id.as_str()).collect();
-                    println!("past bij de remote: {}", names.join(", "));
+                    println!("matches the remote: {}", names.join(", "));
                 }
             }
         }
         "clear" => {
             let repo = Repo::open(arg(1).unwrap_or("."))?;
             if repo.clear_account()? {
-                println!("koppeling verwijderd");
+                println!("account unlinked");
             } else {
-                println!("deze repository was niet gekoppeld; er is niets gewijzigd");
+                println!("this repository was not linked; nothing changed");
             }
         }
         _ => return Err(USAGE.into()),
@@ -308,8 +299,8 @@ fn account(args: &[String]) -> CliResult {
 
 fn report_push(repo: &Repo) -> CliResult {
     match repo.push()? {
-        Some(upstream) => println!("gepusht; upstream ingesteld op {upstream}"),
-        None => println!("gepusht"),
+        Some(upstream) => println!("pushed; upstream set to {upstream}"),
+        None => println!("pushed"),
     }
     Ok(())
 }
@@ -320,21 +311,21 @@ fn write(path: &str, command: &str, args: &[String]) -> CliResult {
     match command {
         "fetch" => {
             repo.fetch()?;
-            println!("opgehaald");
+            println!("fetched");
         }
         "pull" => match repo.pull()? {
-            PullOutcome::UpToDate => println!("al bij"),
-            PullOutcome::FastForwarded { commits } => println!("{commits} commits binnengehaald"),
+            PullOutcome::UpToDate => println!("already up to date"),
+            PullOutcome::FastForwarded { commits } => println!("pulled {commits} commits"),
             PullOutcome::Diverged { ahead, behind } => {
-                println!("niets gewijzigd: je branch is {ahead} vooruit en {behind} achter");
-                println!("kies zelf: rebasen of mergen (bijvoorbeeld in lazygit)");
+                println!("nothing changed: your branch is {ahead} ahead and {behind} behind");
+                println!("choose yourself: rebase or merge (for example in lazygit)");
             }
         },
         "push" => report_push(&repo)?,
         "stage" | "unstage" => {
             let all = files == ["--all"];
             if files.is_empty() {
-                return Err("geef bestanden op, of --all".into());
+                return Err("give one or more files, or --all".into());
             }
             match (command, all) {
                 ("stage", true) => repo.stage_all()?,
@@ -348,7 +339,7 @@ fn write(path: &str, command: &str, args: &[String]) -> CliResult {
                 .iter()
                 .filter(|c| c.staged.is_some())
                 .count();
-            println!("{staged} bestanden gestaged");
+            println!("{staged} files staged");
         }
         "commit" => {
             let mut message = None;
@@ -356,20 +347,20 @@ fn write(path: &str, command: &str, args: &[String]) -> CliResult {
             let mut rest = files.iter();
             while let Some(arg) = rest.next() {
                 match *arg {
-                    "-m" => message = Some(*rest.next().ok_or("-m mist een bericht")?),
+                    "-m" => message = Some(*rest.next().ok_or("-m needs a message")?),
                     "--push" => push = true,
-                    other => return Err(format!("onbekende optie: {other}").into()),
+                    other => return Err(format!("unknown option: {other}").into()),
                 }
             }
-            let id = repo.commit(message.ok_or("geef een bericht op met -m")?)?;
-            println!("commit {} gemaakt", &id[..7]);
+            let id = repo.commit(message.ok_or("give a message with -m")?)?;
+            println!("created commit {}", &id[..7]);
             if push {
                 report_push(&repo)?;
             }
         }
         "switch" => {
-            let name = files.first().ok_or("naar welke branch?")?;
-            println!("nu op {}", repo.switch(name)?);
+            let name = files.first().ok_or("which branch?")?;
+            println!("now on {}", repo.switch(name)?);
         }
         _ => return Err(USAGE.into()),
     }

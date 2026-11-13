@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use tak::git::{ChangeKind, GitError, PullOutcome, Repo, Tracking};
+use tak::git::{ChangeKind, GitError, PullOutcome, Refusal, Repo, Tracking};
 
 struct Temp {
     dir: PathBuf,
@@ -77,9 +77,9 @@ fn commit_and_push(dir: &Path, file: &str, text: &str, message: &str) {
     git(dir, &["push", "-q"]);
 }
 
-fn refused<T: std::fmt::Debug>(result: Result<T, GitError>) -> String {
+fn refused<T: std::fmt::Debug>(result: Result<T, GitError>) -> Refusal {
     match result {
-        Err(GitError::Refused(msg)) => msg,
+        Err(GitError::Refused(reason)) => reason,
         other => panic!("verwachtte een weigering, kreeg {other:?}"),
     }
 }
@@ -90,7 +90,7 @@ fn stagen_unstagen_en_committen() {
     let (ik, _) = setup(&t);
     let repo = Repo::open(&ik).unwrap();
 
-    assert_eq!(refused(repo.commit("leeg")), "er is niets gestaged");
+    assert_eq!(refused(repo.commit("leeg")), Refusal::NothingStaged);
 
     write(&ik, "a.txt", "een\ntwee\n");
     write(&ik, "b.txt", "nieuw\n");
@@ -128,7 +128,7 @@ fn stagen_unstagen_en_committen() {
         Some(ChangeKind::Modified)
     );
 
-    assert_eq!(refused(repo.commit("   ")), "het commitbericht is leeg");
+    assert_eq!(refused(repo.commit("   ")), Refusal::EmptyMessage);
     let id = repo
         .commit("twee bestanden\n\nmet een tweede alinea")
         .unwrap();
@@ -165,7 +165,7 @@ fn stagen_in_een_repository_zonder_commits() {
         git(&t.dir, &["show", "--name-only", "--format=", "HEAD"]),
         "a.txt"
     );
-    assert_eq!(refused(repo.fetch()), "deze repository heeft geen remote");
+    assert_eq!(refused(repo.fetch()), Refusal::NoRemote);
 }
 
 #[test]
@@ -282,10 +282,10 @@ fn wisselen_van_branch() {
 
     assert_eq!(
         refused(repo.switch("bestaat-niet")),
-        "branch bestaat niet: bestaat-niet"
+        Refusal::UnknownBranch("bestaat-niet".into())
     );
     assert_eq!(
         refused(repo.switch("--orphan")),
-        "branch bestaat niet: --orphan"
+        Refusal::UnknownBranch("--orphan".into())
     );
 }

@@ -47,7 +47,7 @@ fn tracking(upstream: &str, track: &str) -> Result<Tracking> {
     }
     let (mut ahead, mut behind) = (0, 0);
     for part in track.split(", ").filter(|p| !p.is_empty()) {
-        let bad = || GitError::Parse(format!("tracking onleesbaar: {track:?}"));
+        let bad = || GitError::Parse(format!("unreadable tracking info: {track:?}"));
         let (word, n) = part.split_once(' ').ok_or_else(bad)?;
         let n: u32 = n.parse().map_err(|_| bad())?;
         match word {
@@ -65,7 +65,7 @@ pub(super) fn parse(out: &str) -> Result<Vec<Branch>> {
         let f: Vec<&str> = line.splitn(7, '\x1f').collect();
         if f.len() != 7 {
             return Err(GitError::Parse(format!(
-                "branch-regel onvolledig: {line:?}"
+                "incomplete branch record: {line:?}"
             )));
         }
         let (name, kind) = if let Some(n) = f[0].strip_prefix("refs/heads/") {

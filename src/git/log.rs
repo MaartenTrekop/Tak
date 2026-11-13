@@ -37,7 +37,9 @@ pub(super) fn parse(out: &str) -> Result<Vec<Commit>> {
         }
         let f: Vec<&str> = record.splitn(6, '\x1f').collect();
         if f.len() != 6 {
-            return Err(GitError::Parse(format!("log-regel onvolledig: {record:?}")));
+            return Err(GitError::Parse(format!(
+                "incomplete log record: {record:?}"
+            )));
         }
         let mut commit = Commit {
             id: f[0].to_string(),
@@ -49,7 +51,7 @@ pub(super) fn parse(out: &str) -> Result<Vec<Commit>> {
             author: f[2].to_string(),
             time: f[3]
                 .parse()
-                .map_err(|_| GitError::Parse(format!("tijd onleesbaar: {:?}", f[3])))?,
+                .map_err(|_| GitError::Parse(format!("unreadable time: {:?}", f[3])))?,
             branches: Vec::new(),
             tags: Vec::new(),
             is_head: false,

@@ -5,7 +5,7 @@
 //! - pullen is alleen fast-forward, bij uiteenlopende historie verandert er niets;
 //! - bestandsnamen gaan letterlijk naar git, zonder jokertekens.
 
-use super::{BranchKind, GitError, Repo, Result};
+use super::{BranchKind, GitError, Refusal, Repo, Result};
 
 /// Wat een pull heeft gedaan.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,8 +19,8 @@ pub enum PullOutcome {
     Diverged { ahead: u32, behind: u32 },
 }
 
-fn refused(msg: &str) -> GitError {
-    GitError::Refused(msg.to_string())
+fn refused(reason: Refusal) -> GitError {
+    GitError::Refused(reason)
 }
 
 /// Bouwt `git --literal-pathspecs <commando> -- <paden>`: elk pad is precies één bestand,
@@ -41,7 +41,7 @@ impl Repo {
             .find(|(name, _)| name == "origin")
             .or_else(|| remotes.first())
             .map(|(name, _)| name.clone())
-            .ok_or_else(|| refused("deze repository heeft geen remote"))
+            .ok_or_else(|| refused(Refusal::NoRemote))
     }
 
     /// Haalt alle remotes op en ruimt verwijzingen naar verwijderde remote branches op.
@@ -56,13 +56,11 @@ impl Repo {
     pub fn pull(&self) -> Result<PullOutcome> {
         let before = self.status()?;
         if before.branch.is_none() {
-            return Err(refused(
-                "HEAD staat los van een branch; er is niets om te pullen",
-            ));
+            return Err(refused(Refusal::DetachedHead));
         }
         let upstream = before
             .upstream
-            .ok_or_else(|| refused("deze branch heeft geen upstream; push hem eerst"))?;
+            .ok_or_else(|| refused(Refusal::NoUpstream))?;
         self.fetch()?;
         let status = self.status()?;
         match (status.ahead, status.behind) {
@@ -81,7 +79,7 @@ impl Repo {
         let status = self.status()?;
         let branch = status
             .branch
-            .ok_or_else(|| refused("HEAD staat los van een branch; er is niets om te pushen"))?;
+            .ok_or_else(|| refused(Refusal::DetachedHead))?;
         if status.upstream.is_some() {
             self.run(&["push", "--quiet"])?;
             return Ok(None);
@@ -124,14 +122,14 @@ impl Repo {
     /// Maakt een commit van wat gestaged is en geeft de hash terug.
     pub fn commit(&self, message: &str) -> Result<String> {
         if message.trim().is_empty() {
-            return Err(refused("het commitbericht is leeg"));
+            return Err(refused(Refusal::EmptyMessage));
         }
         let status = self.status()?;
         if status.changes.iter().any(|c| c.conflicted) {
-            return Err(refused("er zijn nog conflicten; los die eerst op"));
+            return Err(refused(Refusal::UnresolvedConflicts));
         }
         if !status.changes.iter().any(|c| c.staged.is_some()) {
-            return Err(refused("er is niets gestaged"));
+            return Err(refused(Refusal::NothingStaged));
         }
         self.run(&["commit", "--quiet", "-m", message])?;
         let id = self.run(&["rev-parse", "HEAD"])?;
@@ -146,7 +144,7 @@ impl Repo {
         let branch = branches
             .iter()
             .find(|b| b.name == name)
-            .ok_or_else(|| GitError::Refused(format!("branch bestaat niet: {name}")))?;
+            .ok_or_else(|| GitError::Refused(Refusal::UnknownBranch(name.to_string())))?;
         match branch.kind {
             BranchKind::Local => {
                 self.run(&["switch", "--quiet", name])?;

@@ -32,24 +32,87 @@ pub enum GitError {
     /// De uitvoer van `git` had een onverwachte vorm.
     Parse(String),
     /// Tak voert de actie niet uit, bijvoorbeeld committen zonder gestagede bestanden.
-    Refused(String),
+    Refused(Refusal),
+}
+
+/// Waarom Tak een actie weigert. Elke reden heeft een vaste code, zodat het
+/// scherm de melding in de taal van de gebruiker kan tonen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Refusal {
+    NoRemote,
+    DetachedHead,
+    NoUpstream,
+    EmptyMessage,
+    NothingStaged,
+    UnresolvedConflicts,
+    UnknownBranch(String),
+}
+
+impl Refusal {
+    pub fn code(&self) -> &'static str {
+        match self {
+            Refusal::NoRemote => "no_remote",
+            Refusal::DetachedHead => "detached_head",
+            Refusal::NoUpstream => "no_upstream",
+            Refusal::EmptyMessage => "empty_message",
+            Refusal::NothingStaged => "nothing_staged",
+            Refusal::UnresolvedConflicts => "unresolved_conflicts",
+            Refusal::UnknownBranch(_) => "unknown_branch",
+        }
+    }
+}
+
+impl fmt::Display for Refusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Refusal::NoRemote => write!(f, "this repository has no remote"),
+            Refusal::DetachedHead => write!(f, "HEAD is detached; switch to a branch first"),
+            Refusal::NoUpstream => write!(f, "this branch has no upstream; push it first"),
+            Refusal::EmptyMessage => write!(f, "the commit message is empty"),
+            Refusal::NothingStaged => write!(f, "nothing is staged"),
+            Refusal::UnresolvedConflicts => {
+                write!(f, "there are unresolved conflicts; resolve them first")
+            }
+            Refusal::UnknownBranch(name) => write!(f, "branch does not exist: {name}"),
+        }
+    }
+}
+
+impl GitError {
+    /// Vaste code van de fout, voor vertaling in het scherm.
+    pub fn code(&self) -> &'static str {
+        match self {
+            GitError::Spawn(_) => "git_missing",
+            GitError::Failed { .. } => "git_failed",
+            GitError::Parse(_) => "git_parse",
+            GitError::Refused(r) => r.code(),
+        }
+    }
+
+    /// Het veranderlijke deel van de melding, bijvoorbeeld de naam van de branch.
+    pub fn arg(&self) -> Option<String> {
+        match self {
+            GitError::Refused(Refusal::UnknownBranch(name)) => Some(name.clone()),
+            _ => None,
+        }
+    }
 }
 
 impl fmt::Display for GitError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            GitError::Spawn(e) => write!(f, "git kon niet gestart worden: {e}"),
+            GitError::Spawn(e) => write!(f, "could not start git: {e}"),
             GitError::Failed { args, code, stderr } => {
-                let code = code.map_or("geen".to_string(), |c| c.to_string());
+                let code = code.map_or("none".to_string(), |c| c.to_string());
                 write!(
                     f,
-                    "git {} mislukte (code {code}): {}",
+                    "git {} failed (exit code {code}): {}",
                     args.join(" "),
                     stderr.trim()
                 )
             }
-            GitError::Parse(msg) => write!(f, "onverwachte uitvoer van git: {msg}"),
-            GitError::Refused(msg) => write!(f, "{msg}"),
+            GitError::Parse(msg) => write!(f, "unexpected output from git: {msg}"),
+            GitError::Refused(reason) => write!(f, "{reason}"),
         }
     }
 }
@@ -70,7 +133,7 @@ impl Repo {
         let out = run_in(path.as_ref(), &["rev-parse", "--show-toplevel"])?;
         let root = out.trim_end_matches(['\n', '\r']);
         if root.is_empty() {
-            return Err(GitError::Parse("leeg pad van rev-parse".into()));
+            return Err(GitError::Parse("empty path from rev-parse".into()));
         }
         Ok(Repo {
             root: PathBuf::from(root),

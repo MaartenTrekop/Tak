@@ -4,7 +4,12 @@ version = "0.1.0"
 edition = "2021"
 description = "Git client: leeslaag bovenop de git CLI"
 
+[features]
+# De ingebouwde terminal (PTY). Staat los, zodat de opdrachtregel zonder deze afhankelijkheid bouwt.
+terminal = ["dep:portable-pty"]
+
 [dependencies]
+portable-pty = { version = "0.9", optional = true }
 
 # De opdrachtregel en bibliotheek staan in de hoofdmap; het programma met venster in app/.
 # `cargo test` en `cargo build` in de hoofdmap bouwen alleen de bibliotheek en de opdrachtregel,

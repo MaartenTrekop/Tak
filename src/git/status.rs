@@ -62,7 +62,7 @@ fn field(record: &str, fields: usize, index: usize) -> Result<&str> {
     record
         .splitn(fields, ' ')
         .nth(index)
-        .ok_or_else(|| GitError::Parse(format!("status-regel te kort: {record:?}")))
+        .ok_or_else(|| GitError::Parse(format!("status record too short: {record:?}")))
 }
 
 fn xy(record: &str) -> Result<(char, char)> {
@@ -70,7 +70,7 @@ fn xy(record: &str) -> Result<(char, char)> {
     match (chars.next(), chars.next()) {
         (Some(x), Some(y)) => Ok((x, y)),
         _ => Err(GitError::Parse(format!(
-            "status-regel zonder XY: {record:?}"
+            "status record without XY: {record:?}"
         ))),
     }
 }
@@ -90,7 +90,7 @@ pub(super) fn parse(out: &str) -> Result<Status> {
                 let num = |p: Option<&str>, sign: char| -> Result<u32> {
                     p.and_then(|v| v.strip_prefix(sign))
                         .and_then(|v| v.parse().ok())
-                        .ok_or_else(|| GitError::Parse(format!("branch.ab onleesbaar: {ab:?}")))
+                        .ok_or_else(|| GitError::Parse(format!("unreadable branch.ab: {ab:?}")))
                 };
                 status.ahead = num(parts.next(), '+')?;
                 status.behind = num(parts.next(), '-')?;
@@ -114,7 +114,7 @@ pub(super) fn parse(out: &str) -> Result<Status> {
                 // Bij -z staat het oude pad in het volgende record.
                 let original = records
                     .next()
-                    .ok_or_else(|| GitError::Parse("hernoeming zonder oud pad".into()))?;
+                    .ok_or_else(|| GitError::Parse("rename without original path".into()))?;
                 Change {
                     path: field(record, 10, 9)?.to_string(),
                     original_path: Some(original.to_string()),
@@ -140,7 +140,7 @@ pub(super) fn parse(out: &str) -> Result<Status> {
             b'!' => continue, // genegeerde bestanden tonen we niet
             _ => {
                 return Err(GitError::Parse(format!(
-                    "onbekend status-record: {record:?}"
+                    "unknown status record: {record:?}"
                 )))
             }
         };

@@ -17,18 +17,85 @@ pub enum AccountError {
     Git(GitError),
     Io(std::io::Error),
     /// Een veld van het profiel is ongeldig.
-    Invalid(String),
+    Invalid(Problem),
     /// Er bestaat geen profiel met deze naam.
     Unknown(String),
+}
+
+/// Wat er mis is met een profiel. Elke soort heeft een vaste code voor vertaling.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Problem {
+    /// De korte naam bevat andere tekens dan kleine letters, cijfers en streepjes.
+    Id,
+    /// Een verplicht veld is leeg.
+    Empty(&'static str),
+    /// Een veld bevat een regeleinde of begint met een streepje.
+    ForbiddenChars(&'static str),
+    EmailWithoutAt,
+    /// Een pad is geen geldige tekst.
+    PathNotText,
+}
+
+impl Problem {
+    pub fn code(&self) -> &'static str {
+        match self {
+            Problem::Id => "account_id",
+            Problem::Empty(_) => "account_empty",
+            Problem::ForbiddenChars(_) => "account_chars",
+            Problem::EmailWithoutAt => "account_email",
+            Problem::PathNotText => "account_path",
+        }
+    }
+}
+
+impl fmt::Display for Problem {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Problem::Id => write!(
+                f,
+                "the short name may only contain lowercase letters, digits and dashes"
+            ),
+            Problem::Empty(field) => write!(f, "{field} is empty"),
+            Problem::ForbiddenChars(field) => {
+                write!(f, "{field} contains characters that are not allowed")
+            }
+            Problem::EmailWithoutAt => write!(f, "the email address has no @"),
+            Problem::PathNotText => write!(f, "the path is not valid text"),
+        }
+    }
+}
+
+impl AccountError {
+    /// Vaste code van de fout, voor vertaling in het scherm.
+    pub fn code(&self) -> &'static str {
+        match self {
+            AccountError::Git(e) => e.code(),
+            AccountError::Io(_) => "account_file",
+            AccountError::Invalid(problem) => problem.code(),
+            AccountError::Unknown(_) => "account_unknown",
+        }
+    }
+
+    /// Het veranderlijke deel van de melding: het veld of de naam van het account.
+    pub fn arg(&self) -> Option<String> {
+        match self {
+            AccountError::Git(e) => e.arg(),
+            AccountError::Invalid(Problem::Empty(field) | Problem::ForbiddenChars(field)) => {
+                Some(field.to_string())
+            }
+            AccountError::Unknown(id) => Some(id.clone()),
+            _ => None,
+        }
+    }
 }
 
 impl fmt::Display for AccountError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             AccountError::Git(e) => write!(f, "{e}"),
-            AccountError::Io(e) => write!(f, "accountbestand niet bereikbaar: {e}"),
-            AccountError::Invalid(msg) => write!(f, "ongeldig account: {msg}"),
-            AccountError::Unknown(id) => write!(f, "onbekend account: {id}"),
+            AccountError::Io(e) => write!(f, "cannot reach the accounts file: {e}"),
+            AccountError::Invalid(problem) => write!(f, "invalid account: {problem}"),
+            AccountError::Unknown(id) => write!(f, "unknown account: {id}"),
         }
     }
 }
@@ -126,14 +193,32 @@ pub enum Warning {
     AzureNeedsRsa { found: String },
 }
 
+impl Warning {
+    pub fn code(&self) -> &'static str {
+        match self {
+            Warning::KeyMissing(_) => "key_missing",
+            Warning::AzureNeedsRsa { .. } => "azure_needs_rsa",
+        }
+    }
+
+    pub fn arg(&self) -> String {
+        match self {
+            Warning::KeyMissing(p) => p.display().to_string(),
+            Warning::AzureNeedsRsa { found } => found.clone(),
+        }
+    }
+}
+
 impl fmt::Display for Warning {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Warning::KeyMissing(p) => write!(f, "sleutelbestand bestaat niet: {}", p.display()),
-            Warning::AzureNeedsRsa { found } => write!(
-                f,
-                "Azure DevOps accepteert via SSH alleen RSA-sleutels; deze sleutel is van het type {found}"
-            ),
+            Warning::KeyMissing(p) => write!(f, "the key file does not exist: {}", p.display()),
+            Warning::AzureNeedsRsa { found } => {
+                write!(
+                    f,
+                    "Azure DevOps only accepts RSA keys over SSH; this key is of type {found}"
+                )
+            }
         }
     }
 }
@@ -149,14 +234,12 @@ fn valid_id(id: &str) -> bool {
 
 /// Waarden gaan als los argument naar git. Regeleinden en een streepje vooraan
 /// houden we tegen, zodat een waarde nooit als optie of als tweede regel gelezen wordt.
-fn check_value(field: &str, value: &str) -> Result<()> {
+fn check_value(field: &'static str, value: &str) -> Result<()> {
     if value.trim().is_empty() {
-        return Err(AccountError::Invalid(format!("{field} is leeg")));
+        return Err(AccountError::Invalid(Problem::Empty(field)));
     }
     if value.starts_with('-') || value.contains(['\n', '\r', '\0']) {
-        return Err(AccountError::Invalid(format!(
-            "{field} bevat tekens die niet mogen"
-        )));
+        return Err(AccountError::Invalid(Problem::ForbiddenChars(field)));
     }
     Ok(())
 }
@@ -164,24 +247,21 @@ fn check_value(field: &str, value: &str) -> Result<()> {
 impl Account {
     pub fn validate(&self) -> Result<()> {
         if !valid_id(&self.id) {
-            return Err(AccountError::Invalid(format!(
-                "naam {:?}: gebruik kleine letters, cijfers en streepjes",
-                self.id
-            )));
+            return Err(AccountError::Invalid(Problem::Id));
         }
-        check_value("naam", &self.name)?;
-        check_value("e-mail", &self.email)?;
+        check_value("name", &self.name)?;
+        check_value("email", &self.email)?;
         if !self.email.contains('@') {
-            return Err(AccountError::Invalid("e-mail mist een @".into()));
+            return Err(AccountError::Invalid(Problem::EmailWithoutAt));
         }
         if let Some(key) = &self.ssh_key {
             let key = key
                 .to_str()
-                .ok_or_else(|| AccountError::Invalid("sleutelpad is geen geldige tekst".into()))?;
-            check_value("sleutelpad", key)?;
+                .ok_or(AccountError::Invalid(Problem::PathNotText))?;
+            check_value("key path", key)?;
         }
         if let Some(user) = &self.username {
-            check_value("gebruikersnaam", user)?;
+            check_value("username", user)?;
         }
         Ok(())
     }
@@ -259,9 +339,9 @@ impl AccountStore {
     }
 
     fn file_arg(&self) -> Result<&str> {
-        self.file.to_str().ok_or_else(|| {
-            AccountError::Invalid("pad van het accountbestand is geen geldige tekst".into())
-        })
+        self.file
+            .to_str()
+            .ok_or(AccountError::Invalid(Problem::PathNotText))
     }
 
     pub fn list(&self) -> Result<Vec<Account>> {
