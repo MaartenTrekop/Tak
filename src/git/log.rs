@@ -64,6 +64,8 @@ pub(super) fn parse(out: &str) -> Result<Vec<Commit>> {
                 commit.branches.push(branch.to_string());
             } else if deco == "HEAD" {
                 commit.is_head = true;
+            } else if deco == "grafted" {
+                // Markering van git voor de grens van een ondiepe kloon; geen branch.
             } else if !deco.ends_with("/HEAD") {
                 commit.branches.push(deco.to_string());
             }
@@ -98,6 +100,13 @@ mod tests {
         let c = parse("aaaa\x1f\x1fJij\x1f1\x1fHEAD\x1ftest\x1e\n").unwrap();
         assert!(c[0].is_head);
         assert!(c[0].branches.is_empty());
+    }
+
+    #[test]
+    fn grens_van_ondiepe_kloon_is_geen_branch() {
+        let c = parse("aaaa\x1f\x1fJij\x1f1\x1fHEAD -> main, grafted, origin/main\x1ftest\x1e\n")
+            .unwrap();
+        assert_eq!(c[0].branches, vec!["main", "origin/main"]);
     }
 
     #[test]
