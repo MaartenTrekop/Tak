@@ -2,5 +2,6 @@
 
 pub mod accounts;
 pub mod git;
+pub mod rules;
 #[cfg(feature = "terminal")]
 pub mod terminal;

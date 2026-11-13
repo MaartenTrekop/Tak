@@ -5,12 +5,14 @@
 //! betrouwbaar te parsen is.
 
 mod branches;
+mod diff;
 pub mod graph;
 mod log;
 mod status;
 mod write;
 
 pub use branches::{Branch, BranchKind, Tracking};
+pub use diff::{DiffLine, FileDiff, LineKind};
 pub use log::Commit;
 pub use status::{Change, ChangeKind, Status};
 pub use write::PullOutcome;
@@ -28,6 +30,8 @@ pub enum GitError {
         args: Vec<String>,
         code: Option<i32>,
         stderr: String,
+        /// Wat git op de standaarduitvoer schreef; soms staat daar het eigenlijke antwoord.
+        stdout: String,
     },
     /// De uitvoer van `git` had een onverwachte vorm.
     Parse(String),
@@ -102,7 +106,9 @@ impl fmt::Display for GitError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             GitError::Spawn(e) => write!(f, "could not start git: {e}"),
-            GitError::Failed { args, code, stderr } => {
+            GitError::Failed {
+                args, code, stderr, ..
+            } => {
                 let code = code.map_or("none".to_string(), |c| c.to_string());
                 write!(
                     f,
@@ -153,6 +159,7 @@ impl Repo {
             "--no-optional-locks",
             "status",
             "--porcelain=v2",
+            "--untracked-files=all",
             "--branch",
             "-z",
         ])?;
@@ -213,6 +220,56 @@ impl Repo {
         Ok(remotes)
     }
 
+    /// De wijzigingen in één bestand ten opzichte van de laatste commit, gestaged en
+    /// niet gestaged samen. Een nieuw bestand dat git nog niet kent, komt als geheel toegevoegd.
+    pub fn diff(&self, path: &str) -> Result<FileDiff> {
+        let status = self.status()?;
+        let change = status.changes.iter().find(|c| c.path == path);
+        let untracked =
+            change.is_some_and(|c| c.staged.is_none() && c.unstaged == Some(ChangeKind::Untracked));
+        if untracked {
+            // Alleen paden binnen de werkmap: geen absoluut pad en geen stap omhoog.
+            let relative = Path::new(path);
+            let inside = relative
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)));
+            return Ok(match std::fs::read(self.root.join(relative)) {
+                Ok(bytes) if inside => diff::from_new_file(&bytes),
+                _ => FileDiff::default(),
+            });
+        }
+        let against = if self.is_unborn() { "--cached" } else { "HEAD" };
+        let mut args = vec![
+            "--literal-pathspecs",
+            "diff",
+            "--no-color",
+            "--no-ext-diff",
+            "-M",
+            against,
+            "--",
+        ];
+        // Bij een hernoeming hoort het oude pad erbij, anders lijkt het een nieuw bestand.
+        if let Some(original) = change.and_then(|c| c.original_path.as_deref()) {
+            args.push(original);
+        }
+        args.push(path);
+        Ok(diff::parse(&self.run(&args)?))
+    }
+
+    /// Voert git uit en geeft ook bij een foutcode de uitvoer terug, voor commando's
+    /// waarbij de code een antwoord is (bijvoorbeeld "er zijn conflicten").
+    pub(crate) fn run_status(&self, args: &[&str]) -> Result<(i32, String)> {
+        match self.run(args) {
+            Ok(out) => Ok((0, out)),
+            Err(GitError::Failed {
+                code: Some(code),
+                stdout,
+                ..
+            }) => Ok((code, stdout)),
+            Err(e) => Err(e),
+        }
+    }
+
     fn is_unborn(&self) -> bool {
         self.run(&["rev-parse", "--verify", "--quiet", "HEAD"])
             .is_err()
@@ -271,6 +328,7 @@ fn run(dir: Option<&Path>, args: &[&str]) -> Result<String> {
             args: args.iter().map(|a| a.to_string()).collect(),
             code: output.status.code(),
             stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
+            stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
         });
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
