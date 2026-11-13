@@ -223,20 +223,22 @@ impl Repo {
     /// De wijzigingen in één bestand ten opzichte van de laatste commit, gestaged en
     /// niet gestaged samen. Een nieuw bestand dat git nog niet kent, komt als geheel toegevoegd.
     pub fn diff(&self, path: &str) -> Result<FileDiff> {
+        // Alleen paden binnen de werkmap: geen absoluut pad en geen stap omhoog.
+        let relative = Path::new(path);
+        if !relative
+            .components()
+            .all(|c| matches!(c, std::path::Component::Normal(_)))
+        {
+            return Ok(FileDiff::default());
+        }
         let status = self.status()?;
         let change = status.changes.iter().find(|c| c.path == path);
         let untracked =
             change.is_some_and(|c| c.staged.is_none() && c.unstaged == Some(ChangeKind::Untracked));
         if untracked {
-            // Alleen paden binnen de werkmap: geen absoluut pad en geen stap omhoog.
-            let relative = Path::new(path);
-            let inside = relative
-                .components()
-                .all(|c| matches!(c, std::path::Component::Normal(_)));
-            return Ok(match std::fs::read(self.root.join(relative)) {
-                Ok(bytes) if inside => diff::from_new_file(&bytes),
-                _ => FileDiff::default(),
-            });
+            return Ok(std::fs::read(self.root.join(relative))
+                .map(|bytes| diff::from_new_file(&bytes))
+                .unwrap_or_default());
         }
         let against = if self.is_unborn() { "--cached" } else { "HEAD" };
         let mut args = vec![
