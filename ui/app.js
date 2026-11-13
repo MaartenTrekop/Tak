@@ -888,14 +888,16 @@
       renderTerminal();
       return;
     }
-    for (const chunk of pendingData.get(session.id) || []) term.write(chunk);
-    pendingData.delete(session.id);
     term.onData((data) => {
       if (!session.dead) invoke('term_write', { id: session.id, data }).catch(() => {});
     });
     term.onResize(({ cols, rows }) => {
       if (!session.dead) invoke('term_resize', { id: session.id, cols, rows }).catch(() => {});
     });
+    // Pas nu de vroege uitvoer tonen: de terminal kan daarin een vraag stellen
+    // (bijvoorbeeld waar de cursor staat) en het antwoord moet terug kunnen.
+    for (const chunk of pendingData.get(session.id) || []) term.write(chunk);
+    pendingData.delete(session.id);
     if (pendingExit.delete(session.id)) endSession(session);
     term.focus();
   }

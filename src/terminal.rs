@@ -159,26 +159,42 @@ mod tests {
     use std::sync::mpsc;
     use std::time::Duration;
 
-    /// Leest de uitvoer in een eigen thread tot `needle` voorbij komt, met een tijdslimiet:
-    /// op Windows eindigt de uitvoer niet vanzelf zolang de terminal open is.
-    fn read_until(mut output: Box<dyn Read + Send>, needle: &'static str) -> String {
-        let (tx, rx) = mpsc::channel();
+    /// Leest de uitvoer tot `needle` voorbij komt, met een tijdslimiet.
+    ///
+    /// Op Windows vraagt de pseudo-terminal bij het starten eerst waar de cursor staat
+    /// (ESC [ 6 n) en wacht op antwoord voordat er uitvoer komt. Een echt terminalvenster
+    /// zoals xterm.js antwoordt vanzelf; deze test doet dat hier met de hand.
+    fn read_until(session: Session, needle: &'static str) -> String {
+        let Session {
+            mut terminal,
+            mut output,
+            child: _child,
+        } = session;
+        let (tx, rx) = mpsc::channel::<Vec<u8>>();
         std::thread::spawn(move || {
-            let mut seen = String::new();
             let mut buffer = [0u8; 1024];
             while let Ok(n) = output.read(&mut buffer) {
-                if n == 0 {
-                    break;
-                }
-                seen.push_str(&String::from_utf8_lossy(&buffer[..n]));
-                if seen.contains(needle) {
+                if n == 0 || tx.send(buffer[..n].to_vec()).is_err() {
                     break;
                 }
             }
-            let _ = tx.send(seen);
         });
-        rx.recv_timeout(Duration::from_secs(20))
-            .expect("geen uitvoer binnen 20 seconden")
+        let mut seen = String::new();
+        let mut answered = false;
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        while !seen.contains(needle) {
+            let left = deadline.saturating_duration_since(std::time::Instant::now());
+            match rx.recv_timeout(left) {
+                Ok(chunk) => seen.push_str(&String::from_utf8_lossy(&chunk)),
+                Err(_) => break,
+            }
+            if !answered && seen.contains("\x1b[6n") {
+                terminal.write(b"\x1b[1;1R").unwrap();
+                answered = true;
+            }
+        }
+        terminal.kill();
+        seen
     }
 
     fn echo(text: &str) -> (String, Vec<String>) {
@@ -194,7 +210,7 @@ mod tests {
         let (program, args) = echo("hallo-uit-de-terminal");
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
         let session = spawn(&program, &args, &std::env::temp_dir(), 80, 24).unwrap();
-        let seen = read_until(session.output, "hallo-uit-de-terminal");
+        let seen = read_until(session, "hallo-uit-de-terminal");
         assert!(seen.contains("hallo-uit-de-terminal"), "{seen:?}");
     }
 
@@ -220,9 +236,8 @@ mod tests {
                 .as_bytes(),
             )
             .unwrap();
-        let seen = read_until(session.output, "antwoord");
+        let seen = read_until(session, "antwoord");
         assert!(seen.contains("antwoord"), "{seen:?}");
-        session.terminal.kill();
     }
 
     #[test]
