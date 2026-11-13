@@ -33,7 +33,13 @@ Stap 4: het programma met venster (Tauri).
 - repository kiezen en onthouden, account per repository in de bovenbalk, accounts beheren
 - ophalen, pullen, pushen en uitchecken vanuit het scherm, lichte en donkere modus
 
-Nog niet in het venster: de terminal met lazygit en de Regels-pagina.
+Stap 5: Engels als standaardtaal en de ingebouwde terminal.
+
+- het programma is standaard Engels; via Settings kies je Nederlands. Meldingen van de Rust-kant hebben een vaste code en worden in het scherm vertaald
+- terminal onderaan het venster met tabbladen `lazygit` en `shell`, in de map van de repository; lazygit moet zelf geïnstalleerd zijn
+- de opdrachtregel `tak` spreekt Engels
+
+Nog niet in het venster: de Regels-pagina.
 
 ## Programma met venster
 

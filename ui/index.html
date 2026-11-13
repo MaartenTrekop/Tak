@@ -1,12 +1,14 @@
 <!doctype html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tak</title>
+<link rel="stylesheet" href="vendor/xterm.css">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<!-- Alle zichtbare tekst komt uit app.js: data-t is de Engelse tekst, die daar vertaald wordt. -->
 <div id="app" class="tak">
 
 <header class="bar">
@@ -18,15 +20,15 @@
 
   <div class="menu-wrap">
     <button type="button" id="repo-btn" class="btn" aria-expanded="false" aria-controls="repo-menu">
-      <span id="repo-name" class="strong">Geen repository</span>
+      <span id="repo-name" class="strong"></span>
       <span id="repo-branch" class="mono muted"></span>
       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
     </button>
     <div id="repo-menu" class="menu in" hidden>
-      <div class="menu-title">Recent geopend</div>
+      <div class="menu-title" data-t="Recently opened"></div>
       <div id="recent-list" class="menu-list"></div>
       <div class="menu-foot">
-        <button type="button" id="open-folder" class="btn grow">Map openen…</button>
+        <button type="button" id="open-folder" class="btn grow" data-t="Open folder…"></button>
       </div>
     </div>
   </div>
@@ -35,80 +37,97 @@
   <div class="spacer"></div>
 
   <button type="button" id="theme-btn" class="btn icon"></button>
+  <button type="button" id="settings-btn" class="btn icon" data-t-aria="Settings" data-t-title="Settings">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10"></path><path d="M18 7h2"></path><circle cx="16" cy="7" r="2"></circle><path d="M4 17h2"></path><path d="M10 17h10"></path><circle cx="8" cy="17" r="2"></circle></svg>
+  </button>
 
   <div class="menu-wrap">
     <button type="button" id="acc-btn" class="btn" aria-expanded="false" aria-controls="acc-menu">
       <span id="acc-dot" class="dot" aria-hidden="true"></span>
-      <span id="acc-label">Geen account</span>
+      <span id="acc-label"></span>
       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
     </button>
     <div id="acc-menu" class="menu right in" hidden>
-      <div class="menu-title">Account voor deze repository</div>
+      <div class="menu-title" data-t="Account for this repository"></div>
       <div id="acc-identity" class="menu-note muted"></div>
       <div id="acc-list" class="menu-list"></div>
       <div class="menu-foot">
-        <button type="button" id="acc-manage" class="btn grow">Accounts beheren…</button>
-        <button type="button" id="acc-clear" class="btn grow">Ontkoppelen</button>
+        <button type="button" id="acc-manage" class="btn grow" data-t="Manage accounts…"></button>
+        <button type="button" id="acc-clear" class="btn grow" data-t="Unlink"></button>
       </div>
     </div>
   </div>
 
   <button type="button" id="fetch-btn" class="btn">
     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"></path><path d="M7 11l5 5 5-5"></path><path d="M5 20h14"></path></svg>
-    <span>Alles ophalen</span>
+    <span data-t="Fetch all"></span>
   </button>
 </header>
 
-<section id="welcome" class="welcome" aria-label="Begin">
+<section id="welcome" class="welcome">
   <div class="panel welcome-card">
-    <h2>Open een repository</h2>
-    <p class="muted">Kies de map van een git-repository. Tak leest alleen; er verandert niets tot je zelf iets doet.</p>
-    <button type="button" id="welcome-open" class="btn primary">Map openen…</button>
+    <h2 data-t="Open a repository"></h2>
+    <p class="muted" data-t="Choose the folder of a git repository. Tak only reads; nothing changes until you do something yourself."></p>
+    <button type="button" id="welcome-open" class="btn primary" data-t="Open folder…"></button>
     <div id="welcome-recent" class="menu-list"></div>
   </div>
 </section>
 
 <div id="work" class="body" hidden>
-  <aside class="side" aria-label="Branches">
+  <aside class="side" data-t-aria="Branches">
     <div id="branch-groups" class="groups"></div>
   </aside>
 
   <main class="main">
-    <section class="panel changes" aria-label="Lokale wijzigingen">
+    <section class="panel changes" data-t-aria="Local changes">
       <div class="col">
-        <h2>Lokale wijzigingen</h2>
+        <h2 data-t="Local changes"></h2>
         <span id="staged-text" class="small muted"></span>
         <label class="check strong" id="all-row">
           <input type="checkbox" id="all-check">
-          <span>Alles stagen</span>
+          <span data-t="Stage all"></span>
         </label>
         <div id="file-list" class="files"></div>
       </div>
       <div class="col">
-        <label for="commit-msg" class="small strong">Commitbericht</label>
-        <textarea id="commit-msg" rows="3" placeholder="Wat heb je veranderd?"></textarea>
+        <label for="commit-msg" class="small strong" data-t="Commit message"></label>
+        <textarea id="commit-msg" rows="3" data-t-ph="What did you change?"></textarea>
         <label class="check">
           <input type="checkbox" id="push-after">
-          <span>Direct pushen na de commit</span>
+          <span data-t="Push right after the commit"></span>
         </label>
-        <button type="button" id="commit-btn" class="btn primary start">Committen</button>
+        <button type="button" id="commit-btn" class="btn primary start"></button>
         <span id="commit-hint" class="small muted"></span>
       </div>
     </section>
 
-    <section class="panel history" id="history" aria-label="Historie">
+    <section class="panel history" id="history" data-t-aria="History">
       <div class="panel-head">
         <div class="col tight grow">
-          <h2>Historie</h2>
+          <h2 data-t="History"></h2>
           <span id="hist-meta" class="small muted"></span>
         </div>
-        <button type="button" id="switch-btn" class="btn" hidden>Uitchecken</button>
-        <button type="button" id="pull-btn" class="btn">Pullen</button>
-        <button type="button" id="push-btn" class="btn">Pushen</button>
+        <button type="button" id="switch-btn" class="btn" hidden></button>
+        <button type="button" id="pull-btn" class="btn" data-t="Pull"></button>
+        <button type="button" id="push-btn" class="btn" data-t="Push"></button>
+        <button type="button" id="lazygit-btn" class="btn" data-t="Open in lazygit"></button>
         <button type="button" id="hist-toggle" class="btn icon" aria-expanded="true" aria-controls="commit-wrap"></button>
       </div>
       <div id="commit-wrap" class="commit-wrap">
         <ol id="commit-list" class="commits"></ol>
+      </div>
+    </section>
+
+    <section class="terminal" id="terminal" data-t-aria="Terminal">
+      <div class="term-bar">
+        <button type="button" id="tab-lazygit" class="tab mono" aria-pressed="false">lazygit</button>
+        <button type="button" id="tab-shell" class="tab mono" aria-pressed="false">shell</button>
+        <span id="term-note" class="small muted grow"></span>
+        <button type="button" id="term-toggle" class="btn icon" aria-expanded="false" aria-controls="term-body"></button>
+      </div>
+      <div id="term-body" class="term-body" hidden>
+        <div id="term-lazygit" class="term-view"></div>
+        <div id="term-shell" class="term-view" hidden></div>
       </div>
     </section>
   </main>
@@ -117,40 +136,52 @@
 <div id="toast" class="toast in" hidden>
   <span id="toast-icon" class="toast-icon"></span>
   <span id="toast-text" class="grow"></span>
-  <button type="button" id="toast-close" class="btn icon small-icon" aria-label="Melding sluiten">
-    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
-  </button>
+  <button type="button" id="toast-close" class="btn icon small-icon" data-t-aria="Close message"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></button>
 </div>
 
 <dialog id="acc-dialog" aria-labelledby="acc-dialog-title">
   <div class="dialog-head">
-    <h2 id="acc-dialog-title">Accounts</h2>
-    <button type="button" id="acc-dialog-close" class="btn icon" aria-label="Sluiten">
-      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
-    </button>
+    <h2 id="acc-dialog-title" data-t="Accounts"></h2>
+    <button type="button" id="acc-dialog-close" class="btn icon" data-t-aria="Close"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></button>
   </div>
-  <p class="small muted">Een account bevat geen wachtwoorden of tokens. Alleen wie je bent en welke sleutel erbij hoort.</p>
+  <p class="small muted" data-t="An account holds no passwords or tokens. Only who you are and which key belongs to it."></p>
   <div id="acc-existing" class="menu-list"></div>
   <form id="acc-form" class="form">
-    <h3>Account toevoegen of wijzigen</h3>
+    <h3 data-t="Add or change an account"></h3>
     <div class="fields">
-      <div class="field"><label for="f-id">Korte naam</label><input id="f-id" type="text" placeholder="werk" autocomplete="off" required></div>
-      <div class="field"><label for="f-provider">Provider</label>
-        <select id="f-provider"><option value="github">GitHub</option><option value="azure">Azure DevOps</option><option value="other">Anders</option></select></div>
-      <div class="field"><label for="f-name">Naam in commits</label><input id="f-name" type="text" autocomplete="off" required></div>
-      <div class="field"><label for="f-email">E-mail in commits</label><input id="f-email" type="email" autocomplete="off" required></div>
-      <div class="field wide"><label for="f-key">Pad naar SSH-sleutel (optioneel)</label><input id="f-key" type="text" class="mono" placeholder="C:\Users\jij\.ssh\id_rsa_werk" autocomplete="off"></div>
-      <div class="field wide"><label for="f-user">Gebruikersnaam voor HTTPS (optioneel)</label><input id="f-user" type="text" autocomplete="off"></div>
+      <div class="field"><label for="f-id" data-t="Short name"></label><input id="f-id" type="text" placeholder="work" autocomplete="off" required></div>
+      <div class="field"><label for="f-provider" data-t="Provider"></label>
+        <select id="f-provider"><option value="github">GitHub</option><option value="azure">Azure DevOps</option><option value="other" data-t="Other"></option></select></div>
+      <div class="field"><label for="f-name" data-t="Name in commits"></label><input id="f-name" type="text" autocomplete="off" required></div>
+      <div class="field"><label for="f-email" data-t="Email in commits"></label><input id="f-email" type="email" autocomplete="off" required></div>
+      <div class="field wide"><label for="f-key" data-t="Path to SSH key (optional)"></label><input id="f-key" type="text" class="mono" placeholder="C:\Users\you\.ssh\id_rsa_work" autocomplete="off"></div>
+      <div class="field wide"><label for="f-user" data-t="Username for HTTPS (optional)"></label><input id="f-user" type="text" autocomplete="off"></div>
     </div>
     <div id="acc-form-note" class="small" role="status"></div>
     <div class="row">
-      <button type="submit" class="btn primary">Opslaan</button>
+      <button type="submit" class="btn primary" data-t="Save"></button>
     </div>
   </form>
 </dialog>
 
-<button type="button" id="backdrop" class="bd" aria-label="Menu sluiten" hidden></button>
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+  <div class="dialog-head">
+    <h2 id="settings-title" data-t="Settings"></h2>
+    <button type="button" id="settings-close" class="btn icon" data-t-aria="Close"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></button>
+  </div>
+  <div class="fields">
+    <div class="field"><label for="s-lang" data-t="Language"></label>
+      <select id="s-lang"><option value="en">English</option><option value="nl">Nederlands</option></select></div>
+    <div class="field"><label for="s-theme" data-t="Theme"></label>
+      <select id="s-theme"><option value="dark" data-t="Dark"></option><option value="light" data-t="Light"></option></select></div>
+  </div>
+  <p class="small muted" data-t="Changes apply immediately and are remembered on this computer."></p>
+</dialog>
+
+<button type="button" id="backdrop" class="bd" data-t-aria="Close menu" hidden></button>
 </div>
+<script src="vendor/xterm.js"></script>
+<script src="vendor/addon-fit.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

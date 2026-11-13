@@ -47,12 +47,15 @@ function snapshot(overrides = {}) {
 const calls = [];
 let current = snapshot();
 let failNext = null;
+let terminalId = 6;
+const handlers = {};
 
 async function invoke(command, args) {
   calls.push({ command, args });
-  if (failNext === command) {
+  if (failNext && failNext.command === command) {
+    const error = failNext.error;
     failNext = null;
-    throw 'git fetch mislukte (code 128): geen verbinding';
+    throw error;
   }
   switch (command) {
     case 'pick_folder': return '/werk/klantportaal';
@@ -63,6 +66,7 @@ async function invoke(command, args) {
     case 'use_account': return [];
     case 'list_accounts': return current.accounts;
     case 'switch_branch': return 'main';
+    case 'term_open': terminalId += 1; return terminalId;
     default: return null;
   }
 }
@@ -72,7 +76,10 @@ const dom = await JSDOM.fromFile(page, {
   resources: 'usable',
   pretendToBeVisual: true,
   beforeParse(window) {
-    window.__TAURI__ = { core: { invoke } };
+    window.__TAURI__ = {
+      core: { invoke },
+      event: { listen(name, handler) { handlers[name] = handler; return Promise.resolve(() => {}); } },
+    };
     // jsdom kent <dialog> maar toont hem niet; voor deze test is open/dicht genoeg.
     const proto = window.HTMLDialogElement && window.HTMLDialogElement.prototype;
     if (proto && !proto.showModal) {
@@ -107,9 +114,11 @@ assert.equal($('repo-branch').textContent, 'feature/x');
 assert.equal(document.querySelectorAll('.branch').length, 3);
 assert.equal(document.querySelectorAll('.commit').length, 3);
 assert.equal(document.querySelectorAll('.file').length, 3);
-assert.match($('staged-text').textContent, /^1 van 3 bestanden gestaged/);
-assert.match($('hist-meta').textContent, /feature\/x · Huidig · 2 vooruit · 1 achter/);
-assert.equal($('acc-label').textContent, 'Geen account');
+assert.match($('staged-text').textContent, /^1 of 3 files staged/);
+assert.match($('hist-meta').textContent, /feature\/x · Current · 2 ahead · 1 behind/);
+assert.equal($('acc-label').textContent, 'No account');
+assert.equal(document.documentElement.lang, 'en');
+assert.equal($('fetch-btn').textContent.trim(), 'Fetch all');
 
 // 3. Tekst uit de repository wordt nooit als HTML gelezen.
 assert.equal(document.querySelectorAll('#commit-list img').length, 0);
@@ -123,7 +132,7 @@ assert.equal(rows[1].querySelectorAll('path').length, 2);
 
 // 5. Committen kan pas met een bericht.
 assert.equal($('commit-btn').disabled, true);
-assert.equal($('commit-hint').textContent, 'Schrijf een commitbericht.');
+assert.equal($('commit-hint').textContent, 'Write a commit message.');
 $('commit-msg').value = 'mijn wijziging';
 $('commit-msg').dispatchEvent(new window.Event('input'));
 assert.equal($('commit-btn').disabled, false);
@@ -141,25 +150,25 @@ assert.deepEqual(plain(last('unstage').args), { path: '/werk/klantportaal', file
 
 // 7. Committen met "direct pushen" stuurt beide door en meldt het resultaat.
 $('push-after').click();
-assert.equal($('commit-btn').textContent, 'Committen en pushen');
+assert.equal($('commit-btn').textContent, 'Commit and push');
 $('commit-btn').click();
 await tick(); await tick();
 assert.deepEqual(plain(last('commit').args), { path: '/werk/klantportaal', message: 'mijn wijziging', push: true });
 assert.equal($('commit-msg').value, '');
 assert.equal($('toast').hidden, false);
-assert.equal($('toast-text').textContent, 'Commit abc1234 gemaakt en gepusht.');
+assert.equal($('toast-text').textContent, 'Created commit abc1234 and pushed it.');
 
 // 8. Pullen bij uiteenlopende historie zegt dat er niets is gewijzigd.
 $('pull-btn').click();
 await tick(); await tick();
-assert.match($('toast-text').textContent, /^Niets gewijzigd: je branch is 2 vooruit en 1 achter/);
+assert.match($('toast-text').textContent, /^Nothing changed: your branch is 2 ahead and 1 behind/);
 
 // 9. Een fout blijft staan als waarschuwing en blokkeert het scherm niet.
-failNext = 'fetch';
+failNext = { command: 'fetch', error: { code: 'git_failed', message: 'git fetch failed (exit code 128): no connection', arg: null } };
 $('fetch-btn').click();
 await tick(); await tick();
 assert.equal($('toast').getAttribute('role'), 'alert');
-assert.match($('toast-text').textContent, /geen verbinding/);
+assert.match($('toast-text').textContent, /no connection/);
 assert.equal($('fetch-btn').disabled, false);
 $('toast-close').click();
 assert.equal($('toast').hidden, true);
@@ -168,7 +177,7 @@ assert.equal($('toast').hidden, true);
 assert.equal($('switch-btn').hidden, true);
 [...document.querySelectorAll('.branch-main')].find((b) => b.textContent.includes('main')).click();
 assert.equal($('switch-btn').hidden, false);
-assert.equal($('switch-btn').textContent, 'Uitchecken: main');
+assert.equal($('switch-btn').textContent, 'Check out: main');
 $('switch-btn').click();
 await tick(); await tick();
 assert.deepEqual(plain(last('switch_branch').args), { path: '/werk/klantportaal', name: 'main' });
@@ -177,12 +186,12 @@ assert.deepEqual(plain(last('switch_branch').args), { path: '/werk/klantportaal'
 assert.equal(document.querySelectorAll('.group').length, 2);
 document.querySelector('.pin').click();
 assert.equal(document.querySelectorAll('.group').length, 3);
-assert.equal(document.querySelector('.group-head').textContent.includes('Vastgepind'), true);
+assert.equal(document.querySelector('.group-head').textContent.includes('Pinned'), true);
 
 // 12. Het accountmenu koppelt een account en sluit met Escape.
 $('acc-btn').click();
 assert.equal($('acc-menu').hidden, false);
-assert.match($('acc-list').textContent, /prive · GitHub.*past bij de remote/);
+assert.match($('acc-list').textContent, /prive · GitHub.*matches the remote/);
 document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
 assert.equal($('acc-menu').hidden, true);
 $('acc-btn').click();
@@ -200,13 +209,13 @@ assert.equal($('acc-label').textContent, 'werk · Azure DevOps');
 current = snapshot({ changes: [] });
 window.dispatchEvent(new window.Event('focus'));
 await tick(); await tick();
-assert.equal($('staged-text').textContent, 'Je werkmap is schoon.');
+assert.equal($('staged-text').textContent, 'Your working tree is clean.');
 assert.equal($('all-row').hidden, true);
 current = snapshot({ changes: [{ path: 'src/a.rs', originalPath: null, staged: null, unstaged: null, conflicted: true }] });
 window.dispatchEvent(new window.Event('focus'));
 await tick(); await tick();
 assert.equal(document.querySelector('.file input').disabled, true);
-assert.equal($('commit-hint').textContent, 'Los eerst 1 conflict op.');
+assert.equal($('commit-hint').textContent, 'Resolve 1 conflict first.');
 
 // 15. Thema en inklappen van de historie.
 $('theme-btn').click();
@@ -224,6 +233,99 @@ $('f-id').value = 'nieuw'; $('f-name').value = 'Naam'; $('f-email').value = 'n@e
 $('acc-form').dispatchEvent(new window.Event('submit', { cancelable: true }));
 await tick(); await tick();
 assert.deepEqual(plain(last('save_account').args.account), { id: 'nieuw', provider: 'github', name: 'Naam', email: 'n@example.invalid', sshKey: null, username: null });
+
+$('acc-dialog-close').click();
+
+// 17. Taal: Engels is de standaard; Nederlands kiezen vertaalt vaste en getekende tekst.
+current = snapshot();
+window.dispatchEvent(new window.Event('focus'));
+await tick(); await tick();
+$('settings-btn').click();
+assert.equal($('settings-dialog').hasAttribute('open'), true);
+assert.equal($('s-lang').value, 'en');
+$('s-lang').value = 'nl';
+$('s-lang').dispatchEvent(new window.Event('change'));
+assert.equal(document.documentElement.lang, 'nl');
+assert.equal($('fetch-btn').textContent.trim(), 'Alles ophalen');
+assert.match($('staged-text').textContent, /^1 van 3 bestanden gestaged/);
+assert.equal($('commit-msg').placeholder, 'Wat heb je veranderd?');
+assert.equal($('settings-title').textContent, 'Instellingen');
+// Een weigering van de Rust-kant komt in de gekozen taal.
+failNext = { command: 'push', error: { code: 'no_upstream', message: 'this branch has no upstream; push it first', arg: null } };
+$('push-btn').click();
+await tick(); await tick();
+assert.equal($('toast-text').textContent, 'Deze branch heeft geen upstream. Push hem eerst.');
+$('s-lang').value = 'en';
+$('s-lang').dispatchEvent(new window.Event('change'));
+assert.equal($('fetch-btn').textContent.trim(), 'Fetch all');
+failNext = { command: 'push', error: { code: 'no_upstream', message: 'this branch has no upstream; push it first', arg: null } };
+$('push-btn').click();
+await tick(); await tick();
+assert.equal($('toast-text').textContent, 'This branch has no upstream. Push it first.');
+// Een onbekende code valt terug op de Engelse tekst van de Rust-kant.
+failNext = { command: 'push', error: { code: 'git_failed', message: 'git push failed (exit code 1): rejected', arg: null } };
+$('push-btn').click();
+await tick(); await tick();
+assert.equal($('toast-text').textContent, 'git push failed (exit code 1): rejected');
+$('settings-close').click();
+
+// 18. Terminal: lazygit starten, uitvoer tonen, toetsen terugsturen en het einde melden.
+const terminals = [];
+class FakeTerminal {
+  constructor() { this.cols = 100; this.rows = 30; this.written = []; this.options = {}; terminals.push(this); }
+  loadAddon() {}
+  open(element) { this.element = element; }
+  write(data) { this.written.push(typeof data === 'string' ? data : new window.TextDecoder().decode(data)); }
+  onData(handler) { this.dataHandler = handler; }
+  onResize(handler) { this.resizeHandler = handler; }
+  focus() {}
+  dispose() { this.disposed = true; }
+}
+window.Terminal = FakeTerminal;
+window.FitAddon = { FitAddon: class { fit() {} } };
+
+assert.equal($('term-body').hidden, true);
+$('lazygit-btn').click();
+await tick(); await tick();
+assert.equal($('term-body').hidden, false);
+assert.equal($('tab-lazygit').getAttribute('aria-pressed'), 'true');
+assert.deepEqual(plain(last('term_open').args), { path: '/werk/klantportaal', program: 'lazygit', cols: 100, rows: 30 });
+handlers['term-data']({ payload: { id: 7, data: Buffer.from('status: klaar').toString('base64') } });
+assert.equal(terminals[0].written.join(''), 'status: klaar');
+terminals[0].dataHandler('q');
+await tick();
+assert.deepEqual(plain(last('term_write').args), { id: 7, data: 'q' });
+terminals[0].resizeHandler({ cols: 120, rows: 40 });
+await tick();
+assert.deepEqual(plain(last('term_resize').args), { id: 7, cols: 120, rows: 40 });
+handlers['term-exit']({ payload: { id: 7 } });
+await tick();
+assert.match(terminals[0].written.join(''), /\[process ended\]/);
+
+// Het tabblad shell start een eigen terminal; een gestopte lazygit start opnieuw.
+$('tab-shell').click();
+await tick(); await tick();
+assert.equal(last('term_open').args.program, 'shell');
+assert.equal($('term-shell').hidden, false);
+assert.equal($('term-lazygit').hidden, true);
+// Uitvoer die binnenkomt voordat het nummer bekend is, gaat niet verloren.
+handlers['term-data']({ payload: { id: 9, data: Buffer.from('vroeg').toString('base64') } });
+$('tab-lazygit').click();
+await tick(); await tick();
+assert.equal(terminals.at(-1).written.join(''), 'vroeg');
+
+// lazygit niet geïnstalleerd: een duidelijke melding.
+handlers['term-exit']({ payload: { id: 9 } });
+await tick();
+failNext = { command: 'term_open', error: { code: 'terminal_spawn', message: 'could not start lazygit: not found', arg: 'lazygit' } };
+$('lazygit-btn').click();
+await tick(); await tick();
+assert.equal($('toast-text').textContent, 'Could not start lazygit. Is it installed and on your PATH?');
+
+// Inklappen laat alleen de balk over.
+$('term-toggle').click();
+assert.equal($('term-body').hidden, true);
+assert.equal($('term-toggle').getAttribute('aria-expanded'), 'false');
 
 console.log(`rooktest geslaagd: ${calls.length} commando's nagebootst`);
 window.close();

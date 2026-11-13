@@ -9,7 +9,7 @@
   const invoke = (command, args) => window.__TAURI__.core.invoke(command, args);
   const $ = (id) => document.getElementById(id);
 
-  // Kleine voorkeuren (thema, laatst geopende repository, pins) bewaart het venster zelf.
+  // Kleine voorkeuren (taal, thema, laatst geopende repository, pins) bewaart het venster zelf.
   const prefs = {
     get(key, fallback) {
       try {
@@ -28,7 +28,192 @@
     },
   };
 
+  // ---------- Taal ----------
+  // De Engelse tekst is de sleutel. Engels is de standaard; Nederlands is een vertaling.
+
+  const NL = {
+    'No repository': 'Geen repository',
+    'detached HEAD': 'losse HEAD',
+    'Recently opened': 'Recent geopend',
+    'Open folder…': 'Map openen…',
+    'No repositories opened yet.': 'Nog geen repositories geopend.',
+    'Settings': 'Instellingen',
+    'Account for this repository': 'Account voor deze repository',
+    'Manage accounts…': 'Accounts beheren…',
+    'Unlink': 'Ontkoppelen',
+    'Fetch all': 'Alles ophalen',
+    'This repository has no remote': 'Deze repository heeft geen remote',
+    'Open a repository': 'Open een repository',
+    'Choose the folder of a git repository. Tak only reads; nothing changes until you do something yourself.':
+      'Kies de map van een git-repository. Tak leest alleen; er verandert niets tot je zelf iets doet.',
+    'Branches': 'Branches',
+    'Local changes': 'Lokale wijzigingen',
+    'Stage all': 'Alles stagen',
+    'Commit message': 'Commitbericht',
+    'What did you change?': 'Wat heb je veranderd?',
+    'Push right after the commit': 'Direct pushen na de commit',
+    'History': 'Historie',
+    'Pull': 'Pullen',
+    'Push': 'Pushen',
+    'Open in lazygit': 'Openen in lazygit',
+    'Close message': 'Melding sluiten',
+    'Close': 'Sluiten',
+    'Close menu': 'Menu sluiten',
+    'Accounts': 'Accounts',
+    'An account holds no passwords or tokens. Only who you are and which key belongs to it.':
+      'Een account bevat geen wachtwoorden of tokens. Alleen wie je bent en welke sleutel erbij hoort.',
+    'Add or change an account': 'Account toevoegen of wijzigen',
+    'Short name': 'Korte naam',
+    'Provider': 'Provider',
+    'Other': 'Anders',
+    'Name in commits': 'Naam in commits',
+    'Email in commits': 'E-mail in commits',
+    'Path to SSH key (optional)': 'Pad naar SSH-sleutel (optioneel)',
+    'Username for HTTPS (optional)': 'Gebruikersnaam voor HTTPS (optioneel)',
+    'Save': 'Opslaan',
+    'Language': 'Taal',
+    'Theme': 'Thema',
+    'Dark': 'Donker',
+    'Light': 'Licht',
+    'Changes apply immediately and are remembered on this computer.':
+      'Wijzigingen gelden direct en worden op deze computer onthouden.',
+    'Switch to dark mode': 'Naar donkere modus',
+    'Switch to light mode': 'Naar lichte modus',
+    'No account': 'Geen account',
+    'Commits are made as {name} <{email}>': 'Commits komen op naam van {name} <{email}>',
+    '(no name)': '(geen naam)',
+    'no email': 'geen e-mail',
+    'No name or email is set for commits.': 'Er is geen naam of e-mail ingesteld voor commits.',
+    'matches the remote': 'past bij de remote',
+    'No accounts yet. Add one via "Manage accounts".': 'Nog geen accounts. Voeg er een toe via "Accounts beheren".',
+    'Remote': 'Remote',
+    'No upstream': 'Geen upstream',
+    'Upstream gone': 'Upstream verdwenen',
+    'Up to date with upstream': 'Gelijk met upstream',
+    '{n} ahead': '{n} vooruit',
+    '{n} behind': '{n} achter',
+    'Current': 'Huidig',
+    'Double-click to check out': 'Dubbelklik om uit te checken',
+    'Unpin: {name}': 'Losmaken: {name}',
+    'Pin: {name}': 'Vastpinnen: {name}',
+    'Pinned': 'Vastgepind',
+    'Branches · local': 'Branches · lokaal',
+    'Branches · remote': 'Branches · remote',
+    'No branches.': 'Geen branches.',
+    'Conflict': 'Conflict',
+    'New': 'Nieuw',
+    'Modified': 'Gewijzigd',
+    'Deleted': 'Verwijderd',
+    'Renamed': 'Hernoemd',
+    'Copied': 'Gekopieerd',
+    'Type changed': 'Type gewijzigd',
+    'partly staged': 'deels gestaged',
+    '{staged} of {total} staged. A tick stages the file.': '{staged} van {total} gestaged. Een vinkje staget het bestand.',
+    'file': 'bestand',
+    'files': 'bestanden',
+    'Your working tree is clean.': 'Je werkmap is schoon.',
+    'No local changes. New changes show up here by themselves.': 'Geen lokale wijzigingen. Nieuwe wijzigingen verschijnen hier vanzelf.',
+    'Commit': 'Committen',
+    'Commit and push': 'Committen en pushen',
+    'Resolve {n} first.': 'Los eerst {n} op.',
+    'conflict': 'conflict',
+    'conflicts': 'conflicten',
+    'Stage at least one file to commit.': 'Stage minstens één bestand om te committen.',
+    'Write a commit message.': 'Schrijf een commitbericht.',
+    'Check out': 'Uitchecken',
+    'Check out: {name}': 'Uitchecken: {name}',
+    'This branch has no upstream': 'Deze branch heeft geen upstream',
+    'Collapse history': 'Historie inklappen',
+    'Expand history': 'Historie uitklappen',
+    'This repository has no commits yet.': 'Deze repository heeft nog geen commits.',
+    'Opening repository': 'Repository openen',
+    'Staging': 'Stagen',
+    'Unstaging': 'Unstagen',
+    'Committing': 'Committen',
+    'Fetching': 'Ophalen',
+    'Pulling': 'Pullen',
+    'Pushing': 'Pushen',
+    'Checking out': 'Uitchecken',
+    'Linking account': 'Account koppelen',
+    'Unlinking': 'Ontkoppelen',
+    'Commit {id} was created, but pushing failed:': 'Commit {id} is gemaakt, maar pushen is mislukt:',
+    'Created commit {id} and pushed it.': 'Commit {id} gemaakt en gepusht.',
+    'Created commit {id}. Not pushed yet.': 'Commit {id} gemaakt. Nog niet gepusht.',
+    'All remotes were fetched.': 'Alle remotes zijn opgehaald.',
+    'Your branch is already up to date.': 'Je branch is al bij.',
+    'Pulled {n}.': '{n} binnengehaald.',
+    'commit': 'commit',
+    'commits': 'commits',
+    'Nothing changed: your branch is {ahead} ahead and {behind} behind. Choose between rebasing and merging yourself.':
+      'Niets gewijzigd: je branch is {ahead} vooruit en {behind} achter. Kies zelf tussen rebasen en mergen.',
+    'Pushed. The upstream is now {upstream}.': 'Gepusht. De upstream is nu {upstream}.',
+    'Pushed.': 'Gepusht.',
+    'You are now on {name}.': 'Je staat nu op {name}.',
+    'Linked to {id}. Note: {warnings}': 'Gekoppeld aan {id}. Let op: {warnings}',
+    'This repository now uses account {id}.': 'Deze repository gebruikt nu account {id}.',
+    'The account was unlinked.': 'De koppeling met het account is verwijderd.',
+    'No accounts yet.': 'Nog geen accounts.',
+    'key: {key}': 'sleutel: {key}',
+    'Change': 'Wijzigen',
+    'Remove account {id}': 'Account {id} verwijderen',
+    'Account {id} was removed.': 'Account {id} is verwijderd.',
+    'Saved. Note: {warnings}': 'Opgeslagen. Let op: {warnings}',
+    'Account {id} was saved.': 'Account {id} is opgeslagen.',
+    'Terminal': 'Terminal',
+    'Expand terminal': 'Terminal uitklappen',
+    'Collapse terminal': 'Terminal inklappen',
+    'Runs in {folder}': 'Draait in {folder}',
+    'process ended': 'proces beëindigd',
+    'The terminal is not available in this window.': 'De terminal is niet beschikbaar in dit venster.',
+  };
+
+  // Meldingen van de Rust-kant, per vaste code. Zonder vertaling geldt de Engelse tekst van de Rust-kant.
+  const NOTICES = {
+    en: {
+      git_missing: 'Could not start git. Is git installed?',
+      no_remote: 'This repository has no remote.',
+      detached_head: 'HEAD is detached. Switch to a branch first.',
+      no_upstream: 'This branch has no upstream. Push it first.',
+      empty_message: 'The commit message is empty.',
+      nothing_staged: 'Nothing is staged.',
+      unresolved_conflicts: 'There are unresolved conflicts. Resolve them first.',
+      unknown_branch: 'Branch does not exist: {arg}',
+      account_id: 'The short name may only contain lowercase letters, digits and dashes.',
+      account_empty: 'The {arg} is empty.',
+      account_chars: 'The {arg} contains characters that are not allowed.',
+      account_email: 'The email address has no @.',
+      account_unknown: 'Unknown account: {arg}',
+      terminal_spawn: 'Could not start {arg}. Is it installed and on your PATH?',
+      key_missing: 'The key file does not exist: {arg}',
+      azure_needs_rsa: 'Azure DevOps only accepts RSA keys over SSH; this key is of type {arg}.',
+    },
+    nl: {
+      git_missing: 'Git kon niet gestart worden. Is git geïnstalleerd?',
+      no_remote: 'Deze repository heeft geen remote.',
+      detached_head: 'HEAD staat los van een branch. Wissel eerst naar een branch.',
+      no_upstream: 'Deze branch heeft geen upstream. Push hem eerst.',
+      empty_message: 'Het commitbericht is leeg.',
+      nothing_staged: 'Er is niets gestaged.',
+      unresolved_conflicts: 'Er zijn nog conflicten. Los die eerst op.',
+      unknown_branch: 'Branch bestaat niet: {arg}',
+      account_id: 'De korte naam mag alleen kleine letters, cijfers en streepjes bevatten.',
+      account_empty: 'Het veld {arg} is leeg.',
+      account_chars: 'Het veld {arg} bevat tekens die niet mogen.',
+      account_email: 'Het e-mailadres mist een @.',
+      account_path: 'Het pad is geen geldige tekst.',
+      account_file: 'Het accountbestand is niet bereikbaar.',
+      account_unknown: 'Onbekend account: {arg}',
+      no_config_dir: 'Er is geen configuratiemap gevonden voor de accounts.',
+      terminal_spawn: '{arg} kon niet gestart worden. Is het geïnstalleerd en staat het in je PATH?',
+      terminal_pty: 'De terminal kon niet worden aangemaakt.',
+      key_missing: 'Het sleutelbestand bestaat niet: {arg}',
+      azure_needs_rsa: 'Azure DevOps accepteert via SSH alleen RSA-sleutels; deze sleutel is van het type {arg}.',
+    },
+  };
+  const FIELDS_NL = { name: 'naam', email: 'e-mail', 'key path': 'sleutelpad', username: 'gebruikersnaam' };
+
   const state = {
+    lang: prefs.get('tak.lang', 'en') === 'nl' ? 'nl' : 'en',
     repo: null, // pad van de geopende repository
     snap: null, // laatste momentopname van de Rust-kant
     selected: null, // geselecteerde branch in het menu links
@@ -40,7 +225,40 @@
     light: prefs.get('tak.theme', 'dark') === 'light',
     menu: null, // 'repo' of 'acc'
     toastTimer: null,
+    term: { open: false, tab: 'lazygit', sessions: {} },
   };
+
+  function fill(text, vars) {
+    return vars ? text.replace(/\{(\w+)\}/g, (all, key) => (key in vars ? String(vars[key]) : all)) : text;
+  }
+
+  /// Vertaalt een Engelse tekst naar de gekozen taal en vult de {plekken} in.
+  function t(english, vars) {
+    return fill(state.lang === 'nl' ? NL[english] || english : english, vars);
+  }
+
+  /// Maakt van een fout of waarschuwing van de Rust-kant een zin in de gekozen taal.
+  function noticeText(n) {
+    if (n == null) return '';
+    if (typeof n !== 'object') return String(n);
+    const template = NOTICES[state.lang][n.code];
+    if (!template) return n.message || String(n);
+    const arg = state.lang === 'nl' && FIELDS_NL[n.arg] ? FIELDS_NL[n.arg] : n.arg;
+    return fill(template, { arg: arg == null ? '' : arg });
+  }
+
+  function plural(n, one, many) {
+    return `${n} ${t(n === 1 ? one : many)}`;
+  }
+
+  /// Zet de vaste teksten van de pagina in de gekozen taal.
+  function applyLanguage() {
+    document.documentElement.lang = state.lang;
+    for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+    for (const el of document.querySelectorAll('[data-t-aria]')) el.setAttribute('aria-label', t(el.dataset.tAria));
+    for (const el of document.querySelectorAll('[data-t-title]')) el.title = t(el.dataset.tTitle);
+    for (const el of document.querySelectorAll('[data-t-ph]')) el.placeholder = t(el.dataset.tPh);
+  }
 
   // ---------- Bouwstenen ----------
 
@@ -74,12 +292,15 @@
       'aria-hidden': 'true', width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
       stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...extra,
     });
-    for (const d of paths) el.append(d.startsWith('c:') ? circle(d) : s('path', { d }));
+    for (const d of paths) {
+      if (d.startsWith('c:')) {
+        const [cx, cy, r] = d.slice(2).split(',');
+        el.append(s('circle', { cx, cy, r }));
+      } else {
+        el.append(s('path', { d }));
+      }
+    }
     return el;
-  }
-  function circle(spec) {
-    const [cx, cy, r] = spec.slice(2).split(',');
-    return s('circle', { cx, cy, r });
   }
 
   const ICONS = {
@@ -97,10 +318,10 @@
   };
 
   const KIND = {
-    added: 'Nieuw', modified: 'Gewijzigd', deleted: 'Verwijderd', renamed: 'Hernoemd',
-    copied: 'Gekopieerd', typechanged: 'Type gewijzigd', untracked: 'Nieuw',
+    added: 'New', modified: 'Modified', deleted: 'Deleted', renamed: 'Renamed',
+    copied: 'Copied', typechanged: 'Type changed', untracked: 'New',
   };
-  const PROVIDER = { github: 'GitHub', azure: 'Azure DevOps', other: 'Anders' };
+  const providerName = (p) => (p === 'github' ? 'GitHub' : p === 'azure' ? 'Azure DevOps' : t('Other'));
   const LANE_COLORS = ['var(--blue)', 'var(--orange)', 'var(--ok)', 'var(--violet)', 'var(--warn)', 'var(--muted)'];
 
   function baseName(path) {
@@ -110,18 +331,15 @@
 
   function when(seconds) {
     if (!seconds) return '';
+    const locale = state.lang === 'nl' ? 'nl-NL' : 'en-GB';
     const date = new Date(seconds * 1000);
     const now = new Date();
     if (date.toDateString() === now.toDateString()) {
-      return date.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+      return date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
     }
     const options = { day: 'numeric', month: 'short' };
     if (date.getFullYear() !== now.getFullYear()) options.year = 'numeric';
-    return date.toLocaleDateString('nl-NL', options);
-  }
-
-  function plural(n, one, many) {
-    return `${n} ${n === 1 ? one : many}`;
+    return date.toLocaleDateString(locale, options);
   }
 
   // ---------- Meldingen ----------
@@ -152,7 +370,7 @@
     try {
       await fn();
     } catch (e) {
-      note(String(e && e.message ? e.message : e), 'error');
+      note(noticeText(e), 'error');
     } finally {
       state.busy = null;
       renderAll();
@@ -170,10 +388,22 @@
     applySnapshot(await invoke('snapshot', { path: state.repo }));
   }
 
+  /// Ververst zonder melding, bijvoorbeeld nadat er in de terminal iets is gedaan.
+  async function quietRefresh() {
+    if (!state.repo || state.busy) return;
+    try {
+      await refresh();
+      renderAll();
+    } catch (e) {
+      // Een mislukte stille verversing is geen melding waard; de volgende actie meldt het wel.
+    }
+  }
+
   function openRepo(path) {
     closeMenu();
-    return act('Repository openen', async () => {
+    return act(t('Opening repository'), async () => {
       const snap = await invoke('snapshot', { path });
+      if (state.repo !== snap.root) closeTerminals();
       state.repo = snap.root;
       state.selected = snap.branch;
       state.pins = prefs.get(`tak.pins.${snap.root}`, []);
@@ -190,7 +420,7 @@
     try {
       path = await invoke('pick_folder');
     } catch (e) {
-      note(String(e), 'error');
+      note(noticeText(e), 'error');
     }
     if (path) await openRepo(path);
   }
@@ -204,7 +434,7 @@
     const files = [change.path];
     // Bij een hernoeming hoort het oude pad erbij, anders blijft de verwijdering gestaged.
     if (fully && change.originalPath) files.push(change.originalPath);
-    return act(fully ? 'Unstagen' : 'Stagen', async () => {
+    return act(t(fully ? 'Unstaging' : 'Staging'), async () => {
       await invoke(fully ? 'unstage' : 'stage', { path: state.repo, files });
       await refresh();
     });
@@ -212,7 +442,7 @@
 
   function toggleAll() {
     const all = state.snap.changes.length > 0 && state.snap.changes.every((c) => c.staged && !c.unstaged);
-    return act(all ? 'Unstagen' : 'Stagen', async () => {
+    return act(t(all ? 'Unstaging' : 'Staging'), async () => {
       await invoke(all ? 'unstage_all' : 'stage_all', { path: state.repo });
       await refresh();
     });
@@ -221,73 +451,74 @@
   function commit() {
     const message = $('commit-msg').value;
     const push = $('push-after').checked;
-    return act(push ? 'Committen en pushen' : 'Committen', async () => {
+    return act(t('Committing'), async () => {
       const result = await invoke('commit', { path: state.repo, message, push });
       $('commit-msg').value = '';
       await refresh();
+      const id = result.shortId;
       if (result.pushError) {
-        note(`Commit ${result.shortId} is gemaakt, maar pushen is mislukt:\n${result.pushError}`, 'error');
+        note(`${t('Commit {id} was created, but pushing failed:', { id })}\n${noticeText(result.pushError)}`, 'error');
       } else if (result.pushed) {
-        note(`Commit ${result.shortId} gemaakt en gepusht.`, 'ok');
+        note(t('Created commit {id} and pushed it.', { id }), 'ok');
       } else {
-        note(`Commit ${result.shortId} gemaakt. Nog niet gepusht.`, 'ok');
+        note(t('Created commit {id}. Not pushed yet.', { id }), 'ok');
       }
     });
   }
 
   function fetchAll() {
-    return act('Ophalen', async () => {
+    return act(t('Fetching'), async () => {
       await invoke('fetch', { path: state.repo });
       await refresh();
-      note('Alle remotes zijn opgehaald.', 'ok');
+      note(t('All remotes were fetched.'), 'ok');
     });
   }
 
   function pull() {
-    return act('Pullen', async () => {
+    return act(t('Pulling'), async () => {
       const result = await invoke('pull', { path: state.repo });
       await refresh();
-      if (result.outcome === 'uptodate') note('Je branch is al bij.', 'ok');
-      else if (result.outcome === 'fastforwarded') note(`${plural(result.commits, 'commit', 'commits')} binnengehaald.`, 'ok');
+      if (result.outcome === 'uptodate') note(t('Your branch is already up to date.'), 'ok');
+      else if (result.outcome === 'fastforwarded') note(t('Pulled {n}.', { n: plural(result.commits, 'commit', 'commits') }), 'ok');
       else {
-        note(`Niets gewijzigd: je branch is ${result.ahead} vooruit en ${result.behind} achter. Kies zelf tussen rebasen en mergen.`, 'info');
+        note(t('Nothing changed: your branch is {ahead} ahead and {behind} behind. Choose between rebasing and merging yourself.', result), 'info');
       }
     });
   }
 
   function push() {
-    return act('Pushen', async () => {
+    return act(t('Pushing'), async () => {
       const upstream = await invoke('push', { path: state.repo });
       await refresh();
-      note(upstream ? `Gepusht. De upstream is nu ${upstream}.` : 'Gepusht.', 'ok');
+      note(upstream ? t('Pushed. The upstream is now {upstream}.', { upstream }) : t('Pushed.'), 'ok');
     });
   }
 
   function switchBranch(name) {
-    return act('Uitchecken', async () => {
+    return act(t('Checking out'), async () => {
       const local = await invoke('switch_branch', { path: state.repo, name });
       state.selected = local;
       await refresh();
-      note(`Je staat nu op ${local}.`, 'ok');
+      note(t('You are now on {name}.', { name: local }), 'ok');
     });
   }
 
   function useAccount(id) {
     closeMenu();
-    return act('Account koppelen', async () => {
+    return act(t('Linking account'), async () => {
       const warnings = await invoke('use_account', { path: state.repo, id });
       await refresh();
-      if (warnings.length) note(`Gekoppeld aan ${id}. Let op: ${warnings.join(' ')}`, 'info');
-      else note(`Deze repository gebruikt nu account ${id}.`, 'ok');
+      if (warnings.length) note(t('Linked to {id}. Note: {warnings}', { id, warnings: warnings.map(noticeText).join(' ') }), 'info');
+      else note(t('This repository now uses account {id}.', { id }), 'ok');
     });
   }
 
   function clearAccount() {
     closeMenu();
-    return act('Ontkoppelen', async () => {
+    return act(t('Unlinking'), async () => {
       await invoke('clear_account', { path: state.repo });
       await refresh();
-      note('De koppeling met het account is verwijderd.', 'ok');
+      note(t('The account was unlinked.'), 'ok');
     });
   }
 
@@ -326,7 +557,7 @@
   }
 
   function recentItems() {
-    if (!state.recent.length) return [h('div', { class: 'empty', text: 'Nog geen repositories geopend.' })];
+    if (!state.recent.length) return [h('div', { class: 'empty', text: t('No repositories opened yet.') })];
     return state.recent.map((path) => {
       const current = path === state.repo;
       return h('button', { type: 'button', class: `item${current ? ' current' : ''}`, 'aria-pressed': String(current), onclick: () => openRepo(path) },
@@ -341,15 +572,14 @@
 
   function renderHeader() {
     const snap = state.snap;
-    const app = $('app');
-    app.className = state.light ? 'tak light' : 'tak';
+    $('app').className = state.light ? 'tak light' : 'tak';
 
-    $('repo-name').textContent = snap ? snap.name : 'Geen repository';
-    $('repo-branch').textContent = snap ? (snap.branch || 'losse HEAD') : '';
+    $('repo-name').textContent = snap ? snap.name : t('No repository');
+    $('repo-branch').textContent = snap ? (snap.branch || t('detached HEAD')) : '';
     $('recent-list').replaceChildren(...recentItems());
     $('busy').textContent = state.busy ? `${state.busy}…` : '';
 
-    const themeLabel = state.light ? 'Naar donkere modus' : 'Naar lichte modus';
+    const themeLabel = t(state.light ? 'Switch to dark mode' : 'Switch to light mode');
     const theme = $('theme-btn');
     theme.setAttribute('aria-label', themeLabel);
     theme.title = themeLabel;
@@ -357,57 +587,57 @@
 
     const account = snap && snap.accounts.find((a) => a.id === snap.accountId);
     $('acc-dot').className = `dot${account ? ` ${account.provider}` : ''}`;
-    $('acc-label').textContent = account ? `${account.id} · ${PROVIDER[account.provider] || account.provider}` : 'Geen account';
+    $('acc-label').textContent = account ? `${account.id} · ${providerName(account.provider)}` : t('No account');
     $('acc-btn').disabled = !snap;
 
     const fetchButton = $('fetch-btn');
     fetchButton.disabled = !snap || !snap.hasRemote || !!state.busy;
-    fetchButton.title = snap && !snap.hasRemote ? 'Deze repository heeft geen remote' : '';
+    fetchButton.title = snap && !snap.hasRemote ? t('This repository has no remote') : '';
 
     if (!snap) return;
-    const who = snap.identityName || snap.identityEmail
-      ? `Commits komen op naam van ${snap.identityName || '(geen naam)'} <${snap.identityEmail || 'geen e-mail'}>`
-      : 'Er is geen naam of e-mail ingesteld voor commits.';
-    $('acc-identity').textContent = who;
+    $('acc-identity').textContent = snap.identityName || snap.identityEmail
+      ? t('Commits are made as {name} <{email}>', { name: snap.identityName || t('(no name)'), email: snap.identityEmail || t('no email') })
+      : t('No name or email is set for commits.');
     const items = snap.accounts.map((a) => {
       const current = a.id === snap.accountId;
       const fits = snap.suggested.includes(a.id);
       return h('button', { type: 'button', class: `item${current ? ' current' : ''}`, 'aria-pressed': String(current), disabled: !!state.busy, onclick: () => useAccount(a.id) },
         h('span', { class: `dot ${a.provider}`, 'aria-hidden': 'true' }),
         h('span', { class: 'col' },
-          h('span', { class: current ? 'strong' : '', text: `${a.id} · ${PROVIDER[a.provider] || a.provider}` }),
-          h('span', { class: 'small muted', text: `${a.name} <${a.email}>${fits ? ' · past bij de remote' : ''}` })),
+          h('span', { class: current ? 'strong' : '', text: `${a.id} · ${providerName(a.provider)}` }),
+          h('span', { class: 'small muted', text: `${a.name} <${a.email}>${fits ? ` · ${t('matches the remote')}` : ''}` })),
         current ? icon(ICONS.check) : null);
     });
-    $('acc-list').replaceChildren(...(items.length ? items : [h('div', { class: 'empty', text: 'Nog geen accounts. Voeg er een toe via "Accounts beheren".' })]));
+    $('acc-list').replaceChildren(...(items.length ? items : [h('div', { class: 'empty', text: t('No accounts yet. Add one via "Manage accounts".') })]));
     $('acc-clear').hidden = !snap.accountId;
   }
 
   function trackingText(b) {
-    if (b.remote) return 'Remote';
-    if (b.tracking === 'none') return 'Geen upstream';
-    if (b.tracking === 'gone') return 'Upstream verdwenen';
-    if (!b.ahead && !b.behind) return 'Gelijk met upstream';
+    if (b.remote) return t('Remote');
+    if (b.tracking === 'none') return t('No upstream');
+    if (b.tracking === 'gone') return t('Upstream gone');
+    if (!b.ahead && !b.behind) return t('Up to date with upstream');
     const parts = [];
-    if (b.ahead) parts.push(`${b.ahead} vooruit`);
-    if (b.behind) parts.push(`${b.behind} achter`);
+    if (b.ahead) parts.push(t('{n} ahead', { n: b.ahead }));
+    if (b.behind) parts.push(t('{n} behind', { n: b.behind }));
     return parts.join(' · ');
   }
+
+  const branchMeta = (b) => (b.isHead ? `${t('Current')} · ` : '') + trackingText(b);
 
   function branchRow(b) {
     const selected = b.name === state.selected;
     const pinned = state.pins.includes(b.name);
-    const meta = (b.isHead ? 'Huidig · ' : '') + trackingText(b);
-    const pinLabel = `${pinned ? 'Losmaken' : 'Vastpinnen'}: ${b.name}`;
+    const pinLabel = t(pinned ? 'Unpin: {name}' : 'Pin: {name}', { name: b.name });
     return h('div', { class: `branch${selected ? ' selected' : ''}${b.isHead ? ' head' : ''}` },
       h('button', {
-        type: 'button', class: 'branch-main', 'aria-pressed': String(selected), title: 'Dubbelklik om uit te checken',
+        type: 'button', class: 'branch-main', 'aria-pressed': String(selected), title: t('Double-click to check out'),
         onclick: () => { state.selected = b.name; renderBranches(); renderHistory(); },
         ondblclick: () => { if (!b.isHead) switchBranch(b.name); },
       },
       h('span', { class: 'col grow', style: 'gap:0' },
         h('span', { class: 'mono name', text: b.name }),
-        h('span', { class: 'small muted', text: meta })),
+        h('span', { class: 'small muted', text: branchMeta(b) })),
       selected ? icon(ICONS.right, 14) : null),
       h('button', { type: 'button', class: `pin${pinned ? ' on' : ''}`, 'aria-label': pinLabel, title: pinLabel, 'aria-pressed': String(pinned), onclick: () => togglePin(b.name) },
         icon(ICONS.pin, 16, pinned ? { fill: 'currentColor' } : {})));
@@ -422,7 +652,7 @@
           h('span', { text: label }),
           h('span', { class: 'count', text: String(list.length) }))),
       closed ? null : list.map(branchRow),
-      !closed && !list.length ? h('div', { class: 'empty small', text: 'Geen branches.' }) : null);
+      !closed && !list.length ? h('div', { class: 'empty small', text: t('No branches.') }) : null);
   }
 
   function renderBranches() {
@@ -431,16 +661,16 @@
     const pinned = snap.branches.filter((b) => state.pins.includes(b.name));
     const rest = snap.branches.filter((b) => !state.pins.includes(b.name));
     const groups = [];
-    if (pinned.length) groups.push(branchGroup('pinned', 'Vastgepind', pinned));
-    groups.push(branchGroup('local', 'Branches · lokaal', rest.filter((b) => !b.remote)));
-    groups.push(branchGroup('remote', 'Branches · remote', rest.filter((b) => b.remote)));
+    if (pinned.length) groups.push(branchGroup('pinned', t('Pinned'), pinned));
+    groups.push(branchGroup('local', t('Branches · local'), rest.filter((b) => !b.remote)));
+    groups.push(branchGroup('remote', t('Branches · remote'), rest.filter((b) => b.remote)));
     $('branch-groups').replaceChildren(...groups);
   }
 
   function fileRow(change) {
     const fully = !!change.staged && !change.unstaged;
     const partly = !!change.staged && !!change.unstaged;
-    const kind = change.conflicted ? 'Conflict' : KIND[change.staged || change.unstaged] || 'Gewijzigd';
+    const kind = change.conflicted ? t('Conflict') : t(KIND[change.staged || change.unstaged] || 'Modified');
     const path = change.originalPath ? `${change.originalPath} → ${change.path}` : change.path;
     return h('label', { class: 'check file' },
       h('input', {
@@ -448,7 +678,7 @@
         disabled: change.conflicted || !!state.busy, onchange: () => toggleFile(change),
       }),
       h('span', { class: 'mono path', text: path }),
-      h('span', { class: `kind${change.conflicted ? ' conflict' : ''}`, text: partly ? `${kind} · deels gestaged` : kind }));
+      h('span', { class: `kind${change.conflicted ? ' conflict' : ''}`, text: partly ? `${kind} · ${t('partly staged')}` : kind }));
   }
 
   function renderChanges() {
@@ -459,8 +689,8 @@
     const conflicts = changes.filter((c) => c.conflicted).length;
 
     $('staged-text').textContent = changes.length
-      ? `${staged} van ${plural(changes.length, 'bestand', 'bestanden')} gestaged. Een vinkje staget het bestand.`
-      : 'Je werkmap is schoon.';
+      ? t('{staged} of {total} staged. A tick stages the file.', { staged, total: plural(changes.length, 'file', 'files') })
+      : t('Your working tree is clean.');
     $('all-row').hidden = !changes.length;
     const all = $('all-check');
     all.checked = changes.length > 0 && changes.every((c) => c.staged && !c.unstaged);
@@ -469,26 +699,25 @@
 
     $('file-list').replaceChildren(...(changes.length
       ? changes.map(fileRow)
-      : [h('div', { class: 'empty', text: 'Geen lokale wijzigingen. Nieuwe wijzigingen verschijnen hier vanzelf.' })]));
+      : [h('div', { class: 'empty', text: t('No local changes. New changes show up here by themselves.') })]));
 
     renderCommitButton();
   }
 
   function renderCommitButton() {
     const snap = state.snap;
+    const button = $('commit-btn');
+    button.textContent = t($('push-after').checked ? 'Commit and push' : 'Commit');
     if (!snap) return;
     const staged = stagedCount();
     const conflicts = snap.changes.filter((c) => c.conflicted).length;
     const message = $('commit-msg').value.trim();
-    const push = $('push-after').checked;
-    const button = $('commit-btn');
-    button.textContent = push ? 'Committen en pushen' : 'Committen';
     button.disabled = !!state.busy || !staged || !message || conflicts > 0;
     let hint = '';
-    if (conflicts) hint = `Los eerst ${plural(conflicts, 'conflict', 'conflicten')} op.`;
+    if (conflicts) hint = t('Resolve {n} first.', { n: plural(conflicts, 'conflict', 'conflicts') });
     else if (!snap.changes.length) hint = '';
-    else if (!staged) hint = 'Stage minstens één bestand om te committen.';
-    else if (!message) hint = 'Schrijf een commitbericht.';
+    else if (!staged) hint = t('Stage at least one file to commit.');
+    else if (!message) hint = t('Write a commit message.');
     $('commit-hint').textContent = hint;
   }
 
@@ -521,11 +750,15 @@
     return el;
   }
 
+  function isRemote(name) {
+    return !!state.snap && state.snap.branches.some((b) => b.remote && b.name === name);
+  }
+
   function commitRow(commit, width) {
     const badges = [];
     if (commit.isHead) badges.push(h('span', { class: 'badge head', text: 'HEAD' }));
-    for (const b of commit.branches) badges.push(h('span', { class: `badge${b.includes('/') && isRemote(b) ? ' remote' : ''}`, text: b }));
-    for (const t of commit.tags) badges.push(h('span', { class: 'badge tag', text: t }));
+    for (const b of commit.branches) badges.push(h('span', { class: `badge${isRemote(b) ? ' remote' : ''}`, text: b }));
+    for (const tag of commit.tags) badges.push(h('span', { class: 'badge tag', text: tag }));
     return h('li', { class: 'commit' },
       graph(commit, width),
       h('span', { class: 'subject' }, h('span', { text: commit.subject }), badges),
@@ -534,29 +767,25 @@
       h('span', { class: 'when small', text: when(commit.time) }));
   }
 
-  function isRemote(name) {
-    return !!state.snap && state.snap.branches.some((b) => b.remote && b.name === name);
-  }
-
   function renderHistory() {
     const snap = state.snap;
     if (!snap) return;
     const selected = snap.branches.find((b) => b.name === state.selected);
     $('hist-meta').textContent = selected
-      ? `${selected.name} · ${(selected.isHead ? 'Huidig · ' : '') + trackingText(selected)}`
-      : (snap.branch ? snap.branch : 'Losse HEAD');
+      ? `${selected.name} · ${branchMeta(selected)}`
+      : (snap.branch ? snap.branch : t('detached HEAD'));
 
     const switchButton = $('switch-btn');
     switchButton.hidden = !selected || selected.isHead;
     switchButton.disabled = !!state.busy;
-    switchButton.textContent = selected ? `Uitchecken: ${selected.name}` : 'Uitchecken';
+    switchButton.textContent = selected ? t('Check out: {name}', { name: selected.name }) : t('Check out');
 
     $('pull-btn').disabled = !!state.busy || !snap.upstream;
-    $('pull-btn').title = snap.upstream ? '' : 'Deze branch heeft geen upstream';
+    $('pull-btn').title = snap.upstream ? '' : t('This branch has no upstream');
     $('push-btn').disabled = !!state.busy || !snap.branch || !snap.hasRemote;
 
     const toggle = $('hist-toggle');
-    const label = state.histClosed ? 'Historie uitklappen' : 'Historie inklappen';
+    const label = t(state.histClosed ? 'Expand history' : 'Collapse history');
     toggle.setAttribute('aria-label', label);
     toggle.title = label;
     toggle.setAttribute('aria-expanded', String(!state.histClosed));
@@ -568,7 +797,7 @@
     const width = laneX(graphWidth(snap.commits)) + 12;
     $('commit-list').replaceChildren(...(snap.commits.length
       ? snap.commits.map((c) => commitRow(c, width))
-      : [h('li', { class: 'empty', text: 'Deze repository heeft nog geen commits.' })]));
+      : [h('li', { class: 'empty', text: t('This repository has no commits yet.') })]));
   }
 
   function renderAll() {
@@ -576,12 +805,138 @@
     $('welcome').hidden = hasRepo;
     $('work').hidden = !hasRepo;
     $('welcome-open').disabled = !!state.busy;
-    $('welcome-recent').replaceChildren(...(state.recent.length ? [h('div', { class: 'menu-title', text: 'Recent geopend' }), ...recentItems()] : []));
+    $('welcome-recent').replaceChildren(...(state.recent.length ? [h('div', { class: 'menu-title', text: t('Recently opened') }), ...recentItems()] : []));
     renderHeader();
     renderMenus();
     renderBranches();
     renderChanges();
     renderHistory();
+    renderTerminal();
+  }
+
+  // ---------- Terminal ----------
+  // lazygit en een shell draaien aan de Rust-kant in een pseudo-terminal. Het scherm
+  // toont de uitvoer met xterm.js en stuurt toetsaanslagen terug.
+
+  const pendingData = new Map(); // uitvoer die binnenkomt voordat het nummer van de terminal bekend is
+  const pendingExit = new Set();
+
+  function termTheme() {
+    return state.light
+      ? { background: '#FBFBFC', foreground: '#15181E', cursor: '#15181E', selectionBackground: '#C9D6F2' }
+      : { background: '#0B0D10', foreground: '#E8EAF0', cursor: '#E8EAF0', selectionBackground: '#33415C' };
+  }
+
+  function sessionById(id) {
+    return Object.values(state.term.sessions).find((x) => x && x.id === id);
+  }
+
+  function decode(base64) {
+    const raw = atob(base64);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
+    return bytes;
+  }
+
+  function endSession(session) {
+    if (session.dead) return;
+    session.dead = true;
+    session.term.write(`\r\n[${t('process ended')}]\r\n`);
+    renderTerminal();
+    quietRefresh();
+  }
+
+  function fitSession(session) {
+    if (!session || session.dead || $('term-body').hidden) return;
+    try {
+      session.fit.fit();
+    } catch (e) {
+      // Passen kan pas als het paneel zichtbaar is; de volgende keer lukt het.
+    }
+  }
+
+  async function ensureSession(tab) {
+    let session = state.term.sessions[tab];
+    if (session && !session.dead) {
+      fitSession(session);
+      session.term.focus();
+      return;
+    }
+    if (session) session.term.dispose();
+    const view = $(`term-${tab}`);
+    view.replaceChildren();
+    if (!window.Terminal || !window.FitAddon) {
+      view.textContent = t('The terminal is not available in this window.');
+      return;
+    }
+    const term = new window.Terminal({
+      fontFamily: "'Cascadia Mono', Consolas, ui-monospace, Menlo, monospace",
+      fontSize: 13, cursorBlink: true, theme: termTheme(),
+    });
+    const fit = new window.FitAddon.FitAddon();
+    term.loadAddon(fit);
+    term.open(view);
+    session = { id: null, term, fit, dead: false };
+    state.term.sessions[tab] = session;
+    fitSession(session);
+    try {
+      session.id = await invoke('term_open', { path: state.repo, program: tab, cols: term.cols, rows: term.rows });
+    } catch (e) {
+      session.dead = true;
+      term.write(`${noticeText(e)}\r\n`);
+      note(noticeText(e), 'error');
+      renderTerminal();
+      return;
+    }
+    for (const chunk of pendingData.get(session.id) || []) term.write(chunk);
+    pendingData.delete(session.id);
+    term.onData((data) => {
+      if (!session.dead) invoke('term_write', { id: session.id, data }).catch(() => {});
+    });
+    term.onResize(({ cols, rows }) => {
+      if (!session.dead) invoke('term_resize', { id: session.id, cols, rows }).catch(() => {});
+    });
+    if (pendingExit.delete(session.id)) endSession(session);
+    term.focus();
+  }
+
+  function showTerminal(tab) {
+    if (!state.repo) return;
+    state.term.open = true;
+    state.term.tab = tab;
+    renderTerminal();
+    ensureSession(tab);
+  }
+
+  function closeTerminals() {
+    for (const session of Object.values(state.term.sessions)) {
+      if (!session) continue;
+      if (session.id != null && !session.dead) invoke('term_close', { id: session.id }).catch(() => {});
+      session.dead = true;
+      session.term.dispose();
+    }
+    state.term.sessions = {};
+    state.term.open = false;
+    for (const tab of ['lazygit', 'shell']) $(`term-${tab}`).replaceChildren();
+  }
+
+  function renderTerminal() {
+    const { open, tab } = state.term;
+    for (const name of ['lazygit', 'shell']) {
+      const on = open && tab === name;
+      $(`tab-${name}`).className = `tab mono${on ? ' on' : ''}`;
+      $(`tab-${name}`).setAttribute('aria-pressed', String(on));
+      $(`term-${name}`).hidden = tab !== name;
+    }
+    $('term-body').hidden = !open;
+    $('term-note').textContent = state.snap ? t('Runs in {folder}', { folder: state.snap.name }) : '';
+    const toggle = $('term-toggle');
+    const label = t(open ? 'Collapse terminal' : 'Expand terminal');
+    toggle.setAttribute('aria-label', label);
+    toggle.title = label;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.replaceChildren(icon(open ? ICONS.down : ICONS.up, 14));
+    $('lazygit-btn').disabled = !state.snap;
   }
 
   // ---------- Accounts beheren ----------
@@ -591,17 +946,17 @@
     try {
       accounts = await invoke('list_accounts');
     } catch (e) {
-      $('acc-form-note').textContent = String(e);
+      $('acc-form-note').textContent = noticeText(e);
     }
     $('acc-existing').replaceChildren(...(accounts.length ? accounts.map((a) =>
       h('div', { class: 'item' },
         h('span', { class: `dot ${a.provider}`, 'aria-hidden': 'true' }),
         h('span', { class: 'col' },
-          h('span', { class: 'strong', text: `${a.id} · ${PROVIDER[a.provider] || a.provider}` }),
-          h('span', { class: 'small muted', text: `${a.name} <${a.email}>${a.sshKey ? ` · sleutel: ${a.sshKey}` : ''}` })),
-        h('button', { type: 'button', class: 'btn', onclick: () => fillAccountForm(a) }, 'Wijzigen'),
-        h('button', { type: 'button', class: 'btn icon', 'aria-label': `Account ${a.id} verwijderen`, title: `Account ${a.id} verwijderen`, onclick: () => removeAccount(a.id) }, icon(ICONS.trash))))
-      : [h('div', { class: 'empty', text: 'Nog geen accounts.' })]));
+          h('span', { class: 'strong', text: `${a.id} · ${providerName(a.provider)}` }),
+          h('span', { class: 'small muted', text: `${a.name} <${a.email}>${a.sshKey ? ` · ${t('key: {key}', { key: a.sshKey })}` : ''}` })),
+        h('button', { type: 'button', class: 'btn', onclick: () => fillAccountForm(a) }, t('Change')),
+        h('button', { type: 'button', class: 'btn icon', 'aria-label': t('Remove account {id}', a), title: t('Remove account {id}', a), onclick: () => removeAccount(a.id) }, icon(ICONS.trash))))
+      : [h('div', { class: 'empty', text: t('No accounts yet.') })]));
   }
 
   function fillAccountForm(a) {
@@ -617,12 +972,12 @@
   async function removeAccount(id) {
     try {
       await invoke('remove_account', { id });
-      $('acc-form-note').textContent = `Account ${id} is verwijderd.`;
+      $('acc-form-note').textContent = t('Account {id} was removed.', { id });
       await renderAccountDialog();
       await refresh();
       renderAll();
     } catch (e) {
-      $('acc-form-note').textContent = String(e);
+      $('acc-form-note').textContent = noticeText(e);
     }
   }
 
@@ -635,15 +990,35 @@
     try {
       const warnings = await invoke('save_account', { account });
       $('acc-form-note').textContent = warnings.length
-        ? `Opgeslagen. Let op: ${warnings.join(' ')}`
-        : `Account ${account.id.trim()} is opgeslagen.`;
+        ? t('Saved. Note: {warnings}', { warnings: warnings.map(noticeText).join(' ') })
+        : t('Account {id} was saved.', { id: account.id.trim() });
       $('acc-form').reset();
       await renderAccountDialog();
       await refresh();
       renderAll();
     } catch (e) {
-      $('acc-form-note').textContent = String(e);
+      $('acc-form-note').textContent = noticeText(e);
     }
+  }
+
+  // ---------- Instellingen ----------
+
+  function setTheme(light) {
+    state.light = light;
+    prefs.set('tak.theme', light ? 'light' : 'dark');
+    $('s-theme').value = light ? 'light' : 'dark';
+    for (const session of Object.values(state.term.sessions)) {
+      if (session) session.term.options.theme = termTheme();
+    }
+    renderHeader();
+  }
+
+  function setLanguage(lang) {
+    state.lang = lang === 'nl' ? 'nl' : 'en';
+    prefs.set('tak.lang', state.lang);
+    $('s-lang').value = state.lang;
+    applyLanguage();
+    renderAll();
   }
 
   // ---------- Koppelen aan de pagina ----------
@@ -674,30 +1049,59 @@
   });
   $('acc-dialog-close').addEventListener('click', () => $('acc-dialog').close());
   $('acc-form').addEventListener('submit', saveAccount);
-  $('theme-btn').addEventListener('click', () => {
-    state.light = !state.light;
-    prefs.set('tak.theme', state.light ? 'light' : 'dark');
-    renderHeader();
-  });
+  $('theme-btn').addEventListener('click', () => setTheme(!state.light));
+  $('settings-btn').addEventListener('click', () => $('settings-dialog').showModal());
+  $('settings-close').addEventListener('click', () => $('settings-dialog').close());
+  $('s-lang').addEventListener('change', () => setLanguage($('s-lang').value));
+  $('s-theme').addEventListener('change', () => setTheme($('s-theme').value === 'light'));
   $('hist-toggle').addEventListener('click', () => {
     state.histClosed = !state.histClosed;
     renderHistory();
   });
+  $('lazygit-btn').addEventListener('click', () => showTerminal('lazygit'));
+  $('tab-lazygit').addEventListener('click', () => showTerminal('lazygit'));
+  $('tab-shell').addEventListener('click', () => showTerminal('shell'));
+  $('term-toggle').addEventListener('click', () => {
+    if (state.term.open) {
+      state.term.open = false;
+      renderTerminal();
+      // In de terminal kan van alles veranderd zijn; lees de repository opnieuw.
+      quietRefresh();
+    } else {
+      showTerminal(state.term.tab);
+    }
+  });
+  // De focus verlaat de terminal: wat daar gedaan is, moet in de rest van het scherm te zien zijn.
+  $('term-body').addEventListener('focusout', () => setTimeout(quietRefresh, 300));
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && state.menu) closeMenu();
   });
   // Terug in het venster: opnieuw lezen, want er kan buiten Tak iets veranderd zijn.
-  window.addEventListener('focus', async () => {
-    if (!state.repo || state.busy) return;
-    try {
-      await refresh();
-      renderAll();
-    } catch (e) {
-      // Een mislukte stille verversing is geen melding waard; de volgende actie meldt het wel.
-    }
-  });
+  window.addEventListener('focus', quietRefresh);
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => fitSession(state.term.sessions[state.term.tab])).observe($('term-body'));
+  }
+
+  const events = window.__TAURI__.event;
+  if (events && events.listen) {
+    events.listen('term-data', (event) => {
+      const { id, data } = event.payload;
+      const bytes = decode(data);
+      const session = sessionById(id);
+      if (session) session.term.write(bytes);
+      else pendingData.set(id, [...(pendingData.get(id) || []), bytes]);
+    });
+    events.listen('term-exit', (event) => {
+      const session = sessionById(event.payload.id);
+      if (session) endSession(session);
+      else pendingExit.add(event.payload.id);
+    });
+  }
 
   $('push-after').checked = prefs.get('tak.pushAfter', false);
+  $('s-lang').value = state.lang;
+  $('s-theme').value = state.light ? 'light' : 'dark';
+  applyLanguage();
   renderAll();
   const last = prefs.get('tak.repo', null);
   if (last) openRepo(last);

@@ -1,6 +1,6 @@
 /* Kleuren: donker is standaard, .light overschrijft. */
-.tak{--bg:#0F1115;--side:#14171D;--panel:#171A21;--raised:#1F232D;--active:#2A3040;--line:#2C3140;--line2:#6B7488;--rowline:#232733;--text:#E8EAF0;--muted:#A9AFBD;--ok:#5FD0A5;--warn:#FF9B85;--blue:#6AA5FF;--orange:#F2A65A;--violet:#B79CFF;--accent:#6AA5FF;--on-accent:#0F1115;--hover:rgba(255,255,255,0.07);--shadow:rgba(0,0,0,0.45);color-scheme:dark}
-.tak.light{--bg:#F4F5F7;--side:#ECEEF2;--panel:#FFFFFF;--raised:#EEF0F4;--active:#DDE3F0;--line:#D3D7E0;--line2:#7B8496;--rowline:#E4E7ED;--text:#15181E;--muted:#555C6B;--ok:#0E7A53;--warn:#B3361B;--blue:#1D5FD1;--orange:#A85800;--violet:#6B45C6;--accent:#1D5FD1;--on-accent:#FFFFFF;--hover:rgba(0,0,0,0.06);--shadow:rgba(0,0,0,0.18);color-scheme:light}
+.tak{--bg:#0F1115;--side:#14171D;--panel:#171A21;--raised:#1F232D;--active:#2A3040;--line:#2C3140;--line2:#6B7488;--rowline:#232733;--text:#E8EAF0;--muted:#A9AFBD;--ok:#5FD0A5;--warn:#FF9B85;--blue:#6AA5FF;--orange:#F2A65A;--violet:#B79CFF;--accent:#6AA5FF;--on-accent:#0F1115;--hover:rgba(255,255,255,0.07);--shadow:rgba(0,0,0,0.45);--term:#0B0D10;color-scheme:dark}
+.tak.light{--bg:#F4F5F7;--side:#ECEEF2;--panel:#FFFFFF;--raised:#EEF0F4;--active:#DDE3F0;--line:#D3D7E0;--line2:#7B8496;--rowline:#E4E7ED;--text:#15181E;--muted:#555C6B;--ok:#0E7A53;--warn:#B3361B;--blue:#1D5FD1;--orange:#A85800;--violet:#6B45C6;--accent:#1D5FD1;--on-accent:#FFFFFF;--hover:rgba(0,0,0,0.06);--shadow:rgba(0,0,0,0.18);--term:#FBFBFC;color-scheme:light}
 
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -113,6 +113,14 @@ input.mono{font-family:ui-monospace,'Cascadia Mono',Consolas,monospace}
 .badge.head{background:var(--text);color:var(--bg);border-color:var(--text)}
 .badge.remote{border-style:dashed}
 .badge.tag{border-color:var(--muted);color:var(--muted)}
+
+/* Terminal: onderaan vastgezet, standaard ingeklapt tot alleen de balk */
+.terminal{flex:none;position:sticky;bottom:0;margin-top:auto;display:flex;flex-direction:column;background:var(--term);border:1px solid var(--line);border-radius:12px;box-shadow:0 -8px 24px var(--shadow);overflow:hidden}
+.term-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;background:var(--panel);border-bottom:1px solid var(--line)}
+.tab{min-height:44px;padding:0 16px;background:transparent;border:1px solid transparent;border-radius:8px}
+.tab.on{background:var(--term);border-color:var(--line);font-weight:650}
+.term-body{height:340px;padding:8px}
+.term-view{height:100%}
 
 /* Melding */
 .toast{position:fixed;z-index:30;left:50%;bottom:20px;transform:translateX(-50%);width:560px;max-width:calc(100vw - 32px);display:flex;align-items:flex-start;gap:12px;padding:12px 12px 12px 16px;background:var(--panel);border:1px solid var(--line2);border-radius:12px;box-shadow:0 16px 40px var(--shadow);overflow-wrap:anywhere}

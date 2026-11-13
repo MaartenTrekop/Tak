@@ -4,30 +4,95 @@
 // Geen consolevenster naast het programma in een release-build op Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::collections::HashMap;
+use std::io::Read;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::Mutex;
 
+use base64::Engine;
 use serde::{Deserialize, Serialize};
-use tak::accounts::{suggest, Account, AccountStore, Provider};
-use tak::git::{graph, BranchKind, ChangeKind, PullOutcome, Repo, Tracking};
+use tak::accounts::{suggest, Account, AccountError, AccountStore, Provider, Warning};
+use tak::git::{graph, BranchKind, ChangeKind, GitError, PullOutcome, Repo, Tracking};
+use tak::terminal::{self, Terminal, TerminalError};
+use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 
 /// Aantal commits dat de historie in één keer laadt.
 const HISTORY_LIMIT: usize = 300;
 
-type CmdResult<T> = Result<T, String>;
-
-fn text(e: impl std::fmt::Display) -> String {
-    e.to_string()
+/// Een fout of waarschuwing voor het scherm: een vaste code om te vertalen,
+/// de Engelse tekst als terugval en het veranderlijke deel van de melding.
+#[derive(Clone, Serialize)]
+struct Notice {
+    code: String,
+    message: String,
+    arg: Option<String>,
 }
 
+fn notice(code: &str, message: &str) -> Notice {
+    Notice {
+        code: code.to_string(),
+        message: message.to_string(),
+        arg: None,
+    }
+}
+
+impl From<GitError> for Notice {
+    fn from(e: GitError) -> Self {
+        Notice {
+            code: e.code().to_string(),
+            message: e.to_string(),
+            arg: e.arg(),
+        }
+    }
+}
+
+impl From<AccountError> for Notice {
+    fn from(e: AccountError) -> Self {
+        Notice {
+            code: e.code().to_string(),
+            message: e.to_string(),
+            arg: e.arg(),
+        }
+    }
+}
+
+impl From<TerminalError> for Notice {
+    fn from(e: TerminalError) -> Self {
+        Notice {
+            code: e.code().to_string(),
+            message: e.to_string(),
+            arg: e.arg(),
+        }
+    }
+}
+
+impl From<&Warning> for Notice {
+    fn from(w: &Warning) -> Self {
+        Notice {
+            code: w.code().to_string(),
+            message: w.to_string(),
+            arg: Some(w.arg()),
+        }
+    }
+}
+
+type CmdResult<T> = Result<T, Notice>;
+
 fn open(path: &str) -> CmdResult<Repo> {
-    Repo::open(path).map_err(text)
+    Ok(Repo::open(path)?)
 }
 
 fn store() -> CmdResult<AccountStore> {
     AccountStore::default_path()
         .map(AccountStore::at)
-        .ok_or_else(|| "geen configuratiemap gevonden voor de accounts".to_string())
+        .ok_or_else(|| {
+            notice(
+                "no_config_dir",
+                "no configuration folder found for the accounts",
+            )
+        })
 }
 
 #[derive(Serialize)]
@@ -120,7 +185,8 @@ impl AccountDto {
             id: self.id.trim().to_string(),
             name: self.name.trim().to_string(),
             email: self.email.trim().to_string(),
-            provider: Provider::parse(&self.provider).ok_or("onbekende provider")?,
+            provider: Provider::parse(&self.provider)
+                .ok_or_else(|| notice("unknown_provider", "unknown provider"))?,
             ssh_key: filled(self.ssh_key).map(PathBuf::from),
             username: filled(self.username),
         })
@@ -153,14 +219,14 @@ struct Snapshot {
 #[tauri::command(async)]
 fn snapshot(path: String) -> CmdResult<Snapshot> {
     let repo = open(&path)?;
-    let status = repo.status().map_err(text)?;
-    let branches = repo.branches().map_err(text)?;
-    let commits = repo.log(HISTORY_LIMIT).map_err(text)?;
+    let status = repo.status().map_err(Notice::from)?;
+    let branches = repo.branches().map_err(Notice::from)?;
+    let commits = repo.log(HISTORY_LIMIT).map_err(Notice::from)?;
     let rows = graph::layout(&commits);
-    let remotes = repo.remote_urls().map_err(text)?;
-    let accounts = store()?.list().map_err(text)?;
-    let account_id = repo.account_id().map_err(text)?;
-    let identity = repo.identity().map_err(text)?;
+    let remotes = repo.remote_urls().map_err(Notice::from)?;
+    let accounts = store()?.list().map_err(Notice::from)?;
+    let account_id = repo.account_id().map_err(Notice::from)?;
+    let identity = repo.identity().map_err(Notice::from)?;
     let suggested = if account_id.is_none() {
         suggest(&accounts, &remotes)
             .iter()
@@ -254,23 +320,23 @@ async fn pick_folder(app: tauri::AppHandle) -> Option<String> {
 #[tauri::command(async)]
 fn stage(path: String, files: Vec<String>) -> CmdResult<()> {
     let files: Vec<&str> = files.iter().map(String::as_str).collect();
-    open(&path)?.stage(&files).map_err(text)
+    open(&path)?.stage(&files).map_err(Notice::from)
 }
 
 #[tauri::command(async)]
 fn unstage(path: String, files: Vec<String>) -> CmdResult<()> {
     let files: Vec<&str> = files.iter().map(String::as_str).collect();
-    open(&path)?.unstage(&files).map_err(text)
+    open(&path)?.unstage(&files).map_err(Notice::from)
 }
 
 #[tauri::command(async)]
 fn stage_all(path: String) -> CmdResult<()> {
-    open(&path)?.stage_all().map_err(text)
+    open(&path)?.stage_all().map_err(Notice::from)
 }
 
 #[tauri::command(async)]
 fn unstage_all(path: String) -> CmdResult<()> {
-    open(&path)?.unstage_all().map_err(text)
+    open(&path)?.unstage_all().map_err(Notice::from)
 }
 
 #[derive(Serialize)]
@@ -279,19 +345,19 @@ struct CommitResult {
     short_id: String,
     pushed: bool,
     /// Gevuld als het pushen na een geslaagde commit mislukte.
-    push_error: Option<String>,
+    push_error: Option<Notice>,
 }
 
 #[tauri::command(async)]
 fn commit(path: String, message: String, push: bool) -> CmdResult<CommitResult> {
     let repo = open(&path)?;
-    let id = repo.commit(&message).map_err(text)?;
+    let id = repo.commit(&message).map_err(Notice::from)?;
     let short_id = id.chars().take(7).collect();
     // De commit staat er al; een mislukte push mag die melding niet verbergen.
     let (pushed, push_error) = match push.then(|| repo.push()) {
         None => (false, None),
         Some(Ok(_)) => (true, None),
-        Some(Err(e)) => (false, Some(text(e))),
+        Some(Err(e)) => (false, Some(Notice::from(e))),
     };
     Ok(CommitResult {
         short_id,
@@ -302,7 +368,7 @@ fn commit(path: String, message: String, push: bool) -> CmdResult<CommitResult> 
 
 #[tauri::command(async)]
 fn fetch(path: String) -> CmdResult<()> {
-    open(&path)?.fetch().map_err(text)
+    open(&path)?.fetch().map_err(Notice::from)
 }
 
 #[derive(Serialize)]
@@ -317,7 +383,7 @@ struct PullResult {
 
 #[tauri::command(async)]
 fn pull(path: String) -> CmdResult<PullResult> {
-    Ok(match open(&path)?.pull().map_err(text)? {
+    Ok(match open(&path)?.pull().map_err(Notice::from)? {
         PullOutcome::UpToDate => PullResult {
             outcome: "uptodate",
             commits: 0,
@@ -342,32 +408,32 @@ fn pull(path: String) -> CmdResult<PullResult> {
 /// Geeft de naam van de upstream terug als die bij deze push is ingesteld.
 #[tauri::command(async)]
 fn push(path: String) -> CmdResult<Option<String>> {
-    open(&path)?.push().map_err(text)
+    open(&path)?.push().map_err(Notice::from)
 }
 
 #[tauri::command(async)]
 fn switch_branch(path: String, name: String) -> CmdResult<String> {
-    open(&path)?.switch(&name).map_err(text)
+    open(&path)?.switch(&name).map_err(Notice::from)
 }
 
 /// Koppelt de repository aan een account; geeft waarschuwingen terug.
 #[tauri::command(async)]
-fn use_account(path: String, id: String) -> CmdResult<Vec<String>> {
-    let account = store()?.get(&id).map_err(text)?;
-    let warnings = open(&path)?.apply_account(&account).map_err(text)?;
-    Ok(warnings.iter().map(text).collect())
+fn use_account(path: String, id: String) -> CmdResult<Vec<Notice>> {
+    let account = store()?.get(&id).map_err(Notice::from)?;
+    let warnings = open(&path)?.apply_account(&account).map_err(Notice::from)?;
+    Ok(warnings.iter().map(Notice::from).collect())
 }
 
 #[tauri::command(async)]
 fn clear_account(path: String) -> CmdResult<bool> {
-    open(&path)?.clear_account().map_err(text)
+    open(&path)?.clear_account().map_err(Notice::from)
 }
 
 #[tauri::command(async)]
 fn list_accounts() -> CmdResult<Vec<AccountDto>> {
     Ok(store()?
         .list()
-        .map_err(text)?
+        .map_err(Notice::from)?
         .iter()
         .map(AccountDto::from)
         .collect())
@@ -375,20 +441,130 @@ fn list_accounts() -> CmdResult<Vec<AccountDto>> {
 
 /// Slaat een account op; geeft waarschuwingen terug.
 #[tauri::command(async)]
-fn save_account(account: AccountDto) -> CmdResult<Vec<String>> {
+fn save_account(account: AccountDto) -> CmdResult<Vec<Notice>> {
     let account = account.into_account()?;
-    store()?.save(&account).map_err(text)?;
-    Ok(account.warnings().iter().map(text).collect())
+    store()?.save(&account).map_err(Notice::from)?;
+    Ok(account.warnings().iter().map(Notice::from).collect())
 }
 
 #[tauri::command(async)]
 fn remove_account(id: String) -> CmdResult<()> {
-    store()?.remove(&id).map_err(text)
+    store()?.remove(&id).map_err(Notice::from)
+}
+
+/// De open terminals van het venster.
+#[derive(Default)]
+struct Terminals {
+    next: AtomicU32,
+    open: Mutex<HashMap<u32, Terminal>>,
+}
+
+impl Terminals {
+    fn with<T>(&self, id: u32, f: impl FnOnce(&mut Terminal) -> T) -> Option<T> {
+        let mut open = self.open.lock().unwrap_or_else(|e| e.into_inner());
+        open.get_mut(&id).map(f)
+    }
+
+    fn remove(&self, id: u32) -> Option<Terminal> {
+        self.open
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&id)
+    }
+}
+
+#[derive(Clone, Serialize)]
+struct TermData {
+    id: u32,
+    /// De uitvoer als base64, omdat een stuk kan eindigen midden in een teken.
+    data: String,
+}
+
+#[derive(Clone, Serialize)]
+struct TermExit {
+    id: u32,
+}
+
+/// Start lazygit of een shell in de map van de repository en geeft het nummer van de terminal terug.
+/// De uitvoer komt als gebeurtenis `term-data`; het einde als `term-exit`.
+#[tauri::command(async)]
+fn term_open(
+    app: tauri::AppHandle,
+    path: String,
+    program: String,
+    cols: u16,
+    rows: u16,
+) -> CmdResult<u32> {
+    let repo = open(&path)?;
+    let program = match program.as_str() {
+        "lazygit" => "lazygit".to_string(),
+        "shell" => terminal::default_shell(),
+        _ => return Err(notice("unknown_program", "unknown terminal program")),
+    };
+    let session = terminal::spawn(&program, &[], repo.root(), cols, rows)?;
+    let terminals = app.state::<Terminals>();
+    let id = terminals.next.fetch_add(1, Ordering::Relaxed) + 1;
+    terminals
+        .open
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(id, session.terminal);
+
+    let mut output = session.output;
+    let reader = app.clone();
+    std::thread::spawn(move || {
+        let mut buffer = [0u8; 8192];
+        while let Ok(n) = output.read(&mut buffer) {
+            if n == 0 {
+                break;
+            }
+            let data = base64::engine::general_purpose::STANDARD.encode(&buffer[..n]);
+            let _ = reader.emit("term-data", TermData { id, data });
+        }
+    });
+
+    let mut child = session.child;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+        // Even wachten zodat de laatste uitvoer nog gelezen wordt; daarna de terminal
+        // sluiten, waardoor ook het lezen stopt.
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        app.state::<Terminals>().remove(id);
+        let _ = app.emit("term-exit", TermExit { id });
+    });
+    Ok(id)
+}
+
+#[tauri::command(async)]
+fn term_write(app: tauri::AppHandle, id: u32, data: String) -> CmdResult<()> {
+    match app
+        .state::<Terminals>()
+        .with(id, |t| t.write(data.as_bytes()))
+    {
+        Some(result) => Ok(result?),
+        None => Ok(()),
+    }
+}
+
+#[tauri::command(async)]
+fn term_resize(app: tauri::AppHandle, id: u32, cols: u16, rows: u16) -> CmdResult<()> {
+    match app.state::<Terminals>().with(id, |t| t.resize(cols, rows)) {
+        Some(result) => Ok(result?),
+        None => Ok(()),
+    }
+}
+
+#[tauri::command(async)]
+fn term_close(app: tauri::AppHandle, id: u32) {
+    if let Some(mut terminal) = app.state::<Terminals>().remove(id) {
+        terminal.kill();
+    }
 }
 
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .manage(Terminals::default())
         .invoke_handler(tauri::generate_handler![
             snapshot,
             pick_folder,
@@ -405,8 +581,12 @@ fn main() {
             clear_account,
             list_accounts,
             save_account,
-            remove_account
+            remove_account,
+            term_open,
+            term_write,
+            term_resize,
+            term_close
         ])
         .run(tauri::generate_context!())
-        .expect("Tak kon niet starten");
+        .expect("Tak could not start");
 }

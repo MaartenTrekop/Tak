@@ -22,7 +22,7 @@ jobs:
       - name: Opmaak controleren
         run: cargo fmt --all --check
       - name: Lint
-        run: cargo clippy --all-targets --locked -- -D warnings
+        run: cargo clippy --all-targets --all-features --locked -- -D warnings
 
   scherm:
     name: Rooktest van het scherm
@@ -96,7 +96,7 @@ jobs:
         # De tests vergelijken bestandsinhoud; zonder dit zet git op Windows regeleinden om.
         run: git config --global core.autocrlf false
       - name: Tests
-        run: cargo test --locked
+        run: cargo test --all-features --locked
       - name: Executable bouwen
         run: cargo build --release --locked
       - name: Executable starten
