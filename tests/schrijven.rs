@@ -25,8 +25,17 @@ impl Drop for Temp {
 }
 
 fn git(dir: &Path, args: &[&str]) -> String {
-    let out = Command::new("git").arg("-C").arg(dir).args(args).output().unwrap();
-    assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     String::from_utf8_lossy(&out.stdout).trim().to_string()
 }
 
@@ -43,7 +52,10 @@ fn write(dir: &Path, name: &str, text: &str) {
 /// Een kale remote met één commit op main, plus twee klonen: `ik` en `collega`.
 fn setup(t: &Temp) -> (PathBuf, PathBuf) {
     let origin = t.dir.join("origin.git");
-    git(&t.dir, &["init", "-q", "--bare", "-b", "main", "origin.git"]);
+    git(
+        &t.dir,
+        &["init", "-q", "--bare", "-b", "main", "origin.git"],
+    );
     let seed = t.dir.join("seed");
     git(&t.dir, &["init", "-q", "-b", "main", "seed"]);
     identity(&seed);
@@ -87,7 +99,14 @@ fn stagen_unstagen_en_committen() {
     // Een sterretje in de naam is één bestand, geen jokerteken.
     repo.stage(&["*.txt"]).unwrap();
     let staged = |repo: &Repo| -> Vec<String> {
-        let mut v: Vec<String> = repo.status().unwrap().changes.into_iter().filter(|c| c.staged.is_some()).map(|c| c.path).collect();
+        let mut v: Vec<String> = repo
+            .status()
+            .unwrap()
+            .changes
+            .into_iter()
+            .filter(|c| c.staged.is_some())
+            .map(|c| c.path)
+            .collect();
         v.sort();
         v
     };
@@ -100,20 +119,35 @@ fn stagen_unstagen_en_committen() {
     repo.unstage(&["a.txt"]).unwrap();
     assert_eq!(staged(&repo), vec!["*.txt", "b.txt"]);
     let s = repo.status().unwrap();
-    assert_eq!(s.changes.iter().find(|c| c.path == "a.txt").unwrap().unstaged, Some(ChangeKind::Modified));
+    assert_eq!(
+        s.changes
+            .iter()
+            .find(|c| c.path == "a.txt")
+            .unwrap()
+            .unstaged,
+        Some(ChangeKind::Modified)
+    );
 
     assert_eq!(refused(repo.commit("   ")), "het commitbericht is leeg");
-    let id = repo.commit("twee bestanden\n\nmet een tweede alinea").unwrap();
+    let id = repo
+        .commit("twee bestanden\n\nmet een tweede alinea")
+        .unwrap();
     assert_eq!(id.len(), 40);
     assert_eq!(git(&ik, &["log", "-1", "--format=%s"]), "twee bestanden");
-    assert_eq!(git(&ik, &["show", "--name-only", "--format=", "HEAD"]), "*.txt\nb.txt");
+    assert_eq!(
+        git(&ik, &["show", "--name-only", "--format=", "HEAD"]),
+        "*.txt\nb.txt"
+    );
     assert_eq!(staged(&repo), Vec::<String>::new());
 
     repo.stage_all().unwrap();
     assert_eq!(staged(&repo), vec!["a.txt"]);
     repo.unstage_all().unwrap();
     assert_eq!(staged(&repo), Vec::<String>::new());
-    assert_eq!(std::fs::read_to_string(ik.join("a.txt")).unwrap(), "een\ntwee\n");
+    assert_eq!(
+        std::fs::read_to_string(ik.join("a.txt")).unwrap(),
+        "een\ntwee\n"
+    );
 }
 
 #[test]
@@ -127,7 +161,10 @@ fn stagen_in_een_repository_zonder_commits() {
     repo.stage(&["a.txt", "b.txt"]).unwrap();
     repo.unstage(&["b.txt"]).unwrap();
     repo.commit("eerste").unwrap();
-    assert_eq!(git(&t.dir, &["show", "--name-only", "--format=", "HEAD"]), "a.txt");
+    assert_eq!(
+        git(&t.dir, &["show", "--name-only", "--format=", "HEAD"]),
+        "a.txt"
+    );
     assert_eq!(refused(repo.fetch()), "deze repository heeft geen remote");
 }
 
@@ -145,9 +182,15 @@ fn pullen_is_alleen_fast_forward() {
     // Ophalen alleen verandert de lokale branch niet.
     repo.fetch().unwrap();
     assert!(!ik.join("c.txt").exists());
-    assert_eq!((repo.status().unwrap().ahead, repo.status().unwrap().behind), (0, 2));
+    assert_eq!(
+        (repo.status().unwrap().ahead, repo.status().unwrap().behind),
+        (0, 2)
+    );
 
-    assert_eq!(repo.pull().unwrap(), PullOutcome::FastForwarded { commits: 2 });
+    assert_eq!(
+        repo.pull().unwrap(),
+        PullOutcome::FastForwarded { commits: 2 }
+    );
     assert!(ik.join("c.txt").exists());
 
     // Uit elkaar gegroeid: er verandert niets.
@@ -156,7 +199,13 @@ fn pullen_is_alleen_fast_forward() {
     repo.commit("van mij").unwrap();
     commit_and_push(&collega, "e.txt", "nog een\n", "collega 3");
     let head = git(&ik, &["rev-parse", "HEAD"]);
-    assert_eq!(repo.pull().unwrap(), PullOutcome::Diverged { ahead: 1, behind: 1 });
+    assert_eq!(
+        repo.pull().unwrap(),
+        PullOutcome::Diverged {
+            ahead: 1,
+            behind: 1
+        }
+    );
     assert_eq!(git(&ik, &["rev-parse", "HEAD"]), head);
     assert!(!ik.join("e.txt").exists());
 }
@@ -186,10 +235,19 @@ fn pushen_zonder_force() {
 
     // Een nieuwe branch krijgt bij de eerste push een upstream.
     git(&ik, &["switch", "-q", "-c", "feature/nieuw"]);
-    assert_eq!(repo.push().unwrap().as_deref(), Some("origin/feature/nieuw"));
+    assert_eq!(
+        repo.push().unwrap().as_deref(),
+        Some("origin/feature/nieuw")
+    );
     let branches = repo.branches().unwrap();
     let feature = branches.iter().find(|b| b.name == "feature/nieuw").unwrap();
-    assert_eq!(feature.tracking, Tracking::Counts { ahead: 0, behind: 0 });
+    assert_eq!(
+        feature.tracking,
+        Tracking::Counts {
+            ahead: 0,
+            behind: 0
+        }
+    );
 }
 
 #[test]
@@ -206,7 +264,10 @@ fn wisselen_van_branch() {
     repo.fetch().unwrap();
 
     // Een remote branch wordt een lokale branch die de remote volgt.
-    assert_eq!(repo.switch("origin/feature/export").unwrap(), "feature/export");
+    assert_eq!(
+        repo.switch("origin/feature/export").unwrap(),
+        "feature/export"
+    );
     let s = repo.status().unwrap();
     assert_eq!(s.branch.as_deref(), Some("feature/export"));
     assert_eq!(s.upstream.as_deref(), Some("origin/feature/export"));
@@ -214,8 +275,17 @@ fn wisselen_van_branch() {
 
     assert_eq!(repo.switch("main").unwrap(), "main");
     // Nog een keer via de remote naam: wisselt naar de bestaande lokale branch.
-    assert_eq!(repo.switch("origin/feature/export").unwrap(), "feature/export");
+    assert_eq!(
+        repo.switch("origin/feature/export").unwrap(),
+        "feature/export"
+    );
 
-    assert_eq!(refused(repo.switch("bestaat-niet")), "branch bestaat niet: bestaat-niet");
-    assert_eq!(refused(repo.switch("--orphan")), "branch bestaat niet: --orphan");
+    assert_eq!(
+        refused(repo.switch("bestaat-niet")),
+        "branch bestaat niet: bestaat-niet"
+    );
+    assert_eq!(
+        refused(repo.switch("--orphan")),
+        "branch bestaat niet: --orphan"
+    );
 }

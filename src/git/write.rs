@@ -56,7 +56,9 @@ impl Repo {
     pub fn pull(&self) -> Result<PullOutcome> {
         let before = self.status()?;
         if before.branch.is_none() {
-            return Err(refused("HEAD staat los van een branch; er is niets om te pullen"));
+            return Err(refused(
+                "HEAD staat los van een branch; er is niets om te pullen",
+            ));
         }
         let upstream = before
             .upstream
@@ -152,7 +154,10 @@ impl Repo {
             }
             BranchKind::Remote => {
                 let local = name.split_once('/').map_or(name, |(_, rest)| rest);
-                if branches.iter().any(|b| b.kind == BranchKind::Local && b.name == local) {
+                if branches
+                    .iter()
+                    .any(|b| b.kind == BranchKind::Local && b.name == local)
+                {
                     self.run(&["switch", "--quiet", local])?;
                 } else {
                     self.run(&["switch", "--quiet", "--track", name])?;

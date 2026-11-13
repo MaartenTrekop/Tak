@@ -42,13 +42,19 @@ fn main() -> ExitCode {
     let command = args.first().map(String::as_str).unwrap_or("");
     // De leescommando's accepteren het pad ook als eerste argument.
     let positional = if dir.is_some() { 1 } else { 2 };
-    let path = dir.as_deref().or(args.get(1).map(String::as_str)).unwrap_or(".");
+    let path = dir
+        .as_deref()
+        .or(args.get(1).map(String::as_str))
+        .unwrap_or(".");
 
     let result = match command {
         "status" => status(path),
         "branches" => branches(path),
         "log" => {
-            let limit = args.get(positional).and_then(|n| n.parse().ok()).unwrap_or(20);
+            let limit = args
+                .get(positional)
+                .and_then(|n| n.parse().ok())
+                .unwrap_or(20);
             log(path, limit)
         }
         "account" => account(&args[1..]),
@@ -87,7 +93,10 @@ fn status(path: &str) -> CliResult {
     let status = Repo::open(path)?.status()?;
     let branch = status.branch.as_deref().unwrap_or("(losse HEAD)");
     match &status.upstream {
-        Some(up) => println!("{branch} -> {up}  ({} vooruit, {} achter)", status.ahead, status.behind),
+        Some(up) => println!(
+            "{branch} -> {up}  ({} vooruit, {} achter)",
+            status.ahead, status.behind
+        ),
         None => println!("{branch}  (geen upstream)"),
     }
     if status.is_clean() {
@@ -97,7 +106,12 @@ fn status(path: &str) -> CliResult {
         if c.conflicted {
             println!("  CONFLICT           {}", c.path);
         } else {
-            println!("  gestaged: {:<15} werkmap: {:<17} {}", label(c.staged), label(c.unstaged), c.path);
+            println!(
+                "  gestaged: {:<15} werkmap: {:<17} {}",
+                label(c.staged),
+                label(c.unstaged),
+                c.path
+            );
         }
     }
     Ok(())
@@ -113,7 +127,13 @@ fn branches(path: &str) -> CliResult {
             (BranchKind::Remote, _) => String::new(),
             (_, Tracking::None) => "geen upstream".to_string(),
             (_, Tracking::Gone) => "upstream verdwenen".to_string(),
-            (_, Tracking::Counts { ahead: 0, behind: 0 }) => "gelijk".to_string(),
+            (
+                _,
+                Tracking::Counts {
+                    ahead: 0,
+                    behind: 0,
+                },
+            ) => "gelijk".to_string(),
             (_, Tracking::Counts { ahead, behind }) => format!("{ahead} vooruit, {behind} achter"),
         };
         let head = if b.is_head { "*" } else { " " };
@@ -130,14 +150,19 @@ fn log(path: &str, limit: usize) -> CliResult {
         }
         labels.extend(c.branches.iter().cloned());
         labels.extend(c.tags.iter().map(|t| format!("tag:{t}")));
-        let labels = if labels.is_empty() { String::new() } else { format!(" [{}]", labels.join(", ")) };
+        let labels = if labels.is_empty() {
+            String::new()
+        } else {
+            format!(" [{}]", labels.join(", "))
+        };
         println!("{}  {}{labels}  ({})", c.short_id(), c.subject, c.author);
     }
     Ok(())
 }
 
 fn store() -> Result<AccountStore, Box<dyn std::error::Error>> {
-    let file = AccountStore::default_path().ok_or("geen configuratiemap gevonden; zet TAK_CONFIG")?;
+    let file =
+        AccountStore::default_path().ok_or("geen configuratiemap gevonden; zet TAK_CONFIG")?;
     Ok(AccountStore::at(file))
 }
 
@@ -153,12 +178,20 @@ fn absolute(path: &str) -> PathBuf {
     if path.is_absolute() {
         path
     } else {
-        std::env::current_dir().map(|d| d.join(&path)).unwrap_or(path)
+        std::env::current_dir()
+            .map(|d| d.join(&path))
+            .unwrap_or(path)
     }
 }
 
 fn describe(a: &Account) -> String {
-    let mut text = format!("{:<10} {} <{}>  {}", a.id, a.name, a.email, a.provider.as_str());
+    let mut text = format!(
+        "{:<10} {} <{}>  {}",
+        a.id,
+        a.name,
+        a.email,
+        a.provider.as_str()
+    );
     if let Some(key) = &a.ssh_key {
         text.push_str(&format!("  sleutel: {}", key.display()));
     }
@@ -186,16 +219,20 @@ fn account(args: &[String]) -> CliResult {
             let mut options = std::collections::HashMap::new();
             let mut rest = args[2..].iter();
             while let Some(flag) = rest.next() {
-                let value = rest.next().ok_or_else(|| format!("{flag} mist een waarde"))?;
+                let value = rest
+                    .next()
+                    .ok_or_else(|| format!("{flag} mist een waarde"))?;
                 options.insert(flag.as_str(), value.as_str());
             }
             let mut take = |flag: &str| options.remove(flag);
-            let provider = take("--provider").ok_or("--provider ontbreekt (github, azure of other)")?;
+            let provider =
+                take("--provider").ok_or("--provider ontbreekt (github, azure of other)")?;
             let account = Account {
                 id: id.to_string(),
                 name: take("--name").ok_or("--name ontbreekt")?.to_string(),
                 email: take("--email").ok_or("--email ontbreekt")?.to_string(),
-                provider: Provider::parse(provider).ok_or("--provider moet github, azure of other zijn")?,
+                provider: Provider::parse(provider)
+                    .ok_or("--provider moet github, azure of other zijn")?,
                 ssh_key: take("--ssh-key").map(absolute),
                 username: take("--username").map(String::from),
             };
@@ -218,8 +255,15 @@ fn account(args: &[String]) -> CliResult {
             let account = store()?.get(id)?;
             let repo = Repo::open(arg(2).unwrap_or("."))?;
             let warnings = repo.apply_account(&account)?;
-            println!("{} gebruikt nu account {}", repo.root().display(), account.id);
-            println!("commits komen op naam van {} <{}>", account.name, account.email);
+            println!(
+                "{} gebruikt nu account {}",
+                repo.root().display(),
+                account.id
+            );
+            println!(
+                "commits komen op naam van {} <{}>",
+                account.name, account.email
+            );
             for w in warnings {
                 println!("let op: {w}");
             }
@@ -298,7 +342,12 @@ fn write(path: &str, command: &str, args: &[String]) -> CliResult {
                 (_, true) => repo.unstage_all()?,
                 (_, false) => repo.unstage(&files)?,
             }
-            let staged = repo.status()?.changes.iter().filter(|c| c.staged.is_some()).count();
+            let staged = repo
+                .status()?
+                .changes
+                .iter()
+                .filter(|c| c.staged.is_some())
+                .count();
             println!("{staged} bestanden gestaged");
         }
         "commit" => {

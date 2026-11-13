@@ -40,7 +40,12 @@ impl fmt::Display for GitError {
             GitError::Spawn(e) => write!(f, "git kon niet gestart worden: {e}"),
             GitError::Failed { args, code, stderr } => {
                 let code = code.map_or("geen".to_string(), |c| c.to_string());
-                write!(f, "git {} mislukte (code {code}): {}", args.join(" "), stderr.trim())
+                write!(
+                    f,
+                    "git {} mislukte (code {code}): {}",
+                    args.join(" "),
+                    stderr.trim()
+                )
             }
             GitError::Parse(msg) => write!(f, "onverwachte uitvoer van git: {msg}"),
             GitError::Refused(msg) => write!(f, "{msg}"),
@@ -66,7 +71,9 @@ impl Repo {
         if root.is_empty() {
             return Err(GitError::Parse("leeg pad van rev-parse".into()));
         }
-        Ok(Repo { root: PathBuf::from(root) })
+        Ok(Repo {
+            root: PathBuf::from(root),
+        })
     }
 
     /// De hoofdmap van de werkmap.
@@ -78,7 +85,13 @@ impl Repo {
     pub fn status(&self) -> Result<Status> {
         // --no-optional-locks: lezen op de achtergrond mag een lopend git-commando
         // van de gebruiker niet in de weg zitten.
-        let out = self.run(&["--no-optional-locks", "status", "--porcelain=v2", "--branch", "-z"])?;
+        let out = self.run(&[
+            "--no-optional-locks",
+            "status",
+            "--porcelain=v2",
+            "--branch",
+            "-z",
+        ])?;
         status::parse(&out)
     }
 
@@ -116,18 +129,29 @@ impl Repo {
 
     /// Remotes met hun URL, bijvoorbeeld `("origin", "git@github.com:naam/repo.git")`.
     pub fn remote_urls(&self) -> Result<Vec<(String, String)>> {
-        let out = absent_on(1, self.run(&["config", "--local", "--get-regexp", r"^remote\..*\.url$"]))?;
+        let out = absent_on(
+            1,
+            self.run(&["config", "--local", "--get-regexp", r"^remote\..*\.url$"]),
+        )?;
         let mut remotes = Vec::new();
         for line in out.unwrap_or_default().lines() {
-            let Some((key, url)) = line.split_once(' ') else { continue };
-            let Some(name) = key.strip_prefix("remote.").and_then(|k| k.strip_suffix(".url")) else { continue };
+            let Some((key, url)) = line.split_once(' ') else {
+                continue;
+            };
+            let Some(name) = key
+                .strip_prefix("remote.")
+                .and_then(|k| k.strip_suffix(".url"))
+            else {
+                continue;
+            };
             remotes.push((name.to_string(), url.to_string()));
         }
         Ok(remotes)
     }
 
     fn is_unborn(&self) -> bool {
-        self.run(&["rev-parse", "--verify", "--quiet", "HEAD"]).is_err()
+        self.run(&["rev-parse", "--verify", "--quiet", "HEAD"])
+            .is_err()
     }
 
     pub(crate) fn run(&self, args: &[&str]) -> Result<String> {

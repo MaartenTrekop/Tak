@@ -69,7 +69,9 @@ fn xy(record: &str) -> Result<(char, char)> {
     let mut chars = field(record, 3, 1)?.chars();
     match (chars.next(), chars.next()) {
         (Some(x), Some(y)) => Ok((x, y)),
-        _ => Err(GitError::Parse(format!("status-regel zonder XY: {record:?}"))),
+        _ => Err(GitError::Parse(format!(
+            "status-regel zonder XY: {record:?}"
+        ))),
     }
 }
 
@@ -136,7 +138,11 @@ pub(super) fn parse(out: &str) -> Result<Status> {
                 conflicted: false,
             },
             b'!' => continue, // genegeerde bestanden tonen we niet
-            _ => return Err(GitError::Parse(format!("onbekend status-record: {record:?}"))),
+            _ => {
+                return Err(GitError::Parse(format!(
+                    "onbekend status-record: {record:?}"
+                )))
+            }
         };
         status.changes.push(change);
     }

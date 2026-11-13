@@ -80,7 +80,10 @@ impl Provider {
         let host = host_of(url).unwrap_or("").to_ascii_lowercase();
         if host == "github.com" || host.ends_with(".github.com") {
             Provider::GitHub
-        } else if host == "dev.azure.com" || host == "ssh.dev.azure.com" || host.ends_with(".visualstudio.com") {
+        } else if host == "dev.azure.com"
+            || host == "ssh.dev.azure.com"
+            || host.ends_with(".visualstudio.com")
+        {
             Provider::AzureDevOps
         } else {
             Provider::Other
@@ -139,7 +142,9 @@ fn valid_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 40
         && !id.starts_with('-')
-        && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        && id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
 /// Waarden gaan als los argument naar git. Regeleinden en een streepje vooraan
@@ -149,7 +154,9 @@ fn check_value(field: &str, value: &str) -> Result<()> {
         return Err(AccountError::Invalid(format!("{field} is leeg")));
     }
     if value.starts_with('-') || value.contains(['\n', '\r', '\0']) {
-        return Err(AccountError::Invalid(format!("{field} bevat tekens die niet mogen")));
+        return Err(AccountError::Invalid(format!(
+            "{field} bevat tekens die niet mogen"
+        )));
     }
     Ok(())
 }
@@ -168,7 +175,9 @@ impl Account {
             return Err(AccountError::Invalid("e-mail mist een @".into()));
         }
         if let Some(key) = &self.ssh_key {
-            let key = key.to_str().ok_or_else(|| AccountError::Invalid("sleutelpad is geen geldige tekst".into()))?;
+            let key = key
+                .to_str()
+                .ok_or_else(|| AccountError::Invalid("sleutelpad is geen geldige tekst".into()))?;
             check_value("sleutelpad", key)?;
         }
         if let Some(user) = &self.username {
@@ -181,7 +190,9 @@ impl Account {
     /// bestand bestaat en, via het `.pub`-bestand ernaast, van welk type hij is.
     pub fn warnings(&self) -> Vec<Warning> {
         let mut warnings = Vec::new();
-        let Some(key) = &self.ssh_key else { return warnings };
+        let Some(key) = &self.ssh_key else {
+            return warnings;
+        };
         if !key.exists() {
             warnings.push(Warning::KeyMissing(key.clone()));
             return warnings;
@@ -192,7 +203,9 @@ impl Account {
             if let Ok(text) = std::fs::read_to_string(public) {
                 if let Some(kind) = text.split_whitespace().next() {
                     if kind != "ssh-rsa" {
-                        warnings.push(Warning::AzureNeedsRsa { found: kind.to_string() });
+                        warnings.push(Warning::AzureNeedsRsa {
+                            found: kind.to_string(),
+                        });
                     }
                 }
             }
@@ -227,7 +240,11 @@ impl AccountStore {
 
     /// De standaardplek: `TAK_CONFIG` als die gezet is, anders de configuratiemap van de gebruiker.
     pub fn default_path() -> Option<PathBuf> {
-        let env = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
+        let env = |name: &str| {
+            std::env::var_os(name)
+                .filter(|v| !v.is_empty())
+                .map(PathBuf::from)
+        };
         if let Some(file) = env("TAK_CONFIG") {
             return Some(file);
         }
@@ -242,9 +259,9 @@ impl AccountStore {
     }
 
     fn file_arg(&self) -> Result<&str> {
-        self.file
-            .to_str()
-            .ok_or_else(|| AccountError::Invalid("pad van het accountbestand is geen geldige tekst".into()))
+        self.file.to_str().ok_or_else(|| {
+            AccountError::Invalid("pad van het accountbestand is geen geldige tekst".into())
+        })
     }
 
     pub fn list(&self) -> Result<Vec<Account>> {
@@ -256,8 +273,12 @@ impl AccountStore {
         // Met --null is elk record "sleutel\nwaarde", afgesloten met een NUL.
         for record in out.split('\0').filter(|r| !r.is_empty()) {
             let (key, value) = record.split_once('\n').unwrap_or((record, ""));
-            let Some(rest) = key.strip_prefix("account.") else { continue };
-            let Some((id, var)) = rest.rsplit_once('.') else { continue };
+            let Some(rest) = key.strip_prefix("account.") else {
+                continue;
+            };
+            let Some((id, var)) = rest.rsplit_once('.') else {
+                continue;
+            };
             let index = match accounts.iter().position(|a| a.id == id) {
                 Some(i) => i,
                 None => {
@@ -301,8 +322,16 @@ impl AccountStore {
         }
         let file = self.file_arg()?;
         let key = |var: &str| format!("account.{}.{var}", account.id);
-        let set = |var: &str, value: &str| run_plain(&["config", "--file", file, &key(var), value]).map(drop);
-        let unset = |var: &str| absent_on(5, run_plain(&["config", "--file", file, "--unset", &key(var)])).map(drop);
+        let set = |var: &str, value: &str| {
+            run_plain(&["config", "--file", file, &key(var), value]).map(drop)
+        };
+        let unset = |var: &str| {
+            absent_on(
+                5,
+                run_plain(&["config", "--file", file, "--unset", &key(var)]),
+            )
+            .map(drop)
+        };
 
         set("name", &account.name)?;
         set("email", &account.email)?;
@@ -321,7 +350,13 @@ impl AccountStore {
     pub fn remove(&self, id: &str) -> Result<()> {
         self.get(id)?;
         let section = format!("account.{id}");
-        run_plain(&["config", "--file", self.file_arg()?, "--remove-section", &section])?;
+        run_plain(&[
+            "config",
+            "--file",
+            self.file_arg()?,
+            "--remove-section",
+            &section,
+        ])?;
         Ok(())
     }
 }
@@ -335,7 +370,13 @@ pub struct Identity {
 
 /// Sleutels die Tak in de lokale git-config van een repository zet.
 const MARKER: &str = "tak.account";
-const MANAGED: [&str; 5] = ["user.name", "user.email", "core.sshCommand", "credential.username", MARKER];
+const MANAGED: [&str; 5] = [
+    "user.name",
+    "user.email",
+    "core.sshCommand",
+    "credential.username",
+    MARKER,
+];
 
 impl Repo {
     fn config_get(&self, scope: &[&str], key: &str) -> Result<Option<String>> {
@@ -357,11 +398,15 @@ impl Repo {
         self.run(&["config", "--local", "user.name", &account.name])?;
         self.run(&["config", "--local", "user.email", &account.email])?;
         match account.ssh_command() {
-            Some(command) => self.run(&["config", "--local", "core.sshCommand", &command]).map(drop)?,
+            Some(command) => self
+                .run(&["config", "--local", "core.sshCommand", &command])
+                .map(drop)?,
             None => self.config_unset("core.sshCommand")?,
         }
         match &account.username {
-            Some(user) => self.run(&["config", "--local", "credential.username", user]).map(drop)?,
+            Some(user) => self
+                .run(&["config", "--local", "credential.username", user])
+                .map(drop)?,
             None => self.config_unset("credential.username")?,
         }
         self.run(&["config", "--local", MARKER, &account.id])?;
@@ -427,15 +472,39 @@ mod tests {
 
     #[test]
     fn herkent_provider_uit_url() {
-        assert_eq!(Provider::from_url("https://github.com/naam/repo.git"), Provider::GitHub);
-        assert_eq!(Provider::from_url("git@github.com:naam/repo.git"), Provider::GitHub);
-        assert_eq!(Provider::from_url("ssh://git@github.com:22/naam/repo.git"), Provider::GitHub);
-        assert_eq!(Provider::from_url("https://org@dev.azure.com/org/project/_git/repo"), Provider::AzureDevOps);
-        assert_eq!(Provider::from_url("git@ssh.dev.azure.com:v3/org/project/repo"), Provider::AzureDevOps);
-        assert_eq!(Provider::from_url("https://org.visualstudio.com/project/_git/repo"), Provider::AzureDevOps);
-        assert_eq!(Provider::from_url("https://gitlab.com/naam/repo.git"), Provider::Other);
+        assert_eq!(
+            Provider::from_url("https://github.com/naam/repo.git"),
+            Provider::GitHub
+        );
+        assert_eq!(
+            Provider::from_url("git@github.com:naam/repo.git"),
+            Provider::GitHub
+        );
+        assert_eq!(
+            Provider::from_url("ssh://git@github.com:22/naam/repo.git"),
+            Provider::GitHub
+        );
+        assert_eq!(
+            Provider::from_url("https://org@dev.azure.com/org/project/_git/repo"),
+            Provider::AzureDevOps
+        );
+        assert_eq!(
+            Provider::from_url("git@ssh.dev.azure.com:v3/org/project/repo"),
+            Provider::AzureDevOps
+        );
+        assert_eq!(
+            Provider::from_url("https://org.visualstudio.com/project/_git/repo"),
+            Provider::AzureDevOps
+        );
+        assert_eq!(
+            Provider::from_url("https://gitlab.com/naam/repo.git"),
+            Provider::Other
+        );
         // Een host die alleen op github lijkt, telt niet.
-        assert_eq!(Provider::from_url("https://github.com.example.org/naam/repo.git"), Provider::Other);
+        assert_eq!(
+            Provider::from_url("https://github.com.example.org/naam/repo.git"),
+            Provider::Other
+        );
         assert_eq!(Provider::from_url("/lokaal/pad/repo"), Provider::Other);
     }
 
@@ -457,24 +526,43 @@ mod tests {
 
     #[test]
     fn quote_het_sleutelpad_voor_de_shell() {
-        assert_eq!(shell_quote("/home/ik/.ssh/id werk"), "'/home/ik/.ssh/id werk'");
+        assert_eq!(
+            shell_quote("/home/ik/.ssh/id werk"),
+            "'/home/ik/.ssh/id werk'"
+        );
         assert_eq!(shell_quote("/pad/o'brien"), r"'/pad/o'\''brien'");
         let mut a = account("werk", Provider::GitHub);
         a.ssh_key = Some("/home/ik/.ssh/id; rm -rf x".into());
-        assert_eq!(a.ssh_command().unwrap(), "ssh -i '/home/ik/.ssh/id; rm -rf x' -o IdentitiesOnly=yes");
+        assert_eq!(
+            a.ssh_command().unwrap(),
+            "ssh -i '/home/ik/.ssh/id; rm -rf x' -o IdentitiesOnly=yes"
+        );
     }
 
     #[test]
     fn stelt_accounts_voor_op_provider() {
-        let accounts = vec![account("werk", Provider::AzureDevOps), account("prive", Provider::GitHub)];
+        let accounts = vec![
+            account("werk", Provider::AzureDevOps),
+            account("prive", Provider::GitHub),
+        ];
         let remotes = vec![
-            ("upstream".to_string(), "https://dev.azure.com/org/p/_git/r".to_string()),
-            ("origin".to_string(), "git@github.com:naam/repo.git".to_string()),
+            (
+                "upstream".to_string(),
+                "https://dev.azure.com/org/p/_git/r".to_string(),
+            ),
+            (
+                "origin".to_string(),
+                "git@github.com:naam/repo.git".to_string(),
+            ),
         ];
         let found = suggest(&accounts, &remotes);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].id, "prive");
         assert!(suggest(&accounts, &[]).is_empty());
-        assert!(suggest(&accounts, &[("origin".into(), "https://gitlab.com/x/y".into())]).is_empty());
+        assert!(suggest(
+            &accounts,
+            &[("origin".into(), "https://gitlab.com/x/y".into())]
+        )
+        .is_empty());
     }
 }

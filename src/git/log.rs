@@ -41,7 +41,11 @@ pub(super) fn parse(out: &str) -> Result<Vec<Commit>> {
         }
         let mut commit = Commit {
             id: f[0].to_string(),
-            parents: f[1].split(' ').filter(|p| !p.is_empty()).map(String::from).collect(),
+            parents: f[1]
+                .split(' ')
+                .filter(|p| !p.is_empty())
+                .map(String::from)
+                .collect(),
             author: f[2].to_string(),
             time: f[3]
                 .parse()

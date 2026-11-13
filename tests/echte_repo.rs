@@ -11,7 +11,11 @@ struct TempRepo {
 
 impl TempRepo {
     fn new(name: &str) -> TempRepo {
-        let unique = format!("tak-test-{name}-{}-{:?}", std::process::id(), std::thread::current().id());
+        let unique = format!(
+            "tak-test-{name}-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        );
         let dir = std::env::temp_dir().join(unique.replace(['(', ')'], ""));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
@@ -35,13 +39,24 @@ fn git(dir: &Path, args: &[&str]) {
     let out = Command::new("git")
         .arg("-C")
         .arg(dir)
-        .args(["-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"])
+        .args([
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+        ])
         .args(args)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_CONFIG_SYSTEM", "/dev/null")
         .output()
         .unwrap();
-    assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }
 
 fn write(dir: &Path, name: &str, text: &str) {
@@ -83,7 +98,10 @@ fn status_branches_en_log_op_een_kloon() {
 
     // Klonen en lokaal verder werken op een feature-branch.
     git(&t.dir, &["clone", "-q", origin.to_str().unwrap(), "werk"]);
-    git(&work, &["switch", "-q", "-c", "feature/x", "--track", "origin/main"]);
+    git(
+        &work,
+        &["switch", "-q", "-c", "feature/x", "--track", "origin/main"],
+    );
     write(&work, "b met spatie.txt", "nieuw\n");
     git(&work, &["add", "."]);
     git(&work, &["commit", "-q", "-m", "werk op feature"]);
@@ -107,7 +125,12 @@ fn status_branches_en_log_op_een_kloon() {
     assert_eq!(s.branch.as_deref(), Some("feature/x"));
     assert_eq!(s.upstream.as_deref(), Some("origin/main"));
     assert_eq!((s.ahead, s.behind), (1, 1));
-    let find = |p: &str| s.changes.iter().find(|c| c.path == p).unwrap_or_else(|| panic!("{p} ontbreekt"));
+    let find = |p: &str| {
+        s.changes
+            .iter()
+            .find(|c| c.path == p)
+            .unwrap_or_else(|| panic!("{p} ontbreekt"))
+    };
     assert_eq!(find("a.txt").unstaged, Some(ChangeKind::Modified));
     assert_eq!(find("a.txt").staged, None);
     assert_eq!(find("gestaged.txt").staged, Some(ChangeKind::Added));
@@ -120,10 +143,24 @@ fn status_branches_en_log_op_een_kloon() {
     let feature = branches.iter().find(|b| b.name == "feature/x").unwrap();
     assert!(feature.is_head);
     assert_eq!(feature.kind, BranchKind::Local);
-    assert_eq!(feature.tracking, Tracking::Counts { ahead: 1, behind: 1 });
+    assert_eq!(
+        feature.tracking,
+        Tracking::Counts {
+            ahead: 1,
+            behind: 1
+        }
+    );
     let main = branches.iter().find(|b| b.name == "main").unwrap();
-    assert_eq!(main.tracking, Tracking::Counts { ahead: 0, behind: 1 });
-    assert!(branches.iter().any(|b| b.name == "origin/main" && b.kind == BranchKind::Remote));
+    assert_eq!(
+        main.tracking,
+        Tracking::Counts {
+            ahead: 0,
+            behind: 1
+        }
+    );
+    assert!(branches
+        .iter()
+        .any(|b| b.name == "origin/main" && b.kind == BranchKind::Remote));
     assert!(!branches.iter().any(|b| b.name.ends_with("/HEAD")));
 
     let log = repo.log(10).unwrap();
@@ -154,7 +191,12 @@ fn conflict_wordt_herkend() {
     write(&t.dir, "a.txt", "main\n");
     git(&t.dir, &["commit", "-q", "-am", "main"]);
     // De merge mislukt bewust; dat levert het conflict op.
-    let _ = Command::new("git").arg("-C").arg(&t.dir).args(["merge", "-q", "ander"]).output().unwrap();
+    let _ = Command::new("git")
+        .arg("-C")
+        .arg(&t.dir)
+        .args(["merge", "-q", "ander"])
+        .output()
+        .unwrap();
 
     let s = Repo::open(&t.dir).unwrap().status().unwrap();
     assert_eq!(s.changes.len(), 1);
