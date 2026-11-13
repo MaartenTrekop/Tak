@@ -50,6 +50,16 @@ jobs:
         run: cargo test --locked
       - name: Executable bouwen
         run: cargo build --release --locked
+      - name: Executable starten
+        # Bewijst dat het gebouwde programma op dit systeem echt start.
+        shell: bash
+        run: |
+          ./target/release/${{ matrix.bestand }} status .
+          ./target/release/${{ matrix.bestand }} log . 3
+      - name: Afhankelijkheden van de Windows-executable tonen
+        if: matrix.naam == 'windows'
+        shell: bash
+        run: objdump -p target/release/tak.exe | grep "DLL Name" || true
       - name: Executable bewaren
         uses: actions/upload-artifact@v7
         with:
