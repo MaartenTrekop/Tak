@@ -13,7 +13,8 @@ use std::sync::Mutex;
 use base64::Engine;
 use serde::{Deserialize, Serialize};
 use tak::accounts::{suggest, Account, AccountError, AccountStore, Provider, Warning};
-use tak::git::{graph, BranchKind, ChangeKind, GitError, PullOutcome, Repo, Tracking};
+use tak::git::{graph, BranchKind, ChangeKind, GitError, LineKind, PullOutcome, Repo, Tracking};
+use tak::rules::{self, Action, Rule, RuleError, RuleStore, Trigger};
 use tak::terminal::{self, Terminal, TerminalError};
 use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
@@ -50,6 +51,16 @@ impl From<GitError> for Notice {
 
 impl From<AccountError> for Notice {
     fn from(e: AccountError) -> Self {
+        Notice {
+            code: e.code().to_string(),
+            message: e.to_string(),
+            arg: e.arg(),
+        }
+    }
+}
+
+impl From<RuleError> for Notice {
+    fn from(e: RuleError) -> Self {
         Notice {
             code: e.code().to_string(),
             message: e.to_string(),
@@ -452,6 +463,135 @@ fn remove_account(id: String) -> CmdResult<()> {
     store()?.remove(&id).map_err(Notice::from)
 }
 
+#[derive(Serialize)]
+struct DiffLineDto {
+    /// "hunk", "added", "removed" of "context"
+    kind: &'static str,
+    text: String,
+}
+
+#[derive(Serialize)]
+struct DiffDto {
+    lines: Vec<DiffLineDto>,
+    added: u32,
+    removed: u32,
+    binary: bool,
+    truncated: bool,
+}
+
+/// De wijzigingen in één bestand, voor het voorbeeld naast de bestandenlijst.
+#[tauri::command(async)]
+fn file_diff(path: String, file: String) -> CmdResult<DiffDto> {
+    let diff = open(&path)?.diff(&file)?;
+    Ok(DiffDto {
+        lines: diff
+            .lines
+            .into_iter()
+            .map(|l| DiffLineDto {
+                kind: match l.kind {
+                    LineKind::Hunk => "hunk",
+                    LineKind::Added => "added",
+                    LineKind::Removed => "removed",
+                    LineKind::Context => "context",
+                },
+                text: l.text,
+            })
+            .collect(),
+        added: diff.added,
+        removed: diff.removed,
+        binary: diff.binary,
+        truncated: diff.truncated,
+    })
+}
+
+#[derive(Serialize, Deserialize)]
+struct RuleDto {
+    id: String,
+    name: String,
+    action: String,
+    pattern: String,
+    base: Option<String>,
+    trigger: String,
+    enabled: bool,
+}
+
+impl From<Rule> for RuleDto {
+    fn from(r: Rule) -> Self {
+        RuleDto {
+            id: r.id,
+            name: r.name,
+            action: r.action.as_str().to_string(),
+            pattern: r.pattern,
+            base: r.base,
+            trigger: r.trigger.as_str().to_string(),
+            enabled: r.enabled,
+        }
+    }
+}
+
+impl RuleDto {
+    fn into_rule(self) -> CmdResult<Rule> {
+        Ok(Rule {
+            id: self.id.trim().to_string(),
+            name: self.name.trim().to_string(),
+            action: Action::parse(&self.action)
+                .ok_or_else(|| notice("rule_action", "unknown rule action"))?,
+            pattern: self.pattern.trim().to_string(),
+            base: filled(self.base),
+            trigger: Trigger::parse(&self.trigger)
+                .ok_or_else(|| notice("rule_trigger", "unknown rule trigger"))?,
+            enabled: self.enabled,
+        })
+    }
+}
+
+#[derive(Serialize)]
+struct StepDto {
+    branch: String,
+    code: &'static str,
+    count: u32,
+    files: Vec<String>,
+    changed: bool,
+    blocked: bool,
+}
+
+#[tauri::command(async)]
+fn rules_list(path: String) -> CmdResult<Vec<RuleDto>> {
+    let store = RuleStore::for_repo(&open(&path)?)?;
+    Ok(store.list()?.into_iter().map(RuleDto::from).collect())
+}
+
+#[tauri::command(async)]
+fn rule_save(path: String, rule: RuleDto) -> CmdResult<()> {
+    let store = RuleStore::for_repo(&open(&path)?)?;
+    Ok(store.save(&rule.into_rule()?)?)
+}
+
+#[tauri::command(async)]
+fn rule_remove(path: String, id: String) -> CmdResult<()> {
+    let store = RuleStore::for_repo(&open(&path)?)?;
+    Ok(store.remove(&id)?)
+}
+
+/// Voert een regel uit. Met `apply = false` is het een droogloop die niets wijzigt.
+#[tauri::command(async)]
+fn rule_run(path: String, id: String, apply: bool) -> CmdResult<Vec<StepDto>> {
+    let repo = open(&path)?;
+    let rule = RuleStore::for_repo(&repo)?.get(&id)?;
+    let steps = rules::evaluate(&repo, &rule, apply)?;
+    Ok(steps
+        .into_iter()
+        .map(|s| StepDto {
+            branch: s.branch,
+            code: s.code,
+            count: s.count,
+            files: s.files,
+            changed: s.changed,
+            blocked: s.blocked,
+        })
+        .collect())
+}
+
 /// De open terminals van het venster.
 #[derive(Default)]
 struct Terminals {
@@ -585,7 +725,12 @@ fn main() {
             term_open,
             term_write,
             term_resize,
-            term_close
+            term_close,
+            file_diff,
+            rules_list,
+            rule_save,
+            rule_remove,
+            rule_run
         ])
         .run(tauri::generate_context!())
         .expect("Tak could not start");

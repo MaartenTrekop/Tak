@@ -75,21 +75,33 @@
 
 <div id="work" class="body" hidden>
   <aside class="side" data-t-aria="Branches">
+    <nav class="nav" data-t-aria="Pages">
+      <button type="button" id="nav-history" class="nav-item">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.5"></circle><path d="M12 3v5.5"></path><path d="M12 15.5V21"></path></svg>
+        <span data-t="History"></span>
+      </button>
+      <button type="button" id="nav-rules" class="nav-item">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 13h6l-1 8 8-10h-6z"></path></svg>
+        <span data-t="Rules"></span>
+        <span id="nav-rules-badge" class="pill warn" hidden></span>
+      </button>
+    </nav>
     <div id="branch-groups" class="groups"></div>
   </aside>
 
   <main class="main">
+    <div id="page-history" class="page">
     <section class="panel changes" data-t-aria="Local changes">
-      <div class="col">
-        <h2 data-t="Local changes"></h2>
-        <span id="staged-text" class="small muted"></span>
+      <div class="col changes-left">
+        <div class="col tight">
+          <h2 data-t="Local changes"></h2>
+          <span id="staged-text" class="small muted"></span>
+        </div>
         <label class="check strong" id="all-row">
           <input type="checkbox" id="all-check">
           <span data-t="Stage all"></span>
         </label>
         <div id="file-list" class="files"></div>
-      </div>
-      <div class="col">
         <label for="commit-msg" class="small strong" data-t="Commit message"></label>
         <textarea id="commit-msg" rows="3" data-t-ph="What did you change?"></textarea>
         <label class="check">
@@ -98,6 +110,14 @@
         </label>
         <button type="button" id="commit-btn" class="btn primary start"></button>
         <span id="commit-hint" class="small muted"></span>
+      </div>
+      <div class="col changes-right">
+        <div class="preview-head">
+          <h3 data-t="Preview"></h3>
+          <span id="preview-path" class="mono"></span>
+          <span id="preview-stats" class="small muted"></span>
+        </div>
+        <div id="preview" class="preview mono" tabindex="0" data-t-aria="Changes in the selected file"></div>
       </div>
     </section>
 
@@ -117,6 +137,46 @@
         <ol id="commit-list" class="commits"></ol>
       </div>
     </section>
+
+    </div>
+
+    <div id="page-rules" class="page" hidden>
+    <section class="panel rules" data-t-aria="Rules">
+      <div class="panel-head">
+        <div class="col tight grow">
+          <h2 data-t="Rules"></h2>
+          <span id="rules-summary" class="small muted"></span>
+        </div>
+        <button type="button" id="rule-new" class="btn" aria-expanded="false" aria-controls="rule-form" data-t="New rule"></button>
+      </div>
+      <p class="small muted" data-t="A rule keeps branches up to date. It never force-pushes, and it stops when there is a conflict or a branch has diverged."></p>
+      <form id="rule-form" class="form in" hidden>
+        <div class="fields">
+          <div class="field"><label for="r-name" data-t="Name"></label><input id="r-name" type="text" autocomplete="off" required></div>
+          <div class="field"><label for="r-trigger" data-t="When"></label>
+            <select id="r-trigger"><option value="after-fetch" data-t="after every fetch"></option><option value="manual" data-t="only when I run it"></option></select></div>
+          <div class="field"><label for="r-action" data-t="Then"></label>
+            <select id="r-action"><option value="fast-forward" data-t="fast-forward to the upstream"></option><option value="merge-base" data-t="merge the base branch in"></option><option value="delete-merged" data-t="delete when merged and the upstream is gone"></option></select></div>
+          <div class="field"><label for="r-pattern" data-t="Apply to branches"></label><input id="r-pattern" type="text" class="mono" value="feature/*" autocomplete="off" required></div>
+          <div class="field" id="r-base-field"><label for="r-base" data-t="Base branch"></label><input id="r-base" type="text" class="mono" value="main" autocomplete="off"></div>
+        </div>
+        <div class="sentence"><span class="menu-title" data-t="This is how the rule reads"></span><span id="rule-preview"></span></div>
+        <div id="rule-form-note" class="small" role="status"></div>
+        <div class="row">
+          <button type="submit" class="btn primary" data-t="Save rule"></button>
+          <button type="button" id="rule-cancel" class="btn" data-t="Cancel"></button>
+        </div>
+      </form>
+      <div id="rule-list" class="rule-list"></div>
+    </section>
+    <section class="panel" id="rule-result" aria-live="polite" hidden>
+      <div class="col tight">
+        <span id="rule-result-kind" class="menu-title"></span>
+        <h3 id="rule-result-title"></h3>
+      </div>
+      <div id="rule-steps" class="steps"></div>
+    </section>
+    </div>
 
     <section class="terminal" id="terminal" data-t-aria="Terminal">
       <div class="term-bar">

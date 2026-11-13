@@ -39,7 +39,15 @@ Stap 5: Engels als standaardtaal en de ingebouwde terminal.
 - terminal onderaan het venster met tabbladen `lazygit` en `shell`, in de map van de repository; lazygit moet zelf geïnstalleerd zijn
 - de opdrachtregel `tak` spreekt Engels
 
-Nog niet in het venster: de Regels-pagina.
+Stap 6: regels en het bestandsvoorbeeld.
+
+- regels houden branches bij: vooruitzetten naar de upstream, de basisbranch erin mergen, of opruimen na een merge
+- een regel force-pusht nooit en stopt bij een conflict of een uiteengelopen branch; "Check" is een droogloop die niets wijzigt
+- een branch die niet is uitgecheckt wordt bijgewerkt zonder de werkmap aan te raken
+- regels draaien op verzoek of na elke keer ophalen, en staan per repository in `.git/tak-rules`
+- naast de bestandenlijst staat een voorbeeld van de wijzigingen in het geselecteerde bestand
+
+Nog niet: rebasen als regel (daar is een force-push voor nodig), en ophalen op een timer.
 
 ## Programma met venster
 
@@ -90,6 +98,8 @@ De profielen staan in `~/.config/tak/accounts` (of in het bestand uit `TAK_CONFI
 ## Opbouw
 
 - `src/git/`: de enige plek waar `git` wordt uitgevoerd, met een parser per leescommando en `write.rs` voor de acties
+- `src/rules.rs`: de regels, hun opslag en de uitvoering met droogloop
+- `src/terminal.rs`: een programma in een pseudo-terminal (feature `terminal`)
 - `src/accounts.rs`: profielen en de koppeling van een repository aan een account
 - `app/`: het programma met venster; een dunne laag Tauri-commando's bovenop de bibliotheek
 - `ui/`: het scherm (HTML, CSS en JavaScript zonder bouwstap)

@@ -48,6 +48,8 @@ const calls = [];
 let current = snapshot();
 let failNext = null;
 let terminalId = 6;
+let rules = [];
+let ruleSteps = () => [];
 const handlers = {};
 
 async function invoke(command, args) {
@@ -67,6 +69,17 @@ async function invoke(command, args) {
     case 'list_accounts': return current.accounts;
     case 'switch_branch': return 'main';
     case 'term_open': terminalId += 1; return terminalId;
+    case 'file_diff': return {
+      lines: [
+        { kind: 'hunk', text: '@@ -1,2 +1,2 @@' }, { kind: 'context', text: 'fn main() {' },
+        { kind: 'removed', text: `    oud(); // ${args.file}` }, { kind: 'added', text: '    <b>nieuw</b>();' },
+      ],
+      added: 1, removed: 1, binary: args.file.endsWith('.bin'), truncated: false,
+    };
+    case 'rules_list': return rules;
+    case 'rule_save': rules = [...rules.filter((r) => r.id !== args.rule.id), args.rule]; return null;
+    case 'rule_remove': rules = rules.filter((r) => r.id !== args.id); return null;
+    case 'rule_run': return ruleSteps(args.apply);
     default: return null;
   }
 }
@@ -326,6 +339,110 @@ assert.equal($('toast-text').textContent, 'Could not start lazygit. Is it instal
 $('term-toggle').click();
 assert.equal($('term-body').hidden, true);
 assert.equal($('term-toggle').getAttribute('aria-expanded'), 'false');
+
+// 19. Voorbeeld: het eerste bestand is geselecteerd; een klik op een naam toont dat bestand.
+current = snapshot();
+window.dispatchEvent(new window.Event('focus'));
+await tick(); await tick();
+assert.equal($('preview-path').textContent, 'src/a.rs');
+assert.equal($('preview-stats').textContent, '+1 −1');
+assert.equal(document.querySelectorAll('#preview .dl').length, 4);
+assert.equal(document.querySelector('#preview .dl.added').textContent, '+    <b>nieuw</b>();');
+assert.equal(document.querySelectorAll('#preview b').length, 0, 'inhoud van een bestand is tekst, geen HTML');
+[...document.querySelectorAll('.file-main')].find((b) => b.textContent.includes('nieuw.txt')).click();
+await tick();
+assert.deepEqual(plain(last('file_diff').args), { path: '/werk/klantportaal', file: 'nieuw.txt' });
+assert.equal($('preview-path').textContent, 'nieuw.txt');
+assert.equal(document.querySelector('.file.selected .path').textContent, 'nieuw.txt');
+assert.match(document.querySelector('#preview .dl.removed').textContent, /nieuw\.txt/);
+// Selecteren staget niet.
+assert.equal(calls.filter((c) => c.command === 'stage').length, 1);
+// Een schone werkmap: geen bestand om te tonen.
+current = snapshot({ changes: [] });
+window.dispatchEvent(new window.Event('focus'));
+await tick(); await tick();
+assert.equal($('preview').textContent, 'Select a file to see its changes.');
+current = snapshot();
+window.dispatchEvent(new window.Event('focus'));
+await tick(); await tick();
+
+// 20. Regels: een eigen pagina met een formulier, controleren, uitvoeren en uitvoeren na ophalen.
+assert.equal($('page-rules').hidden, true);
+$('nav-rules').click();
+assert.equal($('page-rules').hidden, false);
+assert.equal($('page-history').hidden, true);
+assert.equal($('nav-rules').getAttribute('aria-current'), 'page');
+assert.match($('rule-list').textContent, /No rules yet/);
+$('rule-new').click();
+assert.equal($('rule-form').hidden, false);
+$('r-name').value = 'Feature branches bijwerken';
+$('r-action').value = 'merge-base';
+$('r-pattern').value = 'feature/*';
+$('r-base').value = 'main';
+$('rule-form').dispatchEvent(new window.Event('input'));
+assert.equal($('rule-preview').textContent, 'After every fetch: merge main into feature/*.');
+assert.equal($('r-base-field').hidden, false);
+$('rule-form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+await tick(); await tick();
+assert.deepEqual(plain(last('rule_save').args.rule), {
+  id: 'feature-branches-bijwerken', name: 'Feature branches bijwerken', action: 'merge-base',
+  pattern: 'feature/*', base: 'main', trigger: 'after-fetch', enabled: true,
+});
+assert.equal(document.querySelectorAll('.rule').length, 1);
+assert.match($('rules-summary').textContent, /^1 rule · 0 stopped/);
+assert.match(document.querySelector('.rule-status').textContent, /Not run yet/);
+
+// Controleren is een droogloop.
+ruleSteps = (apply) => [
+  { branch: 'feature/schoon', code: apply ? 'merged' : 'would_merge', count: 2, files: [], changed: apply, blocked: false },
+  { branch: 'feature/botst', code: 'conflict', count: 2, files: ['src/a.rs', 'src/b.rs'], changed: false, blocked: true },
+];
+const ruleButton = (label) => [...document.querySelectorAll('.rule .btn')].find((b) => b.textContent === label);
+ruleButton('Check').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('rule_run').args), { path: '/werk/klantportaal', id: 'feature-branches-bijwerken', apply: false });
+assert.equal($('rule-result').hidden, false);
+assert.equal($('rule-result-kind').textContent, 'Check (nothing was changed)');
+assert.match($('rule-steps').textContent, /feature\/schoonWould merge 2 commits from the base/);
+assert.match($('rule-steps').textContent, /feature\/botstStopped: conflict in 2 filessrc\/a\.rssrc\/b\.rs/);
+assert.match(document.querySelector('.rule-status').textContent, /Stopped for 1 branch/);
+assert.equal($('nav-rules-badge').hidden, false);
+assert.equal($('nav-rules-badge').textContent, '1 stopped');
+
+// Uitvoeren past toe en ververst.
+ruleButton('Run').click();
+await tick(); await tick();
+assert.equal(last('rule_run').args.apply, true);
+assert.equal($('rule-result-kind').textContent, 'Result');
+assert.match($('rule-steps').textContent, /Merged 2 commits from the base/);
+
+// Na ophalen draaien de regels die daarop wachten, en de melding zegt wat er gebeurd is.
+$('nav-history').click();
+const runsBefore = calls.filter((c) => c.command === 'rule_run').length;
+$('fetch-btn').click();
+await tick(); await tick(); await tick();
+assert.equal(calls.filter((c) => c.command === 'rule_run').length, runsBefore + 1);
+assert.equal($('toast-text').textContent, 'Fetched. Rules updated 1 branch and stopped for 1 branch. See Rules.');
+
+// Pauzeren en verwijderen.
+$('nav-rules').click();
+ruleButton('Pause').click();
+await tick(); await tick();
+assert.equal(last('rule_save').args.rule.enabled, false);
+assert.match(document.querySelector('.rule-status').textContent, /Paused/);
+assert.equal($('nav-rules-badge').hidden, true);
+document.querySelector('.rule .btn.icon').click();
+await tick(); await tick();
+assert.equal(last('rule_remove').args.id, 'feature-branches-bijwerken');
+assert.equal(document.querySelectorAll('.rule').length, 0);
+
+// Een ongeldige regel: de melding van de Rust-kant komt in het formulier.
+$('rule-new').click();
+$('r-name').value = '!!!';
+failNext = { command: 'rule_save', error: { code: 'rule_id', message: 'invalid rule', arg: null } };
+$('rule-form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+await tick(); await tick();
+assert.equal($('rule-form-note').textContent, 'Give the rule a name with at least one letter or digit.');
 
 console.log(`rooktest geslaagd: ${calls.length} commando's nagebootst`);
 window.close();

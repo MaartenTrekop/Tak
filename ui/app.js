@@ -160,6 +160,78 @@
     'Saved. Note: {warnings}': 'Opgeslagen. Let op: {warnings}',
     'Account {id} was saved.': 'Account {id} is opgeslagen.',
     'Terminal': 'Terminal',
+    'Pages': "Pagina's",
+    'Rules': 'Regels',
+    'Preview': 'Voorbeeld',
+    'Changes in the selected file': 'Wijzigingen in het geselecteerde bestand',
+    'Stage: {path}': 'Stagen: {path}',
+    'Select a file to see its changes.': 'Selecteer een bestand om de wijzigingen te zien.',
+    'Binary file; there is no preview.': 'Binair bestand; er is geen voorbeeld.',
+    'No changes to show.': 'Geen wijzigingen om te tonen.',
+    'The preview is shortened.': 'Het voorbeeld is ingekort.',
+    'New rule': 'Nieuwe regel',
+    'A rule keeps branches up to date. It never force-pushes, and it stops when there is a conflict or a branch has diverged.':
+      'Een regel houdt branches bij. Hij force-pusht nooit, en stopt bij een conflict of als een branch uiteen is gelopen.',
+    'Name': 'Naam',
+    'When': 'Als',
+    'Then': 'Dan',
+    'after every fetch': 'na elke keer ophalen',
+    'only when I run it': 'alleen als ik hem start',
+    'fast-forward to the upstream': 'vooruitzetten naar de upstream',
+    'merge the base branch in': 'de basisbranch erin mergen',
+    'delete when merged and the upstream is gone': 'verwijderen als gemerged en de upstream weg is',
+    'Apply to branches': 'Toepassen op branches',
+    'Base branch': 'Basisbranch',
+    'This is how the rule reads': 'Zo leest de regel',
+    'Save rule': 'Regel opslaan',
+    'Cancel': 'Annuleren',
+    'After every fetch': 'Na elke keer ophalen',
+    'When I run it': 'Als ik hem start',
+    'fast-forward {pattern} to the upstream': '{pattern} vooruitzetten naar de upstream',
+    'merge {base} into {pattern}': '{base} in {pattern} mergen',
+    'delete {pattern} when merged into {base} and the upstream is gone': '{pattern} verwijderen als gemerged in {base} en de upstream weg is',
+    '{rules} · {stopped} stopped': '{rules} · {stopped} gestopt',
+    'rule': 'regel',
+    'rules': 'regels',
+    'No rules yet. Add one with "New rule".': 'Nog geen regels. Voeg er een toe met "Nieuwe regel".',
+    '{n} stopped': '{n} gestopt',
+    'Paused': 'Gepauzeerd',
+    'Not run yet': 'Nog niet uitgevoerd',
+    'Stopped for {n}': 'Gestopt voor {n}',
+    'branch': 'branch',
+    'branches': 'branches',
+    'Updated {n}': '{n} bijgewerkt',
+    'Nothing to do': 'Niets te doen',
+    'Check: would update {n}': 'Controle: zou {n} bijwerken',
+    'Check: nothing to do': 'Controle: niets te doen',
+    'Check': 'Controleren',
+    'Run': 'Uitvoeren',
+    'Pause': 'Pauzeren',
+    'Resume': 'Hervatten',
+    'Remove rule {name}': 'Regel {name} verwijderen',
+    'Checking rule': 'Regel controleren',
+    'Running rule': 'Regel uitvoeren',
+    'Check (nothing was changed)': 'Controle (er is niets gewijzigd)',
+    'Result': 'Resultaat',
+    'No branches match this rule.': 'Geen branches passen bij deze regel.',
+    'Already up to date': 'Al bij',
+    'Would fast-forward {count} commits': 'Zou {count} commits vooruitzetten',
+    'Fast-forwarded {count} commits': '{count} commits vooruitgezet',
+    'Stopped: diverged from the upstream': 'Gestopt: uiteengelopen met de upstream',
+    'Skipped: no upstream': 'Overgeslagen: geen upstream',
+    'Skipped: the upstream is gone': 'Overgeslagen: de upstream is weg',
+    'Would merge {count} commits from the base': 'Zou {count} commits uit de basis mergen',
+    'Merged {count} commits from the base': '{count} commits uit de basis gemerged',
+    'Stopped: conflict in {n} files': 'Gestopt: conflict in {n} bestanden',
+    'Stopped: the working tree has changes': 'Gestopt: de werkmap heeft wijzigingen',
+    'Would delete': 'Zou verwijderen',
+    'Deleted': 'Verwijderd',
+    'Kept: not merged into the base': 'Bewaard: niet gemerged in de basis',
+    'Kept: this is the current branch': 'Bewaard: dit is de huidige branch',
+    'Stopped: the base branch does not exist': 'Gestopt: de basisbranch bestaat niet',
+    'Fetched. Rules updated {changed}.': 'Opgehaald. Regels hebben {changed} bijgewerkt.',
+    'Fetched. Rules updated {changed} and stopped for {blocked}. See Rules.': 'Opgehaald. Regels hebben {changed} bijgewerkt en zijn gestopt voor {blocked}. Zie Regels.',
+    'Rule {name} was saved.': 'Regel {name} is opgeslagen.',
     'Expand terminal': 'Terminal uitklappen',
     'Collapse terminal': 'Terminal inklappen',
     'Runs in {folder}': 'Draait in {folder}',
@@ -210,6 +282,20 @@
       azure_needs_rsa: 'Azure DevOps accepteert via SSH alleen RSA-sleutels; deze sleutel is van het type {arg}.',
     },
   };
+  Object.assign(NOTICES.en, {
+    rule_id: 'Give the rule a name with at least one letter or digit.',
+    rule_name: 'The name is empty or contains characters that are not allowed.',
+    rule_pattern: 'The branch pattern is empty or contains characters that are not allowed. Use letters, digits, / . - and *.',
+    rule_base: 'This action needs a base branch, for example main.',
+    rule_unknown: 'Unknown rule: {arg}',
+  });
+  Object.assign(NOTICES.nl, {
+    rule_id: 'Geef de regel een naam met minstens één letter of cijfer.',
+    rule_name: 'De naam is leeg of bevat tekens die niet mogen.',
+    rule_pattern: 'Het branchpatroon is leeg of bevat tekens die niet mogen. Gebruik letters, cijfers, / . - en *.',
+    rule_base: 'Deze actie heeft een basisbranch nodig, bijvoorbeeld main.',
+    rule_unknown: 'Onbekende regel: {arg}',
+  });
   const FIELDS_NL = { name: 'naam', email: 'e-mail', 'key path': 'sleutelpad', username: 'gebruikersnaam' };
 
   const state = {
@@ -226,6 +312,13 @@
     menu: null, // 'repo' of 'acc'
     toastTimer: null,
     term: { open: false, tab: 'lazygit', sessions: {} },
+    page: 'history', // 'history' of 'rules'
+    file: null, // geselecteerd bestand in de lijst met lokale wijzigingen
+    diff: null, // het voorbeeld van dat bestand
+    rules: [],
+    results: {}, // laatste uitkomst per regel: { steps, applied }
+    ruleSel: null,
+    ruleForm: false,
   };
 
   function fill(text, vars) {
@@ -381,6 +474,9 @@
     state.snap = snap;
     const names = snap.branches.map((b) => b.name);
     if (!state.selected || !names.includes(state.selected)) state.selected = snap.branch;
+    const paths = snap.changes.map((c) => c.path);
+    if (!paths.includes(state.file)) state.file = paths[0] || null;
+    loadDiff();
   }
 
   async function refresh() {
@@ -403,7 +499,11 @@
     closeMenu();
     return act(t('Opening repository'), async () => {
       const snap = await invoke('snapshot', { path });
-      if (state.repo !== snap.root) closeTerminals();
+      if (state.repo !== snap.root) {
+        closeTerminals();
+        state.results = {};
+        state.ruleSel = null;
+      }
       state.repo = snap.root;
       state.selected = snap.branch;
       state.pins = prefs.get(`tak.pins.${snap.root}`, []);
@@ -411,6 +511,7 @@
       prefs.set('tak.recent', state.recent);
       prefs.set('tak.repo', snap.root);
       applySnapshot(snap);
+      await loadRules();
     });
   }
 
@@ -469,8 +570,13 @@
   function fetchAll() {
     return act(t('Fetching'), async () => {
       await invoke('fetch', { path: state.repo });
+      const ran = await runFetchRules();
       await refresh();
-      note(t('All remotes were fetched.'), 'ok');
+      const changed = plural(ran.changed, 'branch', 'branches');
+      if (!ran.count) note(t('All remotes were fetched.'), 'ok');
+      else if (ran.blocked) {
+        note(t('Fetched. Rules updated {changed} and stopped for {blocked}. See Rules.', { changed, blocked: plural(ran.blocked, 'branch', 'branches') }), 'info');
+      } else note(t('Fetched. Rules updated {changed}.', { changed }), 'ok');
     });
   }
 
@@ -670,15 +776,66 @@
   function fileRow(change) {
     const fully = !!change.staged && !change.unstaged;
     const partly = !!change.staged && !!change.unstaged;
+    const selected = change.path === state.file;
     const kind = change.conflicted ? t('Conflict') : t(KIND[change.staged || change.unstaged] || 'Modified');
     const path = change.originalPath ? `${change.originalPath} → ${change.path}` : change.path;
-    return h('label', { class: 'check file' },
-      h('input', {
-        type: 'checkbox', checked: fully, indeterminate: partly,
-        disabled: change.conflicted || !!state.busy, onchange: () => toggleFile(change),
-      }),
+    // Het vinkje staget; een klik op de naam selecteert het bestand voor het voorbeeld.
+    return h('div', { class: `file${selected ? ' selected' : ''}` },
+      h('label', { class: 'file-check' },
+        h('input', {
+          type: 'checkbox', 'aria-label': t('Stage: {path}', { path: change.path }), checked: fully, indeterminate: partly,
+          disabled: change.conflicted || !!state.busy, onchange: () => toggleFile(change),
+        })),
+      h('button', {
+        type: 'button', class: 'file-main', 'aria-pressed': String(selected),
+        onclick: () => { state.file = change.path; state.diff = null; renderChanges(); loadDiff(); },
+      },
       h('span', { class: 'mono path', text: path }),
-      h('span', { class: `kind${change.conflicted ? ' conflict' : ''}`, text: partly ? `${kind} · ${t('partly staged')}` : kind }));
+      h('span', { class: `kind${change.conflicted ? ' conflict' : ''}`, text: partly ? `${kind} · ${t('partly staged')}` : kind }),
+      selected ? icon(ICONS.right, 14) : null));
+  }
+
+  // Het voorbeeld hoort bij het laatst gekozen bestand; een antwoord op een eerdere vraag telt niet meer.
+  let diffRequest = 0;
+  async function loadDiff() {
+    diffRequest += 1;
+    const request = diffRequest;
+    const file = state.file;
+    if (!state.repo || !file) {
+      state.diff = null;
+      renderPreview();
+      return;
+    }
+    let diff;
+    try {
+      diff = await invoke('file_diff', { path: state.repo, file });
+    } catch (e) {
+      diff = { error: noticeText(e), lines: [], added: 0, removed: 0 };
+    }
+    if (request !== diffRequest) return;
+    state.diff = diff;
+    renderPreview();
+  }
+
+  function renderPreview() {
+    const diff = state.diff;
+    $('preview-path').textContent = state.file || '';
+    $('preview-stats').textContent = state.file && diff && !diff.error && !diff.binary ? `+${diff.added} −${diff.removed}` : '';
+    const empty = (text) => [h('div', { class: 'empty muted', text })];
+    let kids;
+    if (!state.file) kids = empty(t('Select a file to see its changes.'));
+    else if (!diff) kids = [];
+    else if (diff.error) kids = empty(diff.error);
+    else if (diff.binary) kids = empty(t('Binary file; there is no preview.'));
+    else if (!diff.lines.length) kids = empty(t('No changes to show.'));
+    else {
+      const MARK = { added: '+', removed: '−', hunk: '', context: '' };
+      kids = diff.lines.map((line) => h('div', { class: `dl ${line.kind}` },
+        h('span', { class: 'mark', text: MARK[line.kind] }),
+        h('span', { text: line.text })));
+      if (diff.truncated) kids.push(h('div', { class: 'empty muted', text: t('The preview is shortened.') }));
+    }
+    $('preview').replaceChildren(...kids);
   }
 
   function renderChanges() {
@@ -702,6 +859,7 @@
       : [h('div', { class: 'empty', text: t('No local changes. New changes show up here by themselves.') })]));
 
     renderCommitButton();
+    renderPreview();
   }
 
   function renderCommitButton() {
@@ -812,6 +970,15 @@
     renderChanges();
     renderHistory();
     renderTerminal();
+    $('page-history').hidden = state.page !== 'history';
+    $('page-rules').hidden = state.page !== 'rules';
+    for (const page of ['history', 'rules']) {
+      const on = state.page === page;
+      $(`nav-${page}`).className = `nav-item${on ? ' on' : ''}`;
+      if (on) $(`nav-${page}`).setAttribute('aria-current', 'page');
+      else $(`nav-${page}`).removeAttribute('aria-current');
+    }
+    renderRules();
   }
 
   // ---------- Terminal ----------
@@ -939,6 +1106,181 @@
     toggle.setAttribute('aria-expanded', String(open));
     toggle.replaceChildren(icon(open ? ICONS.down : ICONS.up, 14));
     $('lazygit-btn').disabled = !state.snap;
+  }
+
+  // ---------- Regels ----------
+
+  const STEP_TEXT = {
+    up_to_date: 'Already up to date',
+    would_fast_forward: 'Would fast-forward {count} commits',
+    fast_forwarded: 'Fast-forwarded {count} commits',
+    diverged: 'Stopped: diverged from the upstream',
+    no_upstream: 'Skipped: no upstream',
+    upstream_gone: 'Skipped: the upstream is gone',
+    would_merge: 'Would merge {count} commits from the base',
+    merged: 'Merged {count} commits from the base',
+    conflict: 'Stopped: conflict in {n} files',
+    dirty_worktree: 'Stopped: the working tree has changes',
+    would_delete: 'Would delete',
+    deleted: 'Deleted',
+    not_merged: 'Kept: not merged into the base',
+    is_current: 'Kept: this is the current branch',
+    base_missing: 'Stopped: the base branch does not exist',
+  };
+  const stepText = (step) => t(STEP_TEXT[step.code] || step.code, { count: step.count, n: step.files.length });
+  const stepClass = (step) => (step.blocked ? 'blocked' : step.changed || step.code.startsWith('would_') ? 'ok' : 'idle');
+  const stepIcon = (cls) => icon(cls === 'blocked' ? ICONS.warn : cls === 'ok' ? ICONS.okCircle : ICONS.info, 15);
+
+  function ruleSentence(rule) {
+    const when = t(rule.trigger === 'after-fetch' ? 'After every fetch' : 'When I run it');
+    const vars = { pattern: rule.pattern || '…', base: rule.base || '…' };
+    const then = rule.action === 'fast-forward' ? t('fast-forward {pattern} to the upstream', vars)
+      : rule.action === 'merge-base' ? t('merge {base} into {pattern}', vars)
+        : t('delete {pattern} when merged into {base} and the upstream is gone', vars);
+    return `${when}: ${then}.`;
+  }
+
+  function ruleStatus(rule) {
+    const result = state.results[rule.id];
+    if (!rule.enabled) return { cls: 'idle', text: t('Paused') };
+    if (!result) return { cls: 'idle', text: t('Not run yet') };
+    const count = (test) => plural(result.steps.filter(test).length, 'branch', 'branches');
+    if (result.steps.some((x) => x.blocked)) return { cls: 'blocked', text: t('Stopped for {n}', { n: count((x) => x.blocked) }) };
+    if (result.applied) {
+      return result.steps.some((x) => x.changed) ? { cls: 'ok', text: t('Updated {n}', { n: count((x) => x.changed) }) } : { cls: 'idle', text: t('Nothing to do') };
+    }
+    const would = (x) => x.code.startsWith('would_');
+    return result.steps.some(would) ? { cls: 'ok', text: t('Check: would update {n}', { n: count(would) }) } : { cls: 'idle', text: t('Check: nothing to do') };
+  }
+
+  const stoppedRules = () => state.rules.filter((r) => r.enabled && state.results[r.id] && state.results[r.id].steps.some((x) => x.blocked)).length;
+
+  async function loadRules() {
+    if (!state.repo) return;
+    try {
+      state.rules = (await invoke('rules_list', { path: state.repo })) || [];
+    } catch (e) {
+      state.rules = [];
+      note(noticeText(e), 'error');
+    }
+  }
+
+  function runRule(id, apply) {
+    return act(t(apply ? 'Running rule' : 'Checking rule'), async () => {
+      const steps = await invoke('rule_run', { path: state.repo, id, apply });
+      state.results[id] = { steps, applied: apply };
+      state.ruleSel = id;
+      if (apply) await refresh();
+    });
+  }
+
+  /// Voert na het ophalen de regels uit die daarop wachten.
+  async function runFetchRules() {
+    const due = state.rules.filter((r) => r.enabled && r.trigger === 'after-fetch');
+    const total = { count: due.length, changed: 0, blocked: 0 };
+    for (const rule of due) {
+      const steps = await invoke('rule_run', { path: state.repo, id: rule.id, apply: true });
+      state.results[rule.id] = { steps, applied: true };
+      total.changed += steps.filter((x) => x.changed).length;
+      total.blocked += steps.filter((x) => x.blocked).length;
+    }
+    return total;
+  }
+
+  function setRuleEnabled(rule, enabled) {
+    return act(t(enabled ? 'Resume' : 'Pause'), async () => {
+      await invoke('rule_save', { path: state.repo, rule: { ...rule, enabled } });
+      await loadRules();
+    });
+  }
+
+  function removeRule(rule) {
+    return act(t('Remove rule {name}', rule), async () => {
+      await invoke('rule_remove', { path: state.repo, id: rule.id });
+      delete state.results[rule.id];
+      if (state.ruleSel === rule.id) state.ruleSel = null;
+      await loadRules();
+    });
+  }
+
+  function formRule() {
+    const name = $('r-name').value.trim();
+    const action = $('r-action').value;
+    // De korte naam volgt uit de naam; een bestaande krijgt een volgnummer.
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 36);
+    let id = slug;
+    for (let n = 2; id && state.rules.some((r) => r.id === id); n += 1) id = `${slug}-${n}`;
+    return {
+      id, name, action, pattern: $('r-pattern').value.trim(),
+      base: action === 'fast-forward' ? null : $('r-base').value.trim() || null,
+      trigger: $('r-trigger').value, enabled: true,
+    };
+  }
+
+  function renderRuleForm() {
+    $('rule-form').hidden = !state.ruleForm;
+    $('rule-new').setAttribute('aria-expanded', String(state.ruleForm));
+    $('r-base-field').hidden = $('r-action').value === 'fast-forward';
+    $('rule-preview').textContent = ruleSentence(formRule());
+  }
+
+  async function saveRule(event) {
+    event.preventDefault();
+    const rule = formRule();
+    try {
+      await invoke('rule_save', { path: state.repo, rule });
+      state.ruleForm = false;
+      $('r-name').value = '';
+      $('rule-form-note').textContent = '';
+      await loadRules();
+      state.ruleSel = rule.id;
+      renderAll();
+      note(t('Rule {name} was saved.', rule), 'ok');
+    } catch (e) {
+      $('rule-form-note').textContent = noticeText(e);
+    }
+  }
+
+  function ruleRow(rule) {
+    const status = ruleStatus(rule);
+    const selected = rule.id === state.ruleSel;
+    const removeLabel = t('Remove rule {name}', rule);
+    return h('div', { class: `rule${selected ? ' selected' : ''}` },
+      h('button', { type: 'button', class: 'rule-main', 'aria-pressed': String(selected), onclick: () => { state.ruleSel = rule.id; renderRules(); } },
+        h('span', { class: 'strong', text: rule.name }),
+        h('span', { class: 'small muted', text: ruleSentence(rule) }),
+        h('span', { class: `rule-status ${status.cls}` }, stepIcon(status.cls), h('span', { text: status.text }))),
+      h('button', { type: 'button', class: 'btn', disabled: !!state.busy, onclick: () => runRule(rule.id, false) }, t('Check')),
+      h('button', { type: 'button', class: 'btn', disabled: !!state.busy || !rule.enabled, onclick: () => runRule(rule.id, true) }, t('Run')),
+      h('button', { type: 'button', class: 'btn', disabled: !!state.busy, onclick: () => setRuleEnabled(rule, !rule.enabled) }, t(rule.enabled ? 'Pause' : 'Resume')),
+      h('button', { type: 'button', class: 'btn icon', 'aria-label': removeLabel, title: removeLabel, disabled: !!state.busy, onclick: () => removeRule(rule) }, icon(ICONS.trash)));
+  }
+
+  function renderRules() {
+    const stopped = stoppedRules();
+    const badge = $('nav-rules-badge');
+    badge.hidden = !stopped;
+    badge.textContent = t('{n} stopped', { n: stopped });
+    $('rules-summary').textContent = t('{rules} · {stopped} stopped', { rules: plural(state.rules.length, 'rule', 'rules'), stopped });
+    $('rule-list').replaceChildren(...(state.rules.length
+      ? state.rules.map(ruleRow)
+      : [h('div', { class: 'empty', text: t('No rules yet. Add one with "New rule".') })]));
+    renderRuleForm();
+
+    const rule = state.rules.find((r) => r.id === state.ruleSel);
+    const result = rule && state.results[rule.id];
+    $('rule-result').hidden = !result;
+    if (!result) return;
+    $('rule-result-kind').textContent = t(result.applied ? 'Result' : 'Check (nothing was changed)');
+    $('rule-result-title').textContent = rule.name;
+    $('rule-steps').replaceChildren(...(result.steps.length ? result.steps.map((step) => {
+      const cls = stepClass(step);
+      return h('div', { class: `stepline ${cls}` }, stepIcon(cls),
+        h('div', { class: 'col tight' },
+          h('span', { class: 'mono', text: step.branch }),
+          h('span', { text: stepText(step) }),
+          step.files.length ? h('ul', { class: 'mono' }, step.files.map((file) => h('li', { text: file }))) : null));
+    }) : [h('div', { class: 'empty', text: t('No branches match this rule.') })]));
   }
 
   // ---------- Accounts beheren ----------
@@ -1075,6 +1417,12 @@
   });
   // De focus verlaat de terminal: wat daar gedaan is, moet in de rest van het scherm te zien zijn.
   $('term-body').addEventListener('focusout', () => setTimeout(quietRefresh, 300));
+  $('nav-history').addEventListener('click', () => { state.page = 'history'; renderAll(); });
+  $('nav-rules').addEventListener('click', () => { state.page = 'rules'; renderAll(); });
+  $('rule-new').addEventListener('click', () => { state.ruleForm = !state.ruleForm; renderRuleForm(); if (state.ruleForm) $('r-name').focus(); });
+  $('rule-cancel').addEventListener('click', () => { state.ruleForm = false; renderRuleForm(); });
+  $('rule-form').addEventListener('submit', saveRule);
+  $('rule-form').addEventListener('input', renderRuleForm);
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && state.menu) closeMenu();
   });
