@@ -54,6 +54,18 @@ jobs:
         working-directory: app
         # --no-bundle: alleen de executable, geen installatieprogramma.
         run: npx --yes @tauri-apps/cli@2 build --no-bundle -- --locked
+      - name: Programma starten
+        # Bewijst dat het venster-programma start en niet meteen afsluit.
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath target\release\tak-gui.exe -PassThru
+          Start-Sleep -Seconds 10
+          if ($p.HasExited) {
+            Write-Error "tak-gui.exe is afgesloten met code $($p.ExitCode)"
+            exit 1
+          }
+          Write-Host "tak-gui.exe draait na 10 seconden nog (proces $($p.Id))"
+          Stop-Process -Id $p.Id
       - name: Executable bewaren
         uses: actions/upload-artifact@v7
         with:
