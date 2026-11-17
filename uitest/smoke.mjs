@@ -195,11 +195,14 @@ $('switch-btn').click();
 await tick(); await tick();
 assert.deepEqual(plain(last('switch_branch').args), { path: '/werk/klantportaal', name: 'main' });
 
-// 11. Vastpinnen maakt een eigen groep bovenaan.
+// 11. Vastpinnen zet een branch bovenaan zijn eigen sectie, niet in een aparte groep.
 assert.equal(document.querySelectorAll('.group').length, 2);
-document.querySelector('.pin').click();
-assert.equal(document.querySelectorAll('.group').length, 3);
-assert.equal(document.querySelector('.group-head').textContent.includes('Pinned'), true);
+assert.equal(document.querySelector('.pinned-block'), null);
+[...document.querySelectorAll('.group')][0].querySelectorAll('.branch .pin')[1].click();
+assert.equal(document.querySelectorAll('.group').length, 2);
+const blok = [...document.querySelectorAll('.group')][0].querySelector('.pinned-block');
+assert.equal(blok.querySelector('.name').textContent, 'main');
+assert.equal(blok.querySelector('.pin').getAttribute('aria-pressed'), 'true');
 
 // 12. Het accountmenu koppelt een account en sluit met Escape.
 $('acc-btn').click();
@@ -511,11 +514,27 @@ assert.equal(folderHead(localGroup(), 'feature').getAttribute('aria-expanded'), 
 assert.equal(names(localGroup()).includes('rente'), false);
 folderHead(localGroup(), 'feature').click();
 
-// 23. Een groep vastpinnen toont het team bovenaan, met remote branches die nog niet lokaal staan.
+// 23. Een vastgepinde groep staat bovenaan zijn eigen sectie en niet meer op zijn oude plek.
+assert.equal(groupOf('Pinned'), undefined);
 folderHead(localGroup(), 'hypotheken').parentElement.querySelector('.pin').click();
-const pinnedGroup = groupOf('Pinned');
-assert.ok(folderHead(pinnedGroup, 'feature/hypotheken'));
-assert.deepEqual(names(pinnedGroup), ['looptijd', 'nieuw', 'rente']);
+const lokaalBlok = localGroup().querySelector('.pinned-block');
+assert.ok(folderHead(lokaalBlok, 'feature/hypotheken'));
+assert.deepEqual(names(lokaalBlok), ['looptijd', 'rente', 'main'], 'eerst de vastgepinde groep, dan de vastgepinde branch uit stap 11');
+assert.equal(folderHead(localGroup(), 'hypotheken'), undefined, 'niet meer onder feature');
+assert.equal(groupOf('Branches · remote').querySelector('.pinned-block'), null, 'de remote sectie blijft zoals hij was');
+// In de remote sectie vastpinnen houdt de groep bovenaan de remote sectie, en open.
+const remoteGroup = () => groupOf('Branches · remote');
+folderHead(remoteGroup(), 'feature').click();
+folderHead(remoteGroup(), 'hypotheken').parentElement.querySelector('.pin').click();
+const remoteBlok = remoteGroup().querySelector('.pinned-block');
+assert.ok(folderHead(remoteBlok, 'feature/hypotheken'));
+assert.equal(folderHead(remoteBlok, 'feature/hypotheken').getAttribute('aria-expanded'), 'true');
+assert.deepEqual(names(remoteBlok), ['nieuw', 'rente']);
+assert.equal(remoteGroup().querySelector('.folder-kids .pinned-block'), null);
+// Losmaken zet de groep terug op zijn plek.
+folderHead(remoteBlok, 'feature/hypotheken').parentElement.querySelector('.pin').click();
+assert.equal(remoteGroup().querySelector('.pinned-block'), null);
+assert.ok(folderHead(remoteGroup(), 'hypotheken'));
 
 // 24. Zoeken naar een remote branch en die uitchecken.
 $('find-open').click();
@@ -565,6 +584,46 @@ assert.equal(pijl(), 'M6 9l6 6 6-6');
 $('hist-toggle').click();
 assert.equal(pijl(), 'M6 15l6-6 6 6');
 $('hist-toggle').click();
+
+// 28. Sneltoetsen voor ophalen en pullen.
+const toets = (key, extra = {}, doel = document) => doel.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, ...extra }));
+let voor = calls.filter((c) => c.command === 'fetch').length;
+toets('F', { ctrlKey: true, shiftKey: true });
+await tick(); await tick(); await tick();
+assert.equal(calls.filter((c) => c.command === 'fetch').length, voor + 1);
+voor = calls.filter((c) => c.command === 'pull').length;
+toets('P', { ctrlKey: true, shiftKey: true });
+await tick(); await tick(); await tick();
+assert.equal(calls.filter((c) => c.command === 'pull').length, voor + 1);
+assert.match($('fetch-btn').title, /Ctrl\+Shift\+F/);
+assert.match($('pull-btn').title, /Ctrl\+Shift\+P/);
+// Op de Terminal-pagina gaan de toetsen naar de terminal.
+$('nav-terminal').click();
+await tick();
+voor = calls.filter((c) => c.command === 'fetch').length;
+toets('F', { ctrlKey: true, shiftKey: true });
+await tick(); await tick();
+assert.equal(calls.filter((c) => c.command === 'fetch').length, voor);
+$('nav-history').click();
+await tick();
+
+// 29. '?' toont de sneltoetsen per systeem; in een tekstveld is '?' gewoon een teken.
+toets('?', {}, $('commit-msg'));
+assert.equal($('keys-dialog').hasAttribute('open'), false);
+toets('?');
+assert.equal($('keys-dialog').hasAttribute('open'), true);
+const koppen = [...$('keys-table').querySelectorAll('thead th')].map((th) => th.textContent);
+assert.deepEqual(koppen, ['Action', 'Windows', 'macOS', 'Linux · this computer']);
+const ophaalRij = [...$('keys-table').querySelectorAll('tbody tr')].find((tr) => tr.textContent.startsWith('Fetch all remotes'));
+const cellen = [...ophaalRij.querySelectorAll('td')].map((td) => td.textContent);
+assert.deepEqual(cellen, ['Ctrl+Shift+F', '⌘⇧F', 'Ctrl+Shift+F']);
+assert.equal(ophaalRij.querySelectorAll('td.here').length, 1);
+const pijlRij = [...$('keys-table').querySelectorAll('tbody tr')].find((tr) => tr.textContent.startsWith('Choose a branch'));
+assert.equal(pijlRij.querySelector('td').textContent, '↑ / ↓');
+$('keys-close').click();
+$('keys-btn').click();
+assert.equal($('keys-dialog').hasAttribute('open'), true);
+$('keys-close').click();
 
 console.log(`rooktest geslaagd: ${calls.length} commando's nagebootst`);
 window.close();

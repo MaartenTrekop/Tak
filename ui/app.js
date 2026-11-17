@@ -114,6 +114,23 @@
     'Checks out as a new local branch': 'Wordt uitgecheckt als nieuwe lokale branch',
     'Enter checks out the highlighted branch. Fetch to see branches that were pushed recently.': 'Enter checkt de gemarkeerde branch uit. Haal op om pas gepushte branches te zien.',
     'Resize the branch list': 'Breedte van de branchlijst aanpassen',
+    'Keyboard shortcuts': 'Sneltoetsen',
+    'Action': 'Actie',
+    'this computer': 'deze computer',
+    'Everywhere': 'Overal',
+    'Fetch all remotes': 'Alle remotes ophalen',
+    'Pull the current branch': 'Huidige branch pullen',
+    'Show keyboard shortcuts': 'Sneltoetsen tonen',
+    'Close a menu or window': 'Menu of venster sluiten',
+    'In the search window': 'In het zoekvenster',
+    'Choose a branch': 'Branch kiezen',
+    'Check out the chosen branch': 'Gekozen branch uitchecken',
+    'On the edge of the branch list': 'Op de rand van de branchlijst',
+    'Narrower or wider': 'Smaller of breder',
+    'Narrowest or widest': 'Smalst of breedst',
+    'Back to the standard width': 'Terug naar de standaardbreedte',
+    'double-click': 'dubbelklik',
+    'On the Terminal page, keys go to lazygit or the shell, so these shortcuts do not work there.': 'Op de Terminal-pagina gaan toetsen naar lazygit of de shell; daar werken deze sneltoetsen niet.',
     'Conflict': 'Conflict',
     'New': 'Nieuw',
     'Modified': 'Gewijzigd',
@@ -327,7 +344,7 @@
     snap: null, // laatste momentopname van de Rust-kant
     selected: null, // geselecteerde branch in het menu links
     pins: [],
-    pinDirs: [], // vastgepinde groepen, zoals 'feature/team'
+    pinDirs: [], // vastgepinde groepen per sectie, zoals 'remote:origin|feature/team'
     sideWidth: Number(prefs.get('tak.sideWidth', 280)) || 280,
     find: { query: '', index: 0 },
     collapsed: prefs.get('tak.collapsed', {}),
@@ -537,7 +554,8 @@
       state.repo = snap.root;
       state.selected = snap.branch;
       state.pins = prefs.get(`tak.pins.${snap.root}`, []);
-      state.pinDirs = prefs.get(`tak.pinDirs.${snap.root}`, []);
+      // Oudere versies bewaarden een groep zonder sectie; die hoorde bij lokaal.
+      state.pinDirs = prefs.get(`tak.pinDirs.${snap.root}`, []).map((k) => (k.includes('|') ? k : `local|${k}`));
       state.recent = [snap.root, ...state.recent.filter((p) => p !== snap.root)].slice(0, 8);
       prefs.set('tak.recent', state.recent);
       prefs.set('tak.repo', snap.root);
@@ -666,8 +684,9 @@
     renderBranches();
   }
 
-  function togglePinDir(dir) {
-    state.pinDirs = state.pinDirs.includes(dir) ? state.pinDirs.filter((p) => p !== dir) : [...state.pinDirs, dir];
+  function togglePinDir(scope, dir) {
+    const key = `${scope}|${dir}`;
+    state.pinDirs = state.pinDirs.includes(key) ? state.pinDirs.filter((p) => p !== key) : [...state.pinDirs, key];
     prefs.set(`tak.pinDirs.${state.repo}`, state.pinDirs);
     renderBranches();
   }
@@ -840,7 +859,7 @@
   function folder(dir, scope, closedByDefault, label = dir.name) {
     const key = `${scope}:${dir.path}`;
     const closed = isClosed(key, closedByDefault);
-    const pinned = state.pinDirs.includes(dir.path);
+    const pinned = state.pinDirs.includes(`${scope}|${dir.path}`);
     const pinLabel = t(pinned ? 'Unpin group: {name}' : 'Pin group: {name}', { name: dir.path });
     return h('div', { class: 'folder' },
       h('div', { class: 'folder-row' },
@@ -848,7 +867,7 @@
           icon(closed ? ICONS.right : ICONS.down, 12, { 'stroke-width': 2.4 }),
           h('span', { class: 'mono name grow', text: label }),
           h('span', { class: 'count small muted', text: String(dir.count) })),
-        h('button', { type: 'button', class: `pin${pinned ? ' on' : ''}`, 'aria-label': pinLabel, title: pinLabel, 'aria-pressed': String(pinned), onclick: () => togglePinDir(dir.path) },
+        h('button', { type: 'button', class: `pin${pinned ? ' on' : ''}`, 'aria-label': pinLabel, title: pinLabel, 'aria-pressed': String(pinned), onclick: () => togglePinDir(scope, dir.path) },
           icon(ICONS.pin, 16, pinned ? { fill: 'currentColor' } : {}))),
       closed ? null : h('div', { class: 'folder-kids' }, treeKids(dir, scope, closedByDefault)));
   }
@@ -865,45 +884,48 @@
       !closed && !count ? h('div', { class: 'empty small', text: t('No branches.') }) : null);
   }
 
-  /// De branches van een vastgepinde groep: de lokale, en de remote branches
-  /// die nog geen lokale tegenhanger hebben.
-  function pinnedDir(dir, branches) {
-    const inside = (b) => shortName(b).startsWith(`${dir}/`);
-    const local = branches.filter((b) => !b.remote && inside(b));
-    const names = new Set(local.map((b) => b.name));
-    const remote = branches.filter((b) => b.remote && inside(b) && !names.has(shortName(b)));
-    const tree = branchTree([...local, ...remote], dir.length + 1);
-    return folder({ name: dir, path: dir, dirs: tree.dirs, leaves: tree.leaves, count: tree.count }, 'pinned', false);
+  /// De inhoud van één sectie (lokaal, of één remote). Wat in deze sectie is
+  /// vastgepind staat bovenaan de sectie; daaronder de rest als boom.
+  function sectionKids(list, scope, closedByDefault) {
+    const dirs = state.pinDirs
+      .filter((k) => k.startsWith(`${scope}|`))
+      .map((k) => k.slice(scope.length + 1))
+      .sort((a, b) => a.localeCompare(b));
+    const rows = list.filter((b) => state.pins.includes(b.name)).sort((a, b) => shortName(a).localeCompare(shortName(b)));
+    const free = list.filter((b) => !state.pins.includes(b.name));
+    // Een branch hoort bij de langste vastgepinde groep waar hij in valt.
+    const owner = (b) => dirs.filter((d) => shortName(b).startsWith(`${d}/`)).sort((a, b) => b.length - a.length)[0];
+    const top = [
+      ...dirs.map((d) => {
+        const tree = branchTree(free.filter((b) => owner(b) === d), d.length + 1);
+        return folder({ name: d, path: d, dirs: tree.dirs, leaves: tree.leaves, count: tree.count }, scope, false);
+      }),
+      ...rows.map((b) => branchRow(b, shortName(b))),
+    ];
+    const rest = treeKids(branchTree(free.filter((b) => !owner(b))), scope, closedByDefault);
+    return top.length ? [h('div', { class: 'pinned-block' }, top), ...rest] : rest;
   }
 
   function renderBranches() {
     const snap = state.snap;
     if (!snap) return;
-    const pinned = snap.branches.filter((b) => state.pins.includes(b.name));
-    const rest = snap.branches.filter((b) => !state.pins.includes(b.name));
-    const local = rest.filter((b) => !b.remote);
-    const remote = rest.filter((b) => b.remote);
-    const groups = [];
-    if (pinned.length || state.pinDirs.length) {
-      groups.push(branchGroup('pinned', t('Pinned'), pinned.length + state.pinDirs.length, [
-        ...state.pinDirs.map((dir) => pinnedDir(dir, snap.branches)),
-        ...pinned.map((b) => branchRow(b)),
-      ]));
-    }
-    groups.push(branchGroup('local', t('Branches · local'), local.length, treeKids(branchTree(local), 'local', false)));
+    const local = snap.branches.filter((b) => !b.remote);
+    const remote = snap.branches.filter((b) => b.remote);
+    const groups = [branchGroup('local', t('Branches · local'), local.length, sectionKids(local, 'local', false))];
     // Bij één remote staat de naam van de remote er niet nog eens boven.
     const remotes = [...new Set(remote.map(remoteOf))].sort();
     const remoteKids = remotes.length === 1
-      ? treeKids(branchTree(remote), `remote:${remotes[0]}`, true)
+      ? sectionKids(remote, `remote:${remotes[0]}`, true)
       : remotes.map((name) => {
-        const tree = branchTree(remote.filter((b) => remoteOf(b) === name));
+        const mine = remote.filter((b) => remoteOf(b) === name);
+        const closed = isClosed(`remote:${name}`, true);
         return h('div', { class: 'folder' },
           h('div', { class: 'folder-row' },
-            h('button', { type: 'button', class: 'folder-head', 'aria-expanded': String(!isClosed(`remote:${name}`, true)), onclick: () => toggleGroup(`remote:${name}`, true) },
-              icon(isClosed(`remote:${name}`, true) ? ICONS.right : ICONS.down, 12, { 'stroke-width': 2.4 }),
+            h('button', { type: 'button', class: 'folder-head', 'aria-expanded': String(!closed), onclick: () => toggleGroup(`remote:${name}`, true) },
+              icon(closed ? ICONS.right : ICONS.down, 12, { 'stroke-width': 2.4 }),
               h('span', { class: 'mono name grow', text: name }),
-              h('span', { class: 'count small muted', text: String(tree.count) }))),
-          isClosed(`remote:${name}`, true) ? null : h('div', { class: 'folder-kids' }, treeKids(tree, `remote:${name}`, true)));
+              h('span', { class: 'count small muted', text: String(mine.length) }))),
+          closed ? null : h('div', { class: 'folder-kids' }, sectionKids(mine, `remote:${name}`, true)));
       });
     groups.push(branchGroup('remote', t('Branches · remote'), remote.length, remoteKids));
     $('branch-groups').replaceChildren(...groups);
@@ -964,6 +986,94 @@
       event.preventDefault();
       checkoutFound(shown[state.find.index].name);
     }
+  }
+
+  // ---------- Sneltoetsen ----------
+
+  const PLATFORM = (() => {
+    const nav = window.navigator;
+    const name = ((nav.userAgentData && nav.userAgentData.platform) || nav.platform || '').toLowerCase();
+    if (name.includes('mac')) return 'mac';
+    if (name.includes('win')) return 'windows';
+    return 'linux';
+  })();
+
+  // Toetsen per systeem. Windows en Linux zijn gelijk; macOS gebruikt Command en symbolen.
+  const PC = (...keys) => ({ pc: keys, mac: keys.map((k) => ({ Ctrl: '⌘', Shift: '⇧' }[k] || k)) });
+  const SHORTCUTS = [
+    { section: 'Everywhere' },
+    { id: 'find', action: 'Find a remote branch', ...PC('Ctrl', 'K') },
+    { id: 'fetch', action: 'Fetch all remotes', ...PC('Ctrl', 'Shift', 'F') },
+    { id: 'pull', action: 'Pull the current branch', ...PC('Ctrl', 'Shift', 'P') },
+    { id: 'help', action: 'Show keyboard shortcuts', ...PC('?') },
+    { action: 'Close a menu or window', ...PC('Esc') },
+    { section: 'In the search window' },
+    { action: 'Choose a branch', ...PC('↑', '↓') },
+    { action: 'Check out the chosen branch', ...PC('Enter') },
+    { section: 'On the edge of the branch list' },
+    { action: 'Narrower or wider', ...PC('←', '→') },
+    { action: 'Narrowest or widest', ...PC('Home', 'End') },
+    { action: 'Back to the standard width', mouse: 'double-click' },
+  ];
+  const SYSTEMS = [['windows', 'Windows'], ['mac', 'macOS'], ['linux', 'Linux']];
+
+  /// De toetsen van een sneltoets als tekst, voor een knop of tooltip.
+  function keyText(id, system = PLATFORM) {
+    const keys = SHORTCUTS.find((s) => s.id === id)[system === 'mac' ? 'mac' : 'pc'];
+    return system === 'mac' ? keys.join('') : keys.join('+');
+  }
+
+  function keyCell(row, system) {
+    if (row.mouse) return h('td', { class: 'muted', text: t(row.mouse) });
+    const keys = row[system === 'mac' ? 'mac' : 'pc'];
+    // Pijltjes zijn twee losse toetsen, geen combinatie.
+    const apart = keys.length === 2 && !['Ctrl', 'Shift', '⌘', '⇧'].includes(keys[0]);
+    return h('td', {}, keys.map((k, i) => [i ? h('span', { class: 'muted', text: apart ? ' / ' : system === 'mac' ? '' : '+' }) : null, h('kbd', { class: 'key', text: k })]).flat());
+  }
+
+  function renderKeys() {
+    const head = h('tr', {}, h('th', { scope: 'col', text: t('Action') }),
+      SYSTEMS.map(([id, name]) => h('th', { scope: 'col', class: id === PLATFORM ? 'here' : null, text: id === PLATFORM ? `${name} · ${t('this computer')}` : name })));
+    const rows = SHORTCUTS.map((row) => (row.section
+      ? h('tr', { class: 'keys-section' }, h('th', { scope: 'colgroup', colspan: 4, text: t(row.section) }))
+      : h('tr', {}, h('th', { scope: 'row', text: t(row.action) }),
+        SYSTEMS.map(([id]) => {
+          const cell = keyCell(row, id);
+          if (id === PLATFORM) cell.className = `${cell.className} here`.trim();
+          return cell;
+        }))));
+    $('keys-table').replaceChildren(h('thead', {}, head), h('tbody', {}, rows));
+  }
+
+  function openKeys() {
+    renderKeys();
+    $('keys-dialog').showModal();
+  }
+
+  /// Is de focus in een plek waar je tekst typt? Dan is '?' gewoon een vraagteken.
+  function typing(target) {
+    return !!target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
+  }
+
+  function shortcut(event) {
+    if (event.key === 'Escape' && state.menu) closeMenu();
+    // Op de Terminal-pagina horen de toetsen bij lazygit of de shell.
+    if (state.page === 'terminal' || document.querySelector('dialog[open]')) return;
+    const mod = event.ctrlKey || event.metaKey;
+    const key = (event.key || '').toLowerCase();
+    let run = null;
+    if (mod && !event.shiftKey && !event.altKey && key === 'k') run = openFind;
+    else if (mod && event.shiftKey && !event.altKey && key === 'f') run = () => state.repo && fetchAll();
+    else if (mod && event.shiftKey && !event.altKey && key === 'p') {
+      run = () => {
+        if (!state.snap) return;
+        if (!state.snap.upstream) note(t('This branch has no upstream'), 'info');
+        else pull();
+      };
+    } else if (!mod && !event.altKey && event.key === '?' && !typing(event.target)) run = openKeys;
+    if (!run) return;
+    event.preventDefault();
+    run();
   }
 
   // ---------- Breedte van de branchlijst ----------
@@ -1152,7 +1262,7 @@
     switchButton.textContent = selected ? t('Check out: {name}', { name: selected.name }) : t('Check out');
 
     $('pull-btn').disabled = !!state.busy || !snap.upstream;
-    $('pull-btn').title = snap.upstream ? '' : t('This branch has no upstream');
+    $('pull-btn').title = snap.upstream ? `${t('Pull')} (${keyText('pull')})` : t('This branch has no upstream');
     $('push-btn').disabled = !!state.busy || !snap.branch || !snap.hasRemote;
 
     const toggle = $('hist-toggle');
@@ -1182,6 +1292,10 @@
     renderBranches();
     renderFind();
     $('find-open').disabled = !state.snap;
+    $('find-kbd').textContent = keyText('find').replace('+', ' ');
+    $('find-open').title = `${t('Find remote branch…')} (${keyText('find')})`;
+    $('fetch-btn').title = `${t('Fetch all')} (${keyText('fetch')})`;
+    if ($('keys-dialog').hasAttribute('open')) renderKeys();
     renderChanges();
     renderHistory();
     renderTerminal();
@@ -1706,14 +1820,9 @@
   $('rule-cancel').addEventListener('click', () => { state.ruleForm = false; renderRuleForm(); });
   $('rule-form').addEventListener('submit', saveRule);
   $('rule-form').addEventListener('input', renderRuleForm);
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && state.menu) closeMenu();
-    // Ctrl+K opent het zoeken, behalve in de terminal: daar hoort de toets bij de shell.
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && state.page !== 'terminal' && !document.querySelector('dialog[open]')) {
-      event.preventDefault();
-      openFind();
-    }
-  });
+  document.addEventListener('keydown', shortcut);
+  $('keys-btn').addEventListener('click', openKeys);
+  $('keys-close').addEventListener('click', () => $('keys-dialog').close());
   // Terug in het venster: opnieuw lezen, want er kan buiten Tak iets veranderd zijn.
   window.addEventListener('focus', quietRefresh);
   if (window.ResizeObserver) {
