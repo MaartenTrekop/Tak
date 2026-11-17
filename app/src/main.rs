@@ -20,6 +20,7 @@ use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 
 mod inspect;
+mod manage;
 mod pipelines;
 
 /// Aantal commits dat de historie in één keer laadt.
@@ -227,6 +228,9 @@ struct Snapshot {
     accounts: Vec<AccountDto>,
     /// Accounts die bij de remote passen, voor een niet-gekoppelde repository.
     suggested: Vec<String>,
+    /// Een merge, rebase, cherry-pick of revert die op conflicten wacht.
+    operation: Option<manage::OperationDto>,
+    stashes: Vec<manage::StashDto>,
 }
 
 /// Alles wat het scherm nodig heeft, in één keer gelezen.
@@ -249,6 +253,7 @@ fn snapshot(path: String) -> CmdResult<Snapshot> {
     } else {
         Vec::new()
     };
+    let (operation, stashes) = manage::extras(&repo)?;
     let root = repo.root().display().to_string();
     let name = repo
         .root()
@@ -257,6 +262,8 @@ fn snapshot(path: String) -> CmdResult<Snapshot> {
         .unwrap_or_else(|| root.clone());
 
     Ok(Snapshot {
+        operation,
+        stashes,
         root,
         name,
         branch: status.branch,
@@ -758,7 +765,47 @@ fn main() {
             inspect::commit_diff,
             inspect::history_search,
             inspect::file_history,
-            inspect::blame
+            inspect::blame,
+            manage::branch_create,
+            manage::branch_publish,
+            manage::branch_rename,
+            manage::branch_delete_check,
+            manage::branch_delete,
+            manage::remote_branch_delete,
+            manage::remotes_list,
+            manage::remote_add,
+            manage::remote_set_url,
+            manage::remote_rename,
+            manage::remote_remove,
+            manage::push_state,
+            manage::push_force,
+            manage::last_commit,
+            manage::amend,
+            manage::stash_push,
+            manage::stash_pop,
+            manage::stash_drop,
+            manage::discard,
+            manage::discard_all,
+            manage::diff_view,
+            manage::stage_lines,
+            manage::unstage_lines,
+            manage::discard_lines,
+            manage::reset_check,
+            manage::reset,
+            manage::pick_check,
+            manage::cherry_pick,
+            manage::revert,
+            manage::merge_check,
+            manage::merge,
+            manage::rebase,
+            manage::op_continue,
+            manage::op_abort,
+            manage::conflict_file,
+            manage::resolve_blocks,
+            manage::resolve_text,
+            manage::resolve_side,
+            manage::repo_remove_check,
+            manage::repo_trash
         ])
         .run(tauri::generate_context!())
         .expect("Tak could not start");

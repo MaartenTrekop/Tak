@@ -9,6 +9,8 @@ mod diff;
 pub mod graph;
 mod inspect;
 mod log;
+mod manage;
+mod patch;
 mod status;
 mod write;
 
@@ -18,6 +20,10 @@ pub use inspect::{
     Blame, BlameCommit, BlameLine, CommitDetails, FileChange, FileCommit, FileStatus, SearchField,
 };
 pub use log::Commit;
+pub use manage::{
+    ConflictFile, ConflictSegment, DeleteCheck, MergeCheck, Operation, OperationKind, Outcome,
+    PushState, RemoveCheck, ResetCheck, ResetMode, Side, StashEntry,
+};
 pub use status::{Change, ChangeKind, Status};
 pub use write::PullOutcome;
 
@@ -66,6 +72,34 @@ pub enum Refusal {
     BadPath(String),
     /// Een lege of te lange zoekopdracht.
     BadQuery,
+    /// Geen geldige naam voor een branch.
+    BadBranchName(String),
+    /// Er bestaat al een branch met deze naam.
+    BranchExists(String),
+    /// De uitgecheckte branch kan niet verwijderd worden.
+    CurrentBranch(String),
+    /// Geen geldige naam voor een remote.
+    BadRemoteName(String),
+    /// Er bestaat al een remote met deze naam.
+    RemoteExists(String),
+    /// Deze remote bestaat niet.
+    UnknownRemote(String),
+    /// Er loopt geen merge, rebase, cherry-pick of revert.
+    NoOperation,
+    /// Er loopt al een merge, rebase, cherry-pick of revert.
+    OperationInProgress,
+    /// Stagen per regel kan niet bij dit bestand (binair, hernoemd of te groot).
+    PartialNotPossible(String),
+    /// De gekozen regels horen niet bij een wijziging.
+    NothingSelected,
+    /// De lijst met opzijgezette wijzigingen is veranderd sinds hij getoond werd.
+    StashMoved,
+    /// Er is niets om op te slaan of weg te gooien.
+    NothingToSave,
+    /// De keuzes passen niet bij de conflicten in het bestand.
+    ConflictChoices,
+    /// De upstream is veranderd sinds de controle; eerst opnieuw kijken.
+    LeaseChanged,
 }
 
 impl Refusal {
@@ -84,6 +118,20 @@ impl Refusal {
             Refusal::BadCommit(_) => "bad_commit",
             Refusal::BadPath(_) => "bad_path",
             Refusal::BadQuery => "bad_query",
+            Refusal::BadBranchName(_) => "bad_branch_name",
+            Refusal::BranchExists(_) => "branch_exists",
+            Refusal::CurrentBranch(_) => "current_branch",
+            Refusal::BadRemoteName(_) => "bad_remote_name",
+            Refusal::RemoteExists(_) => "remote_exists",
+            Refusal::UnknownRemote(_) => "unknown_remote",
+            Refusal::NoOperation => "no_operation",
+            Refusal::OperationInProgress => "operation_in_progress",
+            Refusal::PartialNotPossible(_) => "partial_not_possible",
+            Refusal::NothingSelected => "nothing_selected",
+            Refusal::StashMoved => "stash_moved",
+            Refusal::NothingToSave => "nothing_to_save",
+            Refusal::ConflictChoices => "conflict_choices",
+            Refusal::LeaseChanged => "lease_changed",
         }
     }
 }
@@ -106,6 +154,34 @@ impl fmt::Display for Refusal {
             Refusal::BadCommit(rev) => write!(f, "not a commit id: {rev}"),
             Refusal::BadPath(path) => write!(f, "not a path inside the working tree: {path}"),
             Refusal::BadQuery => write!(f, "the search text is empty or too long"),
+            Refusal::BadBranchName(n) => write!(f, "not a valid branch name: {n}"),
+            Refusal::BranchExists(n) => write!(f, "a branch with this name already exists: {n}"),
+            Refusal::CurrentBranch(n) => {
+                write!(f, "{n} is checked out; switch to another branch first")
+            }
+            Refusal::BadRemoteName(n) => write!(f, "not a valid remote name: {n}"),
+            Refusal::RemoteExists(n) => write!(f, "a remote with this name already exists: {n}"),
+            Refusal::UnknownRemote(n) => write!(f, "unknown remote: {n}"),
+            Refusal::NoOperation => {
+                write!(f, "no merge, rebase, cherry-pick or revert is in progress")
+            }
+            Refusal::OperationInProgress => write!(
+                f,
+                "a merge, rebase, cherry-pick or revert is in progress; finish or abort it first"
+            ),
+            Refusal::PartialNotPossible(p) => {
+                write!(f, "this file can only be staged as a whole: {p}")
+            }
+            Refusal::NothingSelected => write!(f, "no changed lines are selected"),
+            Refusal::StashMoved => write!(f, "the list of stashes changed; look again"),
+            Refusal::NothingToSave => write!(f, "there is nothing to save"),
+            Refusal::ConflictChoices => {
+                write!(f, "the choices do not match the conflicts in the file")
+            }
+            Refusal::LeaseChanged => write!(
+                f,
+                "the branch on the remote changed since the check; look again"
+            ),
         }
     }
 }
@@ -128,7 +204,14 @@ impl GitError {
             | GitError::Refused(Refusal::CloneName(name))
             | GitError::Refused(Refusal::CloneTarget(name))
             | GitError::Refused(Refusal::BadCommit(name))
-            | GitError::Refused(Refusal::BadPath(name)) => Some(name.clone()),
+            | GitError::Refused(Refusal::BadPath(name))
+            | GitError::Refused(Refusal::BadBranchName(name))
+            | GitError::Refused(Refusal::BranchExists(name))
+            | GitError::Refused(Refusal::CurrentBranch(name))
+            | GitError::Refused(Refusal::BadRemoteName(name))
+            | GitError::Refused(Refusal::RemoteExists(name))
+            | GitError::Refused(Refusal::UnknownRemote(name))
+            | GitError::Refused(Refusal::PartialNotPossible(name)) => Some(name.clone()),
             _ => None,
         }
     }
@@ -386,6 +469,44 @@ pub(crate) fn absent_on(code: i32, result: Result<String>) -> Result<Option<Stri
         Err(GitError::Failed { code: Some(c), .. }) if c == code => Ok(None),
         Err(e) => Err(e),
     }
+}
+
+/// Voert git uit in een repository en stuurt `input` naar de standaardinvoer,
+/// bijvoorbeeld een patch voor `git apply`.
+pub(crate) fn run_input(dir: &Path, args: &[&str], input: &[u8]) -> Result<String> {
+    use std::io::Write;
+    let mut command = Command::new("git");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    let mut child = command
+        .arg("-C")
+        .arg(dir)
+        .args(["-c", "core.quotepath=false"])
+        .args(args)
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .env("LC_ALL", "C")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(GitError::Spawn)?;
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin.write_all(input).map_err(GitError::Spawn)?;
+    }
+    let output = child.wait_with_output().map_err(GitError::Spawn)?;
+    if !output.status.success() {
+        return Err(GitError::Failed {
+            args: args.iter().map(|a| a.to_string()).collect(),
+            code: output.status.code(),
+            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
+            stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
+        });
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 fn run(dir: Option<&Path>, args: &[&str]) -> Result<String> {

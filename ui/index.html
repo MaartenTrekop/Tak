@@ -34,7 +34,10 @@
         <div id="recent-list" class="menu-list"></div>
         <div class="menu-foot">
           <button type="button" id="clone-open" class="btn grow" data-t="Clone…"></button>
-        <button type="button" id="open-folder" class="btn grow" data-t="Open folder…"></button>
+          <button type="button" id="open-folder" class="btn grow" data-t="Open folder…"></button>
+        </div>
+        <div class="menu-foot">
+          <button type="button" id="remotes-open" class="btn grow" data-t="Remotes…"></button>
         </div>
       </div>
     </div>
@@ -102,22 +105,40 @@
         <span id="nav-pipelines-badge" class="pill warn" hidden></span>
       </button>
     </nav>
-    <button type="button" id="find-open" class="btn find-open">
-      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
-      <span class="grow" data-t="Find remote branch…"></span>
-      <kbd id="find-kbd" class="small muted"></kbd>
-    </button>
+    <div class="side-tools">
+      <button type="button" id="find-open" class="btn find-open grow">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
+        <span class="grow" data-t="Find remote branch…"></span>
+        <kbd id="find-kbd" class="small muted"></kbd>
+      </button>
+      <button type="button" id="branch-new" class="btn icon" data-t-aria="New branch" data-t-title="New branch">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+      </button>
+    </div>
     <div id="branch-groups" class="groups"></div>
   </aside>
-  <div id="side-resize" class="resizer" role="separator" aria-orientation="vertical" tabindex="0" aria-controls="branch-groups" aria-valuemin="200" aria-valuemax="640" aria-valuenow="280" data-t-aria="Resize the branch list" data-t-title="Resize the branch list"></div>
+  <div id="side-resize" class="resizer" role="separator" aria-orientation="vertical" tabindex="0" aria-controls="branch-groups" aria-valuemin="200" aria-valuemax="640" aria-valuenow="336" data-t-aria="Resize the branch list" data-t-title="Resize the branch list"></div>
 
   <main class="main">
     <div id="page-history" class="page">
+    <section id="op-banner" class="panel op-banner" role="status" hidden>
+      <div class="col tight grow">
+        <strong id="op-title"></strong>
+        <span id="op-text" class="small"></span>
+      </div>
+      <button type="button" id="op-resolve" class="btn primary" data-t="Resolve conflicts"></button>
+      <button type="button" id="op-finish" class="btn primary" data-t="Finish"></button>
+      <button type="button" id="op-abort" class="btn" data-t="Abort"></button>
+    </section>
     <section class="panel changes" data-t-aria="Local changes">
       <div class="col changes-left">
-        <div class="col tight">
-          <h2 data-t="Local changes"></h2>
-          <span id="staged-text" class="small muted"></span>
+        <div class="row changes-head">
+          <div class="col tight grow">
+            <h2 data-t="Local changes"></h2>
+            <span id="staged-text" class="small muted"></span>
+          </div>
+          <button type="button" id="stash-btn" class="btn small-btn" data-t="Put aside…"></button>
+          <button type="button" id="discard-all-btn" class="btn small-btn warn-btn" data-t="Discard all…"></button>
         </div>
         <label class="check strong" id="all-row">
           <input type="checkbox" id="all-check">
@@ -126,6 +147,11 @@
         <div id="file-list" class="files"></div>
         <label for="commit-msg" class="small strong" data-t="Commit message"></label>
         <textarea id="commit-msg" rows="3" data-t-ph="What did you change?"></textarea>
+        <label class="check">
+          <input type="checkbox" id="amend">
+          <span data-t="Amend the last commit"></span>
+        </label>
+        <span id="amend-note" class="small warn-text" data-t="This commit is already pushed. After amending, pushing needs a force push, which Tak asks you to confirm." hidden></span>
         <label class="check">
           <input type="checkbox" id="push-after">
           <span data-t="Push right after the commit"></span>
@@ -138,7 +164,13 @@
           <h3 data-t="Preview"></h3>
           <span id="preview-path" class="mono"></span>
           <span id="preview-stats" class="small muted"></span>
+          <span class="grow"></span>
+          <div id="pv-view" class="segs" role="group" data-t-aria="Which changes" hidden>
+            <button type="button" id="pv-unstaged" class="seg" aria-pressed="true" data-t="Not staged"></button>
+            <button type="button" id="pv-staged" class="seg" aria-pressed="false" data-t="Staged"></button>
+          </div>
         </div>
+        <div id="pv-actions" class="row pv-actions" aria-live="polite"></div>
         <div id="preview" class="preview mono" tabindex="0" data-t-aria="Changes in the selected file"></div>
       </div>
     </section>
@@ -245,6 +277,7 @@
         <button type="button" id="cm-newer" class="btn icon" data-t-aria="Newer commit" data-t-title="Newer commit"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"></path></svg></button>
         <button type="button" id="cm-older" class="btn icon" data-t-aria="Older commit" data-t-title="Older commit"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button>
       </div>
+      <span id="cm-kind" class="menu-title"></span>
       <div id="cm-body" class="col cm"></div>
     </section>
     </div>
@@ -260,6 +293,24 @@
         </div>
       </div>
       <div id="fl-body" class="col"></div>
+    </section>
+    </div>
+
+    <div id="page-conflicts" class="page" hidden>
+    <section class="panel col" data-t-aria="Conflicts">
+      <div class="panel-head">
+        <button type="button" id="cf-back" class="btn"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg><span data-t="History"></span></button>
+        <div class="col tight grow">
+          <h2 id="cf-title"></h2>
+          <span id="cf-text" class="small muted"></span>
+        </div>
+        <button type="button" id="cf-finish" class="btn primary" data-t="Finish"></button>
+        <button type="button" id="cf-abort" class="btn" data-t="Abort"></button>
+      </div>
+      <div class="cf-wrap">
+        <ul id="cf-files" class="cf-files" data-t-aria="Files with conflicts"></ul>
+        <div id="cf-body" class="col cf-body"></div>
+      </div>
     </section>
     </div>
 
@@ -293,6 +344,7 @@
 <div id="toast" class="toast in" hidden>
   <span id="toast-icon" class="toast-icon"></span>
   <span id="toast-text" class="grow"></span>
+  <button type="button" id="toast-action" class="btn small-btn" hidden></button>
   <button type="button" id="toast-close" class="btn icon small-icon" data-t-aria="Close message"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></button>
 </div>
 
@@ -383,6 +435,16 @@
       <select id="s-theme"><option value="dark" data-t="Dark"></option><option value="light" data-t="Light"></option></select></div>
   </div>
   <p class="small muted" data-t="Changes apply immediately and are remembered on this computer."></p>
+</dialog>
+
+<dialog id="act-dialog" aria-labelledby="act-title">
+  <div class="dialog-head">
+    <h2 id="act-title"></h2>
+    <button type="button" id="act-close" class="btn icon" data-t-aria="Close"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></button>
+  </div>
+  <div id="act-body" class="col"></div>
+  <div id="act-note" class="small warn-text" role="alert"></div>
+  <div id="act-buttons" class="row"></div>
 </dialog>
 
 <button type="button" id="backdrop" class="bd" data-t-aria="Close menu" hidden></button>

@@ -80,6 +80,19 @@ npx @tauri-apps/cli@2 build
 - **Commitdetails:** een klik op een commit toont bericht, auteur, datum, hash (te kopiëren), ouders, branches en tags, de gewijzigde bestanden met +/− en de wijzigingen per bestand. Bij een merge zijn dat de wijzigingen ten opzichte van de eerste ouder.
 - **Bestand:** vanuit een commit open je de historie van een bestand (ook van voor een hernoeming) en blame: per regel de commit die hem het laatst veranderde.
 
+## Branches, remotes en wijzigingen beheren
+
+- **Branches:** de knop + naast "Find remote branch…" (Ctrl+B) maakt een branch, vanaf de huidige branch, een andere branch of een commit; optioneel meteen pushen. Het ⋯-menu per branch kan uitchecken, een branch vanaf daar maken, mergen of rebasen, hernoemen (ook op de remote), pushen en verwijderen. Voor verwijderen toont Tak welke commits alleen op die branch staan, en direct erna kun je het ongedaan maken.
+- **Remotes:** via het repositorymenu → Remotes… voeg je remotes toe (alleen https en ssh), wijzig je het adres, hernoem of verwijder je ze.
+- **Opzijzetten (stash):** "Put aside…" (Ctrl+Shift+S) zet lokale wijzigingen opzij; ze staan onder Stashes in de zijbalk, waar je ze bekijkt, terughaalt of weggooit.
+- **Weggooien:** per bestand of alles. Tak zet eerst altijd een kopie bij Stashes, zodat je je kunt bedenken.
+- **Per regel stagen:** in het voorbeeld kies je regels met een vinkje, of een heel blok, en stage, unstage of gooi je alleen die weg. Wissel tussen "Not staged" en "Staged".
+- **Laatste commit aanpassen (amend):** het vinkje onder het commitbericht. Is de commit al gepusht, dan waarschuwt Tak.
+- **Force push:** alleen als de branch en de remote uit elkaar zijn gelopen, na bevestiging, en altijd met een lease: heeft iemand anders intussen gepusht, dan wordt er niets overschreven.
+- **Vanaf een commit:** branch maken, cherry-pick, revert en terugzetten (soft, mixed of hard; bij hard bewaart Tak je lokale wijzigingen eerst). Elke actie toont vooraf wat er gebeurt, ook of er conflicten verwacht worden.
+- **Mergen en rebasen** met een controle vooraf. Bij conflicten opent de pagina Conflicten: kies per blok jouw versie, de binnenkomende of allebei, pas het resultaat met de hand aan, of kies een hele kant per bestand. Daarna Afronden, of Afbreken om alles terug te zetten.
+- **Repository verwijderen:** het prullenbakje bij een repository in het repositorymenu. Alleen uit de lijst halen, of de hele map naar de prullenbak, met eerst een overzicht van wat niet gepusht is.
+
 ## Pipelines (GitHub Actions)
 
 De pagina Pipelines toont de runs van GitHub Actions voor de open repository, met jobs en logs. Je kunt er een workflow starten (als die `workflow_dispatch` heeft), mislukte jobs opnieuw laten draaien en een run annuleren.

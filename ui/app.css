@@ -61,7 +61,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 /* Indeling */
 .body{flex:1 1 auto;min-height:0;display:flex}
-.side{flex:none;width:var(--side-w,280px);overflow-y:auto;padding:16px;background:var(--side);border-right:1px solid var(--line)}
+.side{flex:none;width:var(--side-w,336px);overflow-y:auto;padding:16px;background:var(--side);border-right:1px solid var(--line)}
 .main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:16px;padding:16px;overflow-y:auto}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
 .panel-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
@@ -317,3 +317,72 @@ dialog::backdrop{background:rgba(0,0,0,0.5)}
 button.bl-who:hover{text-decoration:underline}
 .bl-num{flex:none;width:44px;padding-right:12px;text-align:right;color:var(--muted)}
 .bl-text{white-space:pre;padding-right:12px}
+
+/* Acties: branches, opzijzetten, weggooien, conflicten */
+.btn.danger{background:var(--warn);color:var(--bg);border-color:transparent;font-weight:600}
+.btn.warn-btn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 55%,var(--line))}
+.btn.small-btn{min-height:36px;padding:0 12px}
+.btn.tiny{min-height:32px;padding:0 10px;font-size:12px}
+.side-tools{display:flex;gap:8px;align-items:center}
+.side-tools .find-open{flex:1 1 auto;min-width:0}
+.branch{position:relative}
+.branch-more{flex:none;width:36px;height:44px;display:flex;align-items:center;justify-content:center;background:transparent;border:0;border-radius:8px;color:var(--muted)}
+.branch-more.on{color:var(--text);background:var(--raised)}
+.branch-menu{position:absolute;z-index:20;top:44px;right:0;width:280px;max-width:calc(100vw - 40px);padding:8px;background:var(--panel);border:1px solid var(--line2);border-radius:12px;box-shadow:0 16px 40px var(--shadow);display:flex;flex-direction:column;gap:2px}
+.branch-menu .item{min-height:40px}
+.item.danger{color:var(--warn);font-weight:600}
+.menu-sep{height:1px;margin:4px 0;background:var(--line)}
+.recent-row{display:flex;align-items:center;gap:4px}
+.recent-row .item{flex:1 1 auto;min-width:0}
+.recent-row .mono{overflow-wrap:anywhere}
+.stash{display:flex;align-items:center;border-radius:8px}
+.stash-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:0;min-height:44px;padding:6px 4px 6px 12px;background:transparent;border:0;border-radius:8px;text-align:left;overflow-wrap:anywhere}
+.changes-head{align-items:flex-start}
+.file-discard{width:36px;min-height:36px;margin-right:4px}
+.file .btn.tiny{margin-right:4px}
+.pv-actions{min-height:0}
+.pv-actions:not(:empty){padding:4px 0}
+.preview.lines .dl{padding-left:0}
+.dl .pick{flex:none;width:32px;display:flex;align-items:center;justify-content:center}
+.dl .pick input{width:15px;height:15px;margin:0;accent-color:var(--accent)}
+.dl.picked{box-shadow:inset 3px 0 0 var(--accent)}
+.hunk-bar{align-items:center;gap:8px;padding:4px 12px 4px 32px;margin-top:4px;background:var(--raised);font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
+.hunk-bar .hunk-text{font-family:ui-monospace,'Cascadia Mono','SF Mono',Menlo,Consolas,monospace;overflow:hidden;text-overflow:ellipsis}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.checks li{display:flex;gap:10px;align-items:flex-start}
+.check-icon{flex:none;display:flex;padding-top:2px}
+.checks .ok .check-icon{color:var(--ok)}
+.checks .warn .check-icon{color:var(--orange)}
+.checks .bad .check-icon{color:var(--warn)}
+.checks .wait .check-icon{color:var(--muted)}
+.commit-lines,.file-lines{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:2px}
+.check.top{align-items:flex-start;padding-top:10px}
+.check.top input{margin-top:2px}
+.radio-card{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.radio-card input{margin:3px 0 0;accent-color:var(--accent)}
+.radio-card.on{background:var(--raised);border-color:var(--line2)}
+.radio-card.danger.on{border-color:var(--warn)}
+#act-dialog select,#act-dialog input[type=text]{min-height:40px;padding:0 10px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit}
+#act-dialog .mono{font-size:12px}
+#act-note:empty{display:none}
+.remote-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.remote-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:8px}
+.remote-row input{min-height:40px;padding:0 10px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit}
+.remote-row .mono{overflow-wrap:anywhere}
+.op-banner{display:flex;flex-wrap:wrap;align-items:center;gap:12px;border-color:var(--orange);background:color-mix(in srgb,var(--orange) 10%,var(--panel))}
+.cm-actions{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.cf-wrap{display:flex;flex-wrap:wrap;gap:20px;min-height:0}
+.cf-files{flex:0 1 260px;list-style:none;margin:0;padding:4px;display:flex;flex-direction:column;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:8px;align-self:flex-start}
+.cf-file{width:100%;display:flex;gap:10px;align-items:center;min-height:44px;padding:4px 12px;background:transparent;border:1px solid transparent;border-radius:8px;text-align:left}
+.cf-file.selected{background:var(--raised);border-color:var(--line);font-weight:650}
+.cf-file .mono{overflow-wrap:anywhere}
+.cf-body{flex:1 1 480px;min-width:0}
+.cf-block{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:8px}
+.cf-block.open{border-color:var(--orange)}
+.cf-sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+.cf-side{min-width:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cf-side.kept{border-color:var(--ok);box-shadow:inset 3px 0 0 var(--ok)}
+.cf-label{padding:6px 10px;font-size:12px;font-weight:600;color:var(--muted);background:var(--raised);overflow-wrap:anywhere}
+.cf-side pre,.cf-result{margin:0;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);max-height:280px;overflow:auto}
+.cf-result{border:1px solid var(--line);border-radius:8px}
+.cf-edit{width:100%;padding:10px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;resize:vertical}

@@ -1,0 +1,537 @@
+//! Commando's die de repository veranderen: branches, remotes, opzijzetten, weggooien,
+//! stagen per regel, amend, force-push met lease, reset, cherry-pick, revert, merge,
+//! rebase, conflicten en een repository verwijderen. Elke actie met risico heeft een
+//! eigen controle die het scherm eerst toont.
+
+use serde::Serialize;
+use tak::git::{
+    Commit, ConflictSegment, Operation, OperationKind, Outcome, Repo, ResetMode, Side, StashEntry,
+};
+
+use super::{diff_dto, notice, open, CmdResult, CommitDto, DiffDto, Notice};
+
+fn flat(c: Commit) -> CommitDto {
+    CommitDto {
+        short_id: c.short_id().to_string(),
+        id: c.id,
+        author: c.author,
+        time: c.time,
+        branches: c.branches,
+        tags: c.tags,
+        is_head: c.is_head,
+        subject: c.subject,
+        lane: 0,
+        joins: Vec::new(),
+        through: Vec::new(),
+        parent_lanes: Vec::new(),
+    }
+}
+
+/// Hoe een actie afliep: leeg is klaar, anders de bestanden met conflicten.
+#[derive(Serialize)]
+pub struct OutcomeDto {
+    conflicts: Vec<String>,
+}
+
+impl From<Outcome> for OutcomeDto {
+    fn from(o: Outcome) -> Self {
+        match o {
+            Outcome::Done => OutcomeDto {
+                conflicts: Vec::new(),
+            },
+            Outcome::Conflicts(conflicts) => OutcomeDto { conflicts },
+        }
+    }
+}
+
+// ------------------------------------------------------------- Voor de momentopname
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OperationDto {
+    /// "merge", "rebase", "cherrypick" of "revert"
+    kind: &'static str,
+    conflicts: Vec<String>,
+    step: Option<u32>,
+    steps: Option<u32>,
+    message: String,
+}
+
+impl From<Operation> for OperationDto {
+    fn from(op: Operation) -> Self {
+        OperationDto {
+            kind: match op.kind {
+                OperationKind::Merge => "merge",
+                OperationKind::Rebase => "rebase",
+                OperationKind::CherryPick => "cherrypick",
+                OperationKind::Revert => "revert",
+            },
+            conflicts: op.conflicts,
+            step: op.step.map(|s| s.0),
+            steps: op.step.map(|s| s.1),
+            message: op.message,
+        }
+    }
+}
+
+#[derive(Serialize)]
+pub struct StashDto {
+    index: usize,
+    id: String,
+    time: i64,
+    message: String,
+}
+
+impl From<StashEntry> for StashDto {
+    fn from(s: StashEntry) -> Self {
+        StashDto {
+            index: s.index,
+            id: s.id,
+            time: s.time,
+            message: s.message,
+        }
+    }
+}
+
+/// De lopende actie en de opzijgezette wijzigingen, voor in de momentopname.
+pub fn extras(repo: &Repo) -> CmdResult<(Option<OperationDto>, Vec<StashDto>)> {
+    let op = repo.operation()?.map(OperationDto::from);
+    let stashes = repo.stashes()?.into_iter().map(StashDto::from).collect();
+    Ok((op, stashes))
+}
+
+// ------------------------------------------------------------- Branches
+
+/// Maakt een branch; met `publish` ook op de remote. Geeft de upstream terug als die er is.
+#[tauri::command(async)]
+pub fn branch_create(
+    path: String,
+    name: String,
+    start: String,
+    checkout: bool,
+    publish: bool,
+) -> CmdResult<Option<String>> {
+    let repo = open(&path)?;
+    repo.create_branch(&name, &start, checkout)?;
+    Ok(if publish {
+        Some(repo.publish_branch(&name)?)
+    } else {
+        None
+    })
+}
+
+/// Zet een bestaande lokale branch op de remote en stelt de upstream in.
+#[tauri::command(async)]
+pub fn branch_publish(path: String, name: String) -> CmdResult<String> {
+    Ok(open(&path)?.publish_branch(&name)?)
+}
+
+#[tauri::command(async)]
+pub fn branch_rename(path: String, old: String, new: String, on_remote: bool) -> CmdResult<()> {
+    Ok(open(&path)?.rename_branch(&old, &new, on_remote)?)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeleteCheckDto {
+    only_here: Vec<CommitDto>,
+    is_current: bool,
+    upstream: Option<String>,
+}
+
+#[tauri::command(async)]
+pub fn branch_delete_check(path: String, name: String) -> CmdResult<DeleteCheckDto> {
+    let c = open(&path)?.delete_check(&name)?;
+    Ok(DeleteCheckDto {
+        only_here: c.only_here.into_iter().map(flat).collect(),
+        is_current: c.is_current,
+        upstream: c.upstream,
+    })
+}
+
+/// Verwijdert een branch en geeft de commit terug waar hij stond (om terug te zetten).
+#[tauri::command(async)]
+pub fn branch_delete(path: String, name: String, on_remote: bool) -> CmdResult<String> {
+    Ok(open(&path)?.delete_branch(&name, on_remote)?)
+}
+
+#[tauri::command(async)]
+pub fn remote_branch_delete(path: String, name: String) -> CmdResult<()> {
+    Ok(open(&path)?.delete_remote_branch(&name)?)
+}
+
+// ------------------------------------------------------------- Remotes
+
+#[derive(Serialize)]
+pub struct RemoteDto {
+    name: String,
+    url: String,
+}
+
+#[tauri::command(async)]
+pub fn remotes_list(path: String) -> CmdResult<Vec<RemoteDto>> {
+    Ok(open(&path)?
+        .remote_urls()?
+        .into_iter()
+        .map(|(name, url)| RemoteDto { name, url })
+        .collect())
+}
+
+#[tauri::command(async)]
+pub fn remote_add(path: String, name: String, url: String) -> CmdResult<()> {
+    Ok(open(&path)?.add_remote(name.trim(), url.trim())?)
+}
+
+#[tauri::command(async)]
+pub fn remote_set_url(path: String, name: String, url: String) -> CmdResult<()> {
+    Ok(open(&path)?.set_remote_url(&name, url.trim())?)
+}
+
+#[tauri::command(async)]
+pub fn remote_rename(path: String, old: String, new: String) -> CmdResult<()> {
+    Ok(open(&path)?.rename_remote(&old, new.trim())?)
+}
+
+#[tauri::command(async)]
+pub fn remote_remove(path: String, name: String) -> CmdResult<()> {
+    Ok(open(&path)?.remove_remote(&name)?)
+}
+
+// ------------------------------------------------------------- Pushen met force en amend
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PushStateDto {
+    ahead: u32,
+    behind: u32,
+    needs_force: bool,
+    overwritten: Vec<CommitDto>,
+    expected: Option<String>,
+}
+
+#[tauri::command(async)]
+pub fn push_state(path: String) -> CmdResult<PushStateDto> {
+    let s = open(&path)?.push_state()?;
+    Ok(PushStateDto {
+        ahead: s.ahead,
+        behind: s.behind,
+        needs_force: s.needs_force,
+        overwritten: s.overwritten.into_iter().map(flat).collect(),
+        expected: s.expected,
+    })
+}
+
+#[tauri::command(async)]
+pub fn push_force(path: String, expected: String) -> CmdResult<()> {
+    Ok(open(&path)?.push_force_with_lease(&expected)?)
+}
+
+#[derive(Serialize)]
+pub struct LastCommitDto {
+    message: String,
+    pushed: bool,
+}
+
+#[tauri::command(async)]
+pub fn last_commit(path: String) -> CmdResult<LastCommitDto> {
+    let (message, pushed) = open(&path)?.last_commit()?;
+    Ok(LastCommitDto { message, pushed })
+}
+
+/// Past de laatste commit aan; geeft de nieuwe korte hash terug.
+#[tauri::command(async)]
+pub fn amend(path: String, message: String) -> CmdResult<String> {
+    let id = open(&path)?.amend(&message)?;
+    Ok(id.chars().take(7).collect())
+}
+
+// ------------------------------------------------------------- Opzijzetten en weggooien
+
+#[tauri::command(async)]
+pub fn stash_push(
+    path: String,
+    message: String,
+    include_untracked: bool,
+    keep_index: bool,
+) -> CmdResult<bool> {
+    Ok(open(&path)?.stash_push(&message, include_untracked, keep_index)?)
+}
+
+#[tauri::command(async)]
+pub fn stash_pop(path: String, index: usize, id: String) -> CmdResult<OutcomeDto> {
+    Ok(open(&path)?.stash_pop(index, &id)?.into())
+}
+
+#[tauri::command(async)]
+pub fn stash_drop(path: String, index: usize, id: String) -> CmdResult<()> {
+    Ok(open(&path)?.stash_drop(index, &id)?)
+}
+
+#[tauri::command(async)]
+pub fn discard(path: String, files: Vec<String>) -> CmdResult<()> {
+    let files: Vec<&str> = files.iter().map(String::as_str).collect();
+    Ok(open(&path)?.discard(&files)?)
+}
+
+#[tauri::command(async)]
+pub fn discard_all(path: String) -> CmdResult<()> {
+    Ok(open(&path)?.discard_all()?)
+}
+
+// ------------------------------------------------------------- Per regel
+
+#[tauri::command(async)]
+pub fn diff_view(path: String, file: String, staged: bool) -> CmdResult<DiffDto> {
+    Ok(diff_dto(open(&path)?.diff_view(&file, staged)?))
+}
+
+#[tauri::command(async)]
+pub fn stage_lines(path: String, file: String, lines: Vec<usize>) -> CmdResult<()> {
+    Ok(open(&path)?.stage_lines(&file, &lines)?)
+}
+
+#[tauri::command(async)]
+pub fn unstage_lines(path: String, file: String, lines: Vec<usize>) -> CmdResult<()> {
+    Ok(open(&path)?.unstage_lines(&file, &lines)?)
+}
+
+#[tauri::command(async)]
+pub fn discard_lines(path: String, file: String, lines: Vec<usize>) -> CmdResult<()> {
+    Ok(open(&path)?.discard_lines(&file, &lines)?)
+}
+
+// ------------------------------------------------------------- Reset, cherry-pick en revert
+
+#[derive(Serialize)]
+pub struct ResetCheckDto {
+    removed: Vec<CommitDto>,
+    pushed: u32,
+    dirty: bool,
+}
+
+#[tauri::command(async)]
+pub fn reset_check(path: String, target: String) -> CmdResult<ResetCheckDto> {
+    let c = open(&path)?.reset_check(&target)?;
+    Ok(ResetCheckDto {
+        removed: c.removed.into_iter().map(flat).collect(),
+        pushed: c.pushed,
+        dirty: c.dirty,
+    })
+}
+
+/// `mode` is "soft", "mixed" of "hard".
+#[tauri::command(async)]
+pub fn reset(path: String, target: String, mode: String) -> CmdResult<()> {
+    let mode = match mode.as_str() {
+        "soft" => ResetMode::Soft,
+        "hard" => ResetMode::Hard,
+        "mixed" => ResetMode::Mixed,
+        _ => return Err(notice("bad_mode", "unknown reset mode")),
+    };
+    Ok(open(&path)?.reset(&target, mode)?)
+}
+
+#[tauri::command(async)]
+pub fn pick_check(path: String, id: String, revert: bool) -> CmdResult<Vec<String>> {
+    Ok(open(&path)?.pick_check(&id, revert)?)
+}
+
+#[tauri::command(async)]
+pub fn cherry_pick(path: String, id: String) -> CmdResult<OutcomeDto> {
+    Ok(open(&path)?.cherry_pick(&id)?.into())
+}
+
+#[tauri::command(async)]
+pub fn revert(path: String, id: String) -> CmdResult<OutcomeDto> {
+    Ok(open(&path)?.revert(&id)?.into())
+}
+
+// ------------------------------------------------------------- Merge, rebase en conflicten
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MergeCheckDto {
+    incoming: u32,
+    outgoing: u32,
+    outgoing_pushed: u32,
+    conflicts: Vec<String>,
+    dirty: bool,
+    fast_forward: bool,
+}
+
+#[tauri::command(async)]
+pub fn merge_check(path: String, other: String) -> CmdResult<MergeCheckDto> {
+    let c = open(&path)?.merge_check(&other)?;
+    Ok(MergeCheckDto {
+        incoming: c.incoming,
+        outgoing: c.outgoing,
+        outgoing_pushed: c.outgoing_pushed,
+        conflicts: c.conflicts,
+        dirty: c.dirty,
+        fast_forward: c.fast_forward,
+    })
+}
+
+#[tauri::command(async)]
+pub fn merge(path: String, other: String) -> CmdResult<OutcomeDto> {
+    Ok(open(&path)?.merge(&other)?.into())
+}
+
+#[tauri::command(async)]
+pub fn rebase(path: String, onto: String) -> CmdResult<OutcomeDto> {
+    Ok(open(&path)?.rebase(&onto)?.into())
+}
+
+#[tauri::command(async)]
+pub fn op_continue(path: String) -> CmdResult<OutcomeDto> {
+    Ok(open(&path)?.continue_operation()?.into())
+}
+
+#[tauri::command(async)]
+pub fn op_abort(path: String) -> CmdResult<()> {
+    Ok(open(&path)?.abort_operation()?)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SegmentDto {
+    /// "text" of "conflict"
+    kind: &'static str,
+    text: String,
+    ours: String,
+    base: Option<String>,
+    theirs: String,
+    ours_label: String,
+    theirs_label: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConflictFileDto {
+    path: String,
+    segments: Vec<SegmentDto>,
+    has_ours: bool,
+    has_theirs: bool,
+}
+
+#[tauri::command(async)]
+pub fn conflict_file(path: String, file: String) -> CmdResult<ConflictFileDto> {
+    let f = open(&path)?.conflict_file(&file)?;
+    Ok(ConflictFileDto {
+        path: f.path,
+        segments: f
+            .segments
+            .into_iter()
+            .map(|s| match s {
+                ConflictSegment::Text(text) => SegmentDto {
+                    kind: "text",
+                    text,
+                    ours: String::new(),
+                    base: None,
+                    theirs: String::new(),
+                    ours_label: String::new(),
+                    theirs_label: String::new(),
+                },
+                ConflictSegment::Conflict {
+                    ours,
+                    base,
+                    theirs,
+                    ours_label,
+                    theirs_label,
+                } => SegmentDto {
+                    kind: "conflict",
+                    text: String::new(),
+                    ours,
+                    base,
+                    theirs,
+                    ours_label,
+                    theirs_label,
+                },
+            })
+            .collect(),
+        has_ours: f.has_ours,
+        has_theirs: f.has_theirs,
+    })
+}
+
+fn side(name: &str) -> CmdResult<Side> {
+    match name {
+        "ours" => Ok(Side::Ours),
+        "theirs" => Ok(Side::Theirs),
+        "both" => Ok(Side::Both),
+        _ => Err(notice("conflict_choices", "unknown choice")),
+    }
+}
+
+#[tauri::command(async)]
+pub fn resolve_blocks(path: String, file: String, choices: Vec<String>) -> CmdResult<()> {
+    let choices = choices
+        .iter()
+        .map(|c| side(c))
+        .collect::<CmdResult<Vec<Side>>>()?;
+    Ok(open(&path)?.resolve_blocks(&file, &choices)?)
+}
+
+#[tauri::command(async)]
+pub fn resolve_text(path: String, file: String, content: String) -> CmdResult<()> {
+    Ok(open(&path)?.resolve_text(&file, &content)?)
+}
+
+#[tauri::command(async)]
+pub fn resolve_side(path: String, file: String, choice: String) -> CmdResult<()> {
+    Ok(open(&path)?.resolve_side(&file, side(&choice)?)?)
+}
+
+// ------------------------------------------------------------- Repository verwijderen
+
+#[derive(Serialize)]
+pub struct UnpushedDto {
+    branch: String,
+    count: u32,
+}
+
+#[derive(Serialize)]
+pub struct RemoveCheckDto {
+    changes: usize,
+    unpushed: Vec<UnpushedDto>,
+    stashes: usize,
+}
+
+#[tauri::command(async)]
+pub fn repo_remove_check(path: String) -> CmdResult<RemoveCheckDto> {
+    let c = open(&path)?.remove_check()?;
+    Ok(RemoveCheckDto {
+        changes: c.changes,
+        unpushed: c
+            .unpushed
+            .into_iter()
+            .map(|(branch, count)| UnpushedDto { branch, count })
+            .collect(),
+        stashes: c.stashes,
+    })
+}
+
+/// Zet de hele map van de repository in de prullenbak. Nooit definitief verwijderen.
+#[tauri::command(async)]
+pub fn repo_trash(path: String) -> CmdResult<()> {
+    let root = open(&path)?.root().to_path_buf();
+    trash::delete(&root).map_err(|e| Notice {
+        code: "trash_failed".into(),
+        message: format!("could not move the folder to the trash: {e}"),
+        arg: Some(e.to_string()),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    /// De prullenbak van Windows werkt; de map staat er daarna niet meer.
+    #[test]
+    #[cfg(windows)]
+    fn map_naar_de_prullenbak() {
+        let dir = std::env::temp_dir().join(format!("tak-trash-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("sub")).unwrap();
+        std::fs::write(dir.join("sub/a.txt"), "a").unwrap();
+        trash::delete(&dir).unwrap();
+        assert!(!dir.exists());
+    }
+}

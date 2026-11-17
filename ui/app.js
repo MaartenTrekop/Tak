@@ -551,6 +551,300 @@
     'Commit id': 'Commit-id',
     'Commit details': 'Commitdetails',
   });
+  Object.assign(NOTICES.en, {
+    bad_branch_name: 'This is not a valid branch name: {arg}',
+    branch_exists: 'A branch with this name already exists: {arg}',
+    current_branch: 'You are on {arg}. Switch to another branch first.',
+    bad_remote_name: 'This is not a valid remote name: {arg}',
+    remote_exists: 'A remote with this name already exists: {arg}',
+    unknown_remote: 'Unknown remote: {arg}',
+    no_operation: 'There is no merge, rebase, cherry-pick or revert going on.',
+    operation_in_progress: 'A merge, rebase, cherry-pick or revert is still going on. Finish or abort it first.',
+    partial_not_possible: 'Lines of {arg} cannot be chosen one by one. Stage or discard the whole file.',
+    nothing_selected: 'No changed lines are chosen.',
+    stash_moved: 'The list of stashes changed in the meantime. Look again.',
+    nothing_to_save: 'There is nothing to put aside.',
+    conflict_choices: 'Choose a version for every conflict first.',
+    lease_changed: 'Someone else pushed to this branch in the meantime. Nothing was overwritten. Fetch, look at their work and try again.',
+    trash_failed: 'The folder could not be moved to the Recycle Bin: {arg}',
+  });
+  Object.assign(NOTICES.nl, {
+    bad_branch_name: 'Dit is geen geldige branchnaam: {arg}',
+    branch_exists: 'Er bestaat al een branch met deze naam: {arg}',
+    current_branch: 'Je staat op {arg}. Wissel eerst naar een andere branch.',
+    bad_remote_name: 'Dit is geen geldige naam voor een remote: {arg}',
+    remote_exists: 'Er bestaat al een remote met deze naam: {arg}',
+    unknown_remote: 'Onbekende remote: {arg}',
+    no_operation: 'Er loopt geen merge, rebase, cherry-pick of revert.',
+    operation_in_progress: 'Er loopt nog een merge, rebase, cherry-pick of revert. Rond die eerst af of breek hem af.',
+    partial_not_possible: 'Regels van {arg} kun je niet los kiezen. Stage of gooi het hele bestand weg.',
+    nothing_selected: 'Er zijn geen gewijzigde regels gekozen.',
+    stash_moved: 'De lijst met opzijgezette wijzigingen is intussen veranderd. Kijk opnieuw.',
+    nothing_to_save: 'Er is niets om opzij te zetten.',
+    conflict_choices: 'Kies eerst voor elk conflict een versie.',
+    lease_changed: 'Iemand anders heeft intussen naar deze branch gepusht. Er is niets overschreven. Haal op, bekijk hun werk en probeer het opnieuw.',
+    trash_failed: 'De map kon niet naar de prullenbak: {arg}',
+  });
+  Object.assign(NL, {
+    'Remove {name}…': '{name} verwijderen…',
+    'Actions for {name}': 'Acties voor {name}',
+    'Actions': 'Acties',
+    'Resolve': 'Oplossen',
+    'Discard changes: {path}': 'Wijzigingen weggooien: {path}',
+    'Discard changes…': 'Wijzigingen weggooien…',
+    'Unstage lines': 'Regels unstagen',
+    'Stage lines': 'Regels stagen',
+    'Discard lines': 'Regels weggooien',
+    'Clear': 'Wissen',
+    'The staged changes are added to the last commit.': 'De gestagede wijzigingen komen bij de laatste commit.',
+    'Only the message of the last commit changes.': 'Alleen het bericht van de laatste commit verandert.',
+    'Put aside': 'Opzijgezet',
+    'and {n} more': 'en nog {n}',
+    '{name} (current)': '{name} (huidige)',
+    'New branch': 'Nieuwe branch',
+    'Start with feature/, bugfix/ or release/ and your team, so it lands in the right group.': 'Begin met feature/, bugfix/ of release/ en je team, dan komt hij in de juiste groep.',
+    'Start from': 'Beginnen vanaf',
+    'Check it out right away': 'Meteen uitchecken',
+    'Push it and set the upstream': 'Pushen en de upstream instellen',
+    'Puts the branch on the remote so others can see it.': 'Zet de branch op de remote, zodat anderen hem zien.',
+    'Create branch': 'Branch maken',
+    'Creating branch': 'Branch maken',
+    'Branch {name} created and pushed to {upstream}.': 'Branch {name} gemaakt en gepusht naar {upstream}.',
+    'Branch {name} created.': 'Branch {name} gemaakt.',
+    'Rename branch': 'Branch hernoemen',
+    'New name': 'Nieuwe naam',
+    'Rename it on the remote too': 'Ook op de remote hernoemen',
+    'Pushes the new name, deletes {upstream} and sets the upstream. Others who have the old name checked out need to fetch again.': 'Pusht de nieuwe naam, verwijdert {upstream} en stelt de upstream in. Wie de oude naam heeft uitgecheckt, moet opnieuw ophalen.',
+    'Rename': 'Hernoemen',
+    'Renaming': 'Hernoemen',
+    '{old} is now called {name}.': '{old} heet nu {name}.',
+    'Delete branch': 'Branch verwijderen',
+    'Checking what exists only on this branch…': 'Kijken wat alleen op deze branch staat…',
+    'They are not merged into another branch and not pushed.': 'Ze zijn niet in een andere branch gemerged en niet gepusht.',
+    'Every commit is also on another branch or remote': 'Elke commit staat ook op een andere branch of remote',
+    '{name} will be deleted.': '{name} wordt verwijderd.',
+    'Delete it on the remote too': 'Ook op de remote verwijderen',
+    'Right after deleting, you can undo it from the message that appears.': 'Direct na het verwijderen kun je het ongedaan maken vanuit de melding die verschijnt.',
+    'Delete anyway': 'Toch verwijderen',
+    'Delete': 'Verwijderen',
+    'Deleting': 'Verwijderen',
+    'Branch {name} deleted.': 'Branch {name} verwijderd.',
+    'Undo': 'Ongedaan maken',
+    'Restoring': 'Terugzetten',
+    'Branch {name} is back.': 'Branch {name} is terug.',
+    'Delete on the remote': 'Verwijderen op de remote',
+    '{name} will be deleted on the remote. Everyone who fetches loses it; local branches stay.': '{name} wordt op de remote verwijderd. Wie ophaalt, raakt hem kwijt; lokale branches blijven.',
+    '{name} was deleted on the remote.': '{name} is op de remote verwijderd.',
+    'HEAD is detached. Switch to a branch first.': 'HEAD staat los van een branch. Wissel eerst naar een branch.',
+    'Merge or rebase': 'Mergen of rebasen',
+    'Checking…': 'Controleren…',
+    'You have local changes': 'Je hebt lokale wijzigingen',
+    'Commit or stash them first.': 'Commit ze of zet ze eerst opzij.',
+    'The working tree is clean': 'De werkmap is schoon',
+    '{other} has nothing new for {cur}': '{other} heeft niets nieuws voor {cur}',
+    'you resolve them in Tak.': 'die los je op in Tak.',
+    'No conflicts expected': 'Geen conflicten verwacht',
+    'Rebasing rewrites them; the next push needs a force push, which Tak asks you to confirm.': 'Rebasen herschrijft ze; de volgende push wordt een force push, die Tak eerst aan je vraagt.',
+    '{cur} only moves forward; no merge commit is needed': '{cur} schuift alleen vooruit; er is geen mergecommit nodig',
+    'How': 'Hoe',
+    'Merge': 'Mergen',
+    'Rebase': 'Rebasen',
+    'Replay the commits of {cur} on top of {other}.': 'Zet de commits van {cur} opnieuw neer bovenop {other}.',
+    'Merge {other} into {cur}.': 'Merge {other} in {cur}.',
+    'Rebasing': 'Rebasen',
+    'Merging': 'Mergen',
+    '{cur} is rebased onto {other}.': '{cur} is gerebased op {other}.',
+    '{other} is merged into {cur}.': '{other} is gemerged in {cur}.',
+    'New branch from here…': 'Nieuwe branch vanaf hier…',
+    'Merge into {cur}…': 'Mergen in {cur}…',
+    'Rebase {cur} onto {other}…': '{cur} rebasen op {other}…',
+    'Rename…': 'Hernoemen…',
+    'Push to the remote': 'Naar de remote pushen',
+    'Branch {name} is pushed to {upstream}.': 'Branch {name} is gepusht naar {upstream}.',
+    'Delete…': 'Verwijderen…',
+    'Delete on the remote…': 'Verwijderen op de remote…',
+    'Remotes': 'Remotes',
+    'Remotes…': 'Remotes…',
+    'New address for {name}': 'Nieuw adres voor {name}',
+    'Saving': 'Opslaan',
+    'New name for {name}': 'Nieuwe naam voor {name}',
+    'Remove? Click again': 'Verwijderen? Klik nog eens',
+    'Removing': 'Verwijderen',
+    'Remove': 'Verwijderen',
+    'Change': 'Wijzigen',
+    'This repository has no remotes yet.': 'Deze repository heeft nog geen remotes.',
+    'Add a remote': 'Een remote toevoegen',
+    'Address': 'Adres',
+    'Only https and ssh addresses. After adding, Tak fetches its branches.': 'Alleen https- en ssh-adressen. Na het toevoegen haalt Tak de branches op.',
+    'Add': 'Toevoegen',
+    'Adding remote': 'Remote toevoegen',
+    'Added, but fetching failed: {error}': 'Toegevoegd, maar ophalen mislukte: {error}',
+    'Put changes aside': 'Wijzigingen opzijzetten',
+    'Put aside…': 'Opzijzetten…',
+    'Description': 'Omschrijving',
+    'What were you working on?': 'Waar was je mee bezig?',
+    'Include new files': 'Nieuwe bestanden ook',
+    'Keep staged changes staged': 'Gestagede wijzigingen gestaged laten',
+    'The staged changes stay in place and are also saved.': 'De gestagede wijzigingen blijven staan en worden ook bewaard.',
+    'Your working tree is clean afterwards, so you can switch branches. Bring the changes back from Stashes in the sidebar.': 'Je werkmap is daarna schoon, zodat je van branch kunt wisselen. Haal de wijzigingen terug via Opzijgezet in de zijbalk.',
+    'Putting aside': 'Opzijzetten',
+    'Your changes are put aside.': 'Je wijzigingen staan opzij.',
+    'Discard all changes': 'Alle wijzigingen weggooien',
+    'Discard all…': 'Alles weggooien…',
+    'Discard changes': 'Wijzigingen weggooien',
+    'These files go back to how they are in the last commit.': 'Deze bestanden gaan terug naar hoe ze in de laatste commit staan.',
+    'new, will be removed': 'nieuw, wordt verwijderd',
+    'A file has a conflict': 'Een bestand heeft een conflict',
+    'Resolve it first.': 'Los het eerst op.',
+    'Safety net': 'Vangnet',
+    'Tak puts a copy under Stashes first, so you can bring it back if you change your mind.': 'Tak zet eerst een kopie bij Opzijgezet, zodat je het terug kunt halen als je je bedenkt.',
+    'Tak puts a copy under Stashes first.': 'Tak zet eerst een kopie bij Opzijgezet.',
+    'Discard': 'Weggooien',
+    'Discarding': 'Weggooien',
+    'Discarded. A copy is under Stashes.': 'Weggegooid. Er staat een kopie bij Opzijgezet.',
+    'Bringing changes back': 'Wijzigingen terughalen',
+    'Your changes are back.': 'Je wijzigingen zijn terug.',
+    'Throw away': 'Weggooien',
+    '“{name}” is removed from Stashes. This cannot be undone.': '“{name}” verdwijnt uit Opzijgezet. Dit kan niet ongedaan worden.',
+    'Throwing away': 'Weggooien',
+    'Thrown away.': 'Weggegooid.',
+    'Stashes': 'Opzijgezet',
+    'See what is in it': 'Bekijk wat erin zit',
+    'Bring back: {name}': 'Terughalen: {name}',
+    'Bring back and remove from the list': 'Terughalen en uit de lijst halen',
+    'Throw away: {name}': 'Weggooien: {name}',
+    'Nothing put aside.': 'Niets opzijgezet.',
+    'Force push': 'Force push',
+    '{branch} and its remote have gone apart, for example after an amend, rebase or reset. A normal push is not possible.': '{branch} en zijn remote zijn uit elkaar gelopen, bijvoorbeeld na een amend, rebase of reset. Een gewone push kan niet.',
+    'They disappear from the remote branch.': 'Ze verdwijnen van de remote branch.',
+    'Safe against other people’s work': 'Veilig voor werk van anderen',
+    'Tak pushes with a lease: if someone else pushed in the meantime, nothing is overwritten and you get a message.': 'Tak pusht met een lease: heeft iemand anders intussen gepusht, dan wordt er niets overschreven en krijg je een melding.',
+    'Pushed with force.': 'Met force gepusht.',
+    'Revert': 'Revert',
+    'Cherry-pick': 'Cherry-pick',
+    'Applies without conflicts': 'Past zonder conflicten',
+    'Makes a new commit on {cur} that undoes this change. The history stays intact.': 'Maakt een nieuwe commit op {cur} die deze wijziging terugdraait. De historie blijft heel.',
+    'Takes over this change as a new commit on {cur}.': 'Neemt deze wijziging over als nieuwe commit op {cur}.',
+    'Reverting': 'Terugdraaien',
+    'Cherry-picking': 'Cherry-picken',
+    '{id} is reverted.': '{id} is teruggedraaid.',
+    '{id} is cherry-picked onto {cur}.': '{id} is gecherry-pickt op {cur}.',
+    'Reset to here': 'Terugzetten naar hier',
+    'Reset to here…': 'Terugzetten naar hier…',
+    'No commits leave {cur}': 'Er verdwijnen geen commits van {cur}',
+    'The next push then needs a force push, which Tak asks you to confirm.': 'De volgende push wordt dan een force push, die Tak eerst aan je vraagt.',
+    'Your local changes are saved first': 'Je lokale wijzigingen worden eerst bewaard',
+    'They go under Stashes.': 'Ze komen bij Opzijgezet.',
+    'Move {cur} to {id} “{subject}”.': 'Zet {cur} op {id} “{subject}”.',
+    'Soft': 'Zacht',
+    'The commits disappear; their changes stay staged.': 'De commits verdwijnen; hun wijzigingen blijven gestaged.',
+    'Mixed': 'Gemengd',
+    'The commits disappear; their changes stay in your working tree.': 'De commits verdwijnen; hun wijzigingen blijven in je werkmap.',
+    'Hard': 'Hard',
+    'The commits and your local changes disappear. Tak saves your local changes under Stashes first.': 'De commits en je lokale wijzigingen verdwijnen. Tak bewaart je lokale wijzigingen eerst bij Opzijgezet.',
+    'Reset': 'Terugzetten',
+    'Resetting': 'Terugzetten',
+    '{cur} is now at {id}.': '{cur} staat nu op {id}.',
+    'Bring back': 'Terughalen',
+    'commit {id}': 'commit {id}',
+    'Branch from here': 'Branch vanaf hier',
+    'Base': 'Basis',
+    'Your commit': 'Jouw commit',
+    'Your branch': 'Jouw branch',
+    'Incoming': 'Binnenkomend',
+    'From the stash': 'Uit Opzijgezet',
+    '{file} is resolved.': '{file} is opgelost.',
+    'Finishing': 'Afronden',
+    'Finish': 'Afronden',
+    'The next commit also has conflicts. Resolve them here.': 'De volgende commit heeft ook conflicten. Los ze hier op.',
+    'Done.': 'Klaar.',
+    'Abort': 'Afbreken',
+    'Everything goes back to how it was before you started. Choices you made here are lost.': 'Alles gaat terug naar hoe het was voordat je begon. Keuzes die je hier maakte, gaan verloren.',
+    'Aborting': 'Afbreken',
+    'Aborted. Everything is as it was.': 'Afgebroken. Alles is zoals het was.',
+    'Conflicts after bringing changes back': 'Conflicten na het terughalen van wijzigingen',
+    'Rebasing {cur} · commit {n} of {m}': '{cur} rebasen · commit {n} van {m}',
+    'Rebasing {cur}': '{cur} rebasen',
+    'Cherry-pick onto {cur}': 'Cherry-pick op {cur}',
+    'Revert on {cur}': 'Revert op {cur}',
+    'Merging into {cur}': 'Mergen in {cur}',
+    'All conflicts are resolved. Finish to complete it.': 'Alle conflicten zijn opgelost. Rond af om het te voltooien.',
+    'Choose per block which version stays, or abort; then everything is as it was.': 'Kies per blok welke versie blijft, of breek af; dan is alles zoals het was.',
+    'All conflicts are resolved. The changes are still under Stashes; throw them away there when you no longer need them.': 'Alle conflicten zijn opgelost. De wijzigingen staan nog bij Opzijgezet; gooi ze daar weg als je ze niet meer nodig hebt.',
+    'No conflicts left.': 'Geen conflicten meer.',
+    'Keep {side} for the whole file': '{side} houden voor het hele bestand',
+    'Delete the file ({side})': 'Het bestand verwijderen ({side})',
+    'Resolving': 'Oplossen',
+    'This file was deleted on one side ({side}) and changed on the other.': 'Dit bestand is aan één kant verwijderd ({side}) en aan de andere kant gewijzigd.',
+    'This file cannot be merged line by line (for example a binary file). Choose a whole version.': 'Dit bestand kan niet per regel samengevoegd worden (bijvoorbeeld een binair bestand). Kies een hele versie.',
+    'Edit the result by hand. Remove the conflict markers before you mark it as resolved.': 'Pas het resultaat met de hand aan. Haal de conflictmarkeringen weg voordat je het als opgelost markeert.',
+    'Mark as resolved': 'Markeren als opgelost',
+    'Back to choosing': 'Terug naar kiezen',
+    'Conflict {n}': 'Conflict {n}',
+    'Both': 'Allebei',
+    '{n} of {m} conflicts chosen': '{n} van {m} conflicten gekozen',
+    'Edit by hand': 'Met de hand aanpassen',
+    'Result': 'Resultaat',
+    'Remove repository': 'Repository verwijderen',
+    'Checking what exists only in this folder…': 'Kijken wat alleen in deze map staat…',
+    'The folder could not be checked': 'De map kon niet gecontroleerd worden',
+    'No local changes': 'Geen lokale wijzigingen',
+    'Every commit is pushed': 'Elke commit is gepusht',
+    'Remove from the list only': 'Alleen uit de lijst halen',
+    'The folder stays. You can open it again later.': 'De map blijft staan. Je kunt hem later weer openen.',
+    'Move the folder to the Recycle Bin': 'De map naar de prullenbak verplaatsen',
+    'Removes it from the list and puts the whole folder in the Recycle Bin.': 'Haalt hem uit de lijst en zet de hele map in de prullenbak.',
+    'Whatever is not pushed then only exists in the Recycle Bin.': 'Wat niet gepusht is, staat daarna alleen nog in de prullenbak.',
+    'Move to the Recycle Bin': 'Naar de prullenbak',
+    'Remove from the list': 'Uit de lijst halen',
+    '{name} is in the Recycle Bin.': '{name} staat in de prullenbak.',
+    '{name} is removed from the list.': '{name} is uit de lijst gehaald.',
+    'Unstage block': 'Blok unstagen',
+    'Stage block': 'Blok stagen',
+    'Discard block': 'Blok weggooien',
+    'Choose line: {text}': 'Regel kiezen: {text}',
+    'Amending': 'Aanpassen',
+    'The last commit is now {id}.': 'De laatste commit is nu {id}.',
+    '1 line chosen': '1 regel gekozen',
+    '{n} lines chosen': '{n} regels gekozen',
+    'Amend and push': 'Aanpassen en pushen',
+    'Amend last commit': 'Laatste commit aanpassen',
+    'Amend the last commit': 'De laatste commit aanpassen',
+    'This commit is already pushed. After amending, pushing needs a force push, which Tak asks you to confirm.': 'Deze commit is al gepusht. Na het aanpassen wordt pushen een force push, die Tak eerst aan je vraagt.',
+    '1 commit exists only on this branch': '1 commit staat alleen op deze branch',
+    '{n} commits exist only on this branch': '{n} commits staan alleen op deze branch',
+    '1 new commit from {other}': '1 nieuwe commit van {other}',
+    '{n} new commits from {other}': '{n} nieuwe commits van {other}',
+    'A conflict is expected in 1 file': 'Er wordt een conflict verwacht in 1 bestand',
+    'Conflicts are expected in {n} files': 'Er worden conflicten verwacht in {n} bestanden',
+    '1 of your commits is already pushed': '1 van je commits is al gepusht',
+    '{n} of your commits are already pushed': '{n} van je commits zijn al gepusht',
+    'Stopped on a conflict in 1 file. Resolve it here.': 'Gestopt op een conflict in 1 bestand. Los het hier op.',
+    'Stopped on conflicts in {n} files. Resolve them here.': 'Gestopt op conflicten in {n} bestanden. Los ze hier op.',
+    '1 commit on the remote will be replaced': '1 commit op de remote wordt vervangen',
+    '{n} commits on the remote will be replaced': '{n} commits op de remote worden vervangen',
+    '1 commit leaves {cur}': '1 commit verdwijnt van {cur}',
+    '{n} commits leave {cur}': '{n} commits verdwijnen van {cur}',
+    '1 of them is already pushed': '1 daarvan is al gepusht',
+    '{n} of them are already pushed': '{n} daarvan zijn al gepusht',
+    '1 file has a conflict.': '1 bestand heeft een conflict.',
+    '{n} files have conflicts.': '{n} bestanden hebben conflicten.',
+    '1 file has local changes': '1 bestand heeft lokale wijzigingen',
+    '{n} files have local changes': '{n} bestanden hebben lokale wijzigingen',
+    '1 commit on {branch} is not pushed': '1 commit op {branch} is niet gepusht',
+    '{n} commits on {branch} are not pushed': '{n} commits op {branch} zijn niet gepusht',
+    '1 stash': '1 keer opzijgezet',
+    '{n} stashes': '{n} keer opzijgezet',
+    '1 changed line in {file} goes back to how it is in the index.': '1 gewijzigde regel in {file} gaat terug naar hoe hij in de index staat.',
+    '{n} changed lines in {file} go back to how they are in the index.': '{n} gewijzigde regels in {file} gaan terug naar hoe ze in de index staan.',
+    'Resolve conflicts': 'Conflicten oplossen',
+    'Which changes': 'Welke wijzigingen',
+    'Not staged': 'Niet gestaged',
+    'Staged': 'Gestaged',
+    'Conflicts': 'Conflicten',
+    'Files with conflicts': 'Bestanden met conflicten',
+    'Put changes aside': 'Wijzigingen opzijzetten',
+  });
   const FIELDS_NL = { name: 'naam', email: 'e-mail', 'key path': 'sleutelpad', username: 'gebruikersnaam' };
 
   const state = {
@@ -560,7 +854,7 @@
     selected: null, // geselecteerde branch in het menu links
     pins: [],
     pinDirs: [], // vastgepinde groepen per sectie, zoals 'remote:origin|feature/team'
-    sideWidth: Number(prefs.get('tak.sideWidth', 280)) || 280,
+    sideWidth: Number(prefs.get('tak.sideWidth', 336)) || 336, // standaard 20% breder dan eerst (280)
     find: { query: '', index: 0 },
     collapsed: prefs.get('tak.collapsed', {}),
     histClosed: false,
@@ -580,6 +874,8 @@
     results: {}, // laatste uitkomst per regel: { steps, applied }
     ruleSel: null,
     ruleForm: false,
+    branchMenu: null, // naam van de branch waarvan het ⋯-menu open is
+    amend: null, // { message, pushed } als "laatste commit aanpassen" aan staat
   };
 
   function fill(text, vars) {
@@ -672,6 +968,12 @@
     search: ['c:11,11,6.5', 'M16 16l4.5 4.5'],
     clock: ['c:12,12,9', 'M12 7v5l3 2'],
     copy: ['M9 9h11v11H9z', 'M5 15H4V4h11v1'],
+    x: ['M6 6l12 12', 'M18 6L6 18'],
+    undo: ['M9 14L4 9l5-5', 'M4 9h10.5a5.5 5.5 0 0 1 0 11H11'],
+    branch: ['c:6,6,2.5', 'c:6,18,2.5', 'c:18,8,2.5', 'M6 8.5v7', 'M18 10.5c0 4-6 3-11 6'],
+    more: ['c:5,12,1', 'c:12,12,1', 'c:19,12,1'],
+    plus: ['M12 5v14', 'M5 12h14'],
+    stash: ['M4 8h16v12H4z', 'M2 4h20v4H2z', 'M10 12h4'],
   };
 
   const KIND = {
@@ -708,6 +1010,7 @@
     toast.setAttribute('role', kind === 'error' ? 'alert' : 'status');
     $('toast-icon').replaceChildren(icon(kind === 'error' ? ICONS.warn : kind === 'ok' ? ICONS.okCircle : ICONS.info, 18));
     $('toast-text').textContent = text;
+    $('toast-action').hidden = true;
     toast.hidden = false;
     // Een fout blijft staan tot je hem sluit; de rest verdwijnt vanzelf.
     if (kind !== 'error') state.toastTimer = setTimeout(hideNote, 6000);
@@ -932,6 +1235,16 @@
   }
   function closeMenu() {
     if (!state.menu) return;
+    if (state.menu === 'branch') {
+      const name = state.branchMenu;
+      state.menu = null;
+      state.branchMenu = null;
+      renderMenus();
+      renderBranches();
+      const back = [...document.querySelectorAll('.branch-more')].find((b) => b.dataset.branch === name);
+      if (back) back.focus();
+      return;
+    }
     const button = $(state.menu === 'repo' ? 'repo-btn' : 'acc-btn');
     state.menu = null;
     renderMenus();
@@ -950,11 +1263,14 @@
     if (!state.recent.length) return [h('div', { class: 'empty', text: t('No repositories opened yet.') })];
     return state.recent.map((path) => {
       const current = path === state.repo;
-      return h('button', { type: 'button', class: `item${current ? ' current' : ''}`, 'aria-pressed': String(current), onclick: () => openRepo(path) },
-        h('span', { class: 'col' },
-          h('span', { class: current ? 'strong' : '', text: baseName(path) }),
-          h('span', { class: 'mono muted', text: path })),
-        current ? icon(ICONS.check) : null);
+      const label = t('Remove {name}…', { name: baseName(path) });
+      return h('div', { class: 'recent-row' },
+        h('button', { type: 'button', class: `item grow${current ? ' current' : ''}`, 'aria-pressed': String(current), onclick: () => openRepo(path) },
+          h('span', { class: 'col' },
+            h('span', { class: current ? 'strong' : '', text: baseName(path) }),
+            h('span', { class: 'mono muted', text: path })),
+          current ? icon(ICONS.check) : null),
+        h('button', { type: 'button', class: 'btn icon ghost recent-remove', 'aria-label': label, title: label, disabled: !!state.busy, onclick: () => removeRepo(path) }, icon(ICONS.trash, 16)));
     });
   }
 
@@ -1034,7 +1350,13 @@
         h('span', { class: 'small muted', text: branchMeta(b) })),
       selected ? icon(ICONS.right, 14) : null),
       h('button', { type: 'button', class: `pin${pinned ? ' on' : ''}`, 'aria-label': pinLabel, title: pinLabel, 'aria-pressed': String(pinned), onclick: () => togglePin(b.name) },
-        icon(ICONS.pin, 16, pinned ? { fill: 'currentColor' } : {})));
+        icon(ICONS.pin, 16, pinned ? { fill: 'currentColor' } : {})),
+      h('button', {
+        type: 'button', class: `branch-more${state.branchMenu === b.name ? ' on' : ''}`, 'data-branch': b.name, 'aria-haspopup': 'menu',
+        'aria-expanded': String(state.branchMenu === b.name), 'aria-label': t('Actions for {name}', { name: b.name }), title: t('Actions'),
+        onclick: () => openBranchMenu(b),
+      }, icon(ICONS.more, 16)),
+      branchMenu(b));
   }
 
   /// Bouwt een boom uit de delen van de naam tussen de schuine strepen:
@@ -1150,7 +1472,9 @@
           closed ? null : h('div', { class: 'folder-kids' }, sectionKids(mine, `remote:${name}`, true)));
       });
     groups.push(branchGroup('remote', t('Branches · remote'), remote.length, remoteKids));
+    groups.push(stashGroup());
     $('branch-groups').replaceChildren(...groups);
+    $('branch-new').disabled = !!state.busy;
   }
 
   // ---------- Remote branch zoeken ----------
@@ -1228,6 +1552,8 @@
     { id: 'search', action: 'Search the history', ...PC('Ctrl', 'F') },
     { id: 'fetch', action: 'Fetch all remotes', ...PC('Ctrl', 'Shift', 'F') },
     { id: 'pull', action: 'Pull the current branch', ...PC('Ctrl', 'Shift', 'P') },
+    { id: 'branch', action: 'New branch', ...PC('Ctrl', 'B') },
+    { id: 'stash', action: 'Put changes aside', ...PC('Ctrl', 'Shift', 'S') },
     { id: 'help', action: 'Show keyboard shortcuts', ...PC('?') },
     { action: 'Close a menu or window', ...PC('Esc') },
     { section: 'In the search window' },
@@ -1295,7 +1621,9 @@
         if (!state.snap.upstream) note(t('This branch has no upstream'), 'info');
         else pull();
       };
-    } else if (!mod && !event.altKey && event.key === '?' && !typing(event.target)) run = openKeys;
+    } else if (mod && !event.shiftKey && !event.altKey && key === 'b') run = () => newBranch();
+    else if (mod && event.shiftKey && !event.altKey && key === 's') run = stashDialog;
+    else if (!mod && !event.altKey && event.key === '?' && !typing(event.target)) run = openKeys;
     if (!run) return;
     event.preventDefault();
     run();
@@ -1332,7 +1660,10 @@
       },
       h('span', { class: 'mono path', text: path }),
       h('span', { class: `kind${change.conflicted ? ' conflict' : ''}`, text: partly ? `${kind} · ${t('partly staged')}` : kind }),
-      selected ? icon(ICONS.right, 14) : null));
+      selected ? icon(ICONS.right, 14) : null),
+      change.conflicted
+        ? h('button', { type: 'button', class: 'btn tiny', text: t('Resolve'), onclick: () => { setConflictFile(change.path); showPage('conflicts'); } })
+        : h('button', { type: 'button', class: 'btn icon ghost file-discard', 'aria-label': t('Discard changes: {path}', { path: change.path }), title: t('Discard changes…'), disabled: !!state.busy, onclick: () => discardDialog([change]) }, icon(ICONS.undo, 15)));
   }
 
   // Het voorbeeld hoort bij het laatst gekozen bestand; een antwoord op een eerdere vraag telt niet meer.
@@ -1346,22 +1677,64 @@
       renderPreview();
       return;
     }
+    const change = fileChange(file);
+    const view = pickView(change);
+    if (pv.forFile !== file || pv.view !== view) pv.sel = new Set();
+    pv.forFile = file;
+    pv.view = view;
     let diff;
     try {
-      diff = await invoke('file_diff', { path: state.repo, file });
+      // Een bestand met een conflict heeft geen losse kanten om per regel te stagen.
+      diff = change && change.conflicted
+        ? await invoke('file_diff', { path: state.repo, file })
+        : await invoke('diff_view', { path: state.repo, file, staged: view === 'staged' });
     } catch (e) {
       diff = { error: noticeText(e), lines: [], added: 0, removed: 0 };
     }
     if (request !== diffRequest) return;
     state.diff = diff;
+    // Regels die niet meer bestaan, kunnen niet gekozen blijven.
+    pv.sel = new Set([...pv.sel].filter((i) => diff.lines[i] && ['added', 'removed'].includes(diff.lines[i].kind)));
     renderPreview();
+  }
+
+  function setView(view) {
+    if (pv.view === view) return;
+    pv.view = view;
+    pv.sel = new Set();
+    state.diff = null;
+    renderPreview();
+    loadDiff();
   }
 
   function renderPreview() {
     const diff = state.diff;
+    const change = fileChange(state.file);
     $('preview-path').textContent = state.file || '';
     $('preview-stats').textContent = state.file && diff && !diff.error && !diff.binary ? `+${diff.added} −${diff.removed}` : '';
-    $('preview').replaceChildren(...(state.file ? diffNodes(diff) : [h('div', { class: 'empty muted', text: t('Select a file to see its changes.') })]));
+    const lineMode = !!change && !change.conflicted && !!diff && !diff.error && !diff.binary && !diff.truncated;
+    $('pv-view').hidden = !change || change.conflicted;
+    for (const [id, view, has] of [['pv-unstaged', 'unstaged', change && change.unstaged], ['pv-staged', 'staged', change && change.staged]]) {
+      const b = $(id);
+      b.className = `seg${pv.view === view ? ' on' : ''}`;
+      b.setAttribute('aria-pressed', String(pv.view === view));
+      b.disabled = !has;
+    }
+    const n = pv.sel.size;
+    const sel = [...pv.sel].sort((a, b) => a - b);
+    const canDiscard = pv.view === 'unstaged' && change && change.unstaged !== 'untracked';
+    $('pv-actions').replaceChildren(...(lineMode && n ? [
+      h('span', { class: 'small muted', text: t(n === 1 ? '1 line chosen' : '{n} lines chosen', { n }) }),
+      h('button', { type: 'button', class: 'btn tiny primary', disabled: !!state.busy, text: pv.view === 'staged' ? t('Unstage lines') : t('Stage lines'), onclick: () => lineAction(pv.view === 'staged' ? 'unstage' : 'stage', sel) }),
+      canDiscard ? h('button', { type: 'button', class: 'btn tiny warn-btn', disabled: !!state.busy, text: t('Discard lines'), onclick: () => discardLinesDialog(sel) }) : null,
+      h('button', { type: 'button', class: 'link small', text: t('Clear'), onclick: () => { pv.sel = new Set(); renderPreview(); } }),
+    ].filter(Boolean) : []));
+    let nodes;
+    if (!state.file) nodes = [h('div', { class: 'empty muted', text: t('Select a file to see its changes.') })];
+    else if (lineMode && diff.lines.length) nodes = previewNodes(diff, change);
+    else nodes = diffNodes(diff);
+    $('preview').classList.toggle('lines', lineMode);
+    $('preview').replaceChildren(...nodes);
   }
 
 
@@ -1376,6 +1749,8 @@
       ? t('{staged} of {total} staged. A tick stages the file.', { staged, total: plural(changes.length, 'file', 'files') })
       : t('Your working tree is clean.');
     $('all-row').hidden = !changes.length;
+    $('stash-btn').disabled = !!state.busy || !changes.length || conflicts > 0;
+    $('discard-all-btn').disabled = !!state.busy || !changes.length || conflicts > 0;
     const all = $('all-check');
     all.checked = changes.length > 0 && changes.every((c) => c.staged && !c.unstaged);
     all.indeterminate = !all.checked && staged > 0;
@@ -1392,14 +1767,20 @@
   function renderCommitButton() {
     const snap = state.snap;
     const button = $('commit-btn');
-    button.textContent = t($('push-after').checked ? 'Commit and push' : 'Commit');
+    const amend = state.amend;
+    button.textContent = amend
+      ? t($('push-after').checked ? 'Amend and push' : 'Amend last commit')
+      : t($('push-after').checked ? 'Commit and push' : 'Commit');
     if (!snap) return;
+    $('amend').disabled = !!state.busy || !snap.commits.length || !!snap.operation;
     const staged = stagedCount();
     const conflicts = snap.changes.filter((c) => c.conflicted).length;
     const message = $('commit-msg').value.trim();
-    button.disabled = !!state.busy || !staged || !message || conflicts > 0;
+    button.disabled = !!state.busy || (!staged && !amend) || !message || conflicts > 0 || (amend && amend.loading);
+    $('amend-note').hidden = !(amend && amend.pushed);
     let hint = '';
     if (conflicts) hint = t('Resolve {n} first.', { n: plural(conflicts, 'conflict', 'conflicts') });
+    else if (amend) hint = staged ? t('The staged changes are added to the last commit.') : t('Only the message of the last commit changes.');
     else if (!snap.changes.length) hint = '';
     else if (!staged) hint = t('Stage at least one file to commit.');
     else if (!message) hint = t('Write a commit message.');
@@ -1522,9 +1903,11 @@
     $('page-pipelines').hidden = state.page !== 'pipelines';
     $('page-commit').hidden = state.page !== 'commit';
     $('page-file').hidden = state.page !== 'file';
+    $('page-conflicts').hidden = state.page !== 'conflicts';
+    $('remotes-open').disabled = !state.snap;
     for (const page of ['history', 'rules', 'terminal', 'pipelines']) {
-      // Commitdetails en bestand horen bij de historie.
-      const on = state.page === page || (page === 'history' && ['commit', 'file'].includes(state.page));
+      // Commitdetails, bestand en conflicten horen bij de historie.
+      const on = state.page === page || (page === 'history' && ['commit', 'file', 'conflicts'].includes(state.page));
       $(`nav-${page}`).className = `nav-item${on ? ' on' : ''}`;
       if (on) $(`nav-${page}`).setAttribute('aria-current', 'page');
       else $(`nav-${page}`).removeAttribute('aria-current');
@@ -1535,6 +1918,8 @@
     renderClone();
     renderCommit();
     renderFile();
+    renderOpBanner();
+    renderConflicts();
     $('welcome-clone').disabled = !!state.busy;
   }
 
@@ -2740,6 +3125,7 @@
   const insp = {
     search: { query: '', field: 'all', allBranches: true, results: null, loading: false, error: null, seq: 0, timer: null },
     commit: null, // details van de geopende commit
+    isStash: false, // de geopende "commit" is iets dat opzij is gezet
     commitId: null,
     commitError: null,
     cfile: null, // geselecteerd bestand in de commit
@@ -2829,7 +3215,8 @@
 
   // --- Commitdetails
 
-  async function openCommit(id) {
+  async function openCommit(id, opts = {}) {
+    insp.isStash = !!opts.stash;
     insp.commitId = id;
     insp.commit = null;
     insp.commitError = null;
@@ -2899,6 +3286,9 @@
     const index = list.findIndex((c) => c.id === insp.commitId);
     $('cm-newer').disabled = index <= 0;
     $('cm-older').disabled = index < 0 || index >= list.length - 1;
+    $('cm-newer').hidden = insp.isStash;
+    $('cm-older').hidden = insp.isStash;
+    $('cm-kind').textContent = insp.isStash ? t('Put aside') : '';
     const body = $('cm-body');
     if (insp.commitError) {
       body.replaceChildren(h('p', { class: 'warn-text', text: noticeText(insp.commitError) }));
@@ -2932,8 +3322,9 @@
         f.status === 'deleted' ? null : h('button', { type: 'button', class: 'btn icon ghost', 'aria-label': t('History and blame of {path}', { path: f.path }), title: t('History and blame'), onclick: () => openFile(f.path, 'commit') }, icon(ICONS.clock, 16)));
     });
     body.replaceChildren(
+      h('div', { class: 'row cm-actions', role: 'group', 'aria-label': t('Actions') }, commitActions(c)),
       h('div', { class: 'col' },
-        h('h2', { class: 'cm-subject', text: c.subject }),
+        h('h2', { class: 'cm-subject', text: insp.isStash ? stashLabel({ message: c.subject }) : c.subject }),
         c.body ? h('p', { class: 'cm-message', text: c.body }) : null,
         h('div', { class: 'row' }, refBadges(c))),
       h('dl', { class: 'cm-meta' },
@@ -3096,6 +3487,1048 @@
     Object.assign(insp, { commit: null, commitId: null, file: null, fhist: null, blame: null });
   }
 
+  // ---------- Vensters voor acties ----------
+  // Eén dialoog voor alle acties: een titel, een inhoud die opnieuw getekend kan worden
+  // (bijvoorbeeld als een controle binnen is) en knoppen. Invoer staat in `dlg.form`,
+  // zodat opnieuw tekenen niets kwijtraakt.
+
+  const dlg = { render: null, form: {} };
+
+  function openDialog(title, render, form = {}) {
+    dlg.render = render;
+    dlg.form = form;
+    $('act-title').textContent = title;
+    $('act-note').textContent = '';
+    drawDialog();
+    if (!$('act-dialog').hasAttribute('open')) $('act-dialog').showModal();
+    const first = $('act-body').querySelector('input:not([type=checkbox]):not([type=radio]), textarea');
+    if (first) first.focus();
+  }
+
+  function drawDialog() {
+    if (!dlg.render) return;
+    const { body, buttons } = dlg.render(dlg.form);
+    $('act-body').replaceChildren(...body.flat().filter(Boolean));
+    $('act-buttons').replaceChildren(...buttons.filter(Boolean));
+  }
+
+  function closeDialog() {
+    if ($('act-dialog').hasAttribute('open')) $('act-dialog').close();
+    dlg.render = null;
+  }
+
+  /// Voert de actie van een dialoog uit. Bij een fout blijft de dialoog open met de melding.
+  async function dialogRun(label, fn) {
+    let ok = false;
+    $('act-note').textContent = '';
+    if (state.busy) return false;
+    state.busy = label;
+    renderAll();
+    drawDialog();
+    try {
+      await fn();
+      ok = true;
+    } catch (e) {
+      $('act-note').textContent = noticeText(e);
+    } finally {
+      state.busy = null;
+      renderAll();
+    }
+    if (ok) closeDialog();
+    else drawDialog();
+    return ok;
+  }
+
+  const CHECK_ICON = { ok: () => icon(ICONS.check, 16), warn: () => icon(ICONS.warn, 16), bad: () => icon(ICONS.x, 16), wait: () => icon(ICONS.info, 16) };
+
+  /// Een lijst controles: [toestand, tekst, toelichting?, extra elementen?].
+  function checks(items) {
+    return h('ul', { class: 'checks' }, items.filter(Boolean).map(([kind, text, detail, extra]) =>
+      h('li', { class: kind },
+        h('span', { class: 'check-icon', 'aria-hidden': 'true' }, CHECK_ICON[kind]()),
+        h('span', { class: 'col tight' }, h('span', { text }), detail ? h('span', { class: 'small muted', text: detail }) : null, extra || null))));
+  }
+
+  function textField(label, key, opts = {}) {
+    return h('div', { class: 'field' },
+      h('label', { for: `dlg-${key}`, class: 'small strong', text: label }),
+      h('input', {
+        id: `dlg-${key}`, type: 'text', class: opts.mono ? 'mono' : null, value: dlg.form[key] || '', autocomplete: 'off', spellcheck: 'false',
+        placeholder: opts.placeholder || null, oninput: (e) => { dlg.form[key] = e.target.value; if (opts.live) drawDialogButtons(); },
+      }),
+      opts.hint ? h('span', { class: 'small muted', text: opts.hint }) : null);
+  }
+
+  function drawDialogButtons() {
+    if (!dlg.render) return;
+    const { buttons } = dlg.render(dlg.form);
+    $('act-buttons').replaceChildren(...buttons.filter(Boolean));
+  }
+
+  function tickField(label, key, hint, disabled) {
+    return h('label', { class: 'check top' },
+      h('input', { type: 'checkbox', checked: !!dlg.form[key], disabled: !!disabled, onchange: (e) => { dlg.form[key] = e.target.checked; drawDialog(); } }),
+      h('span', { class: 'col tight' }, h('span', { text: label }), hint ? h('span', { class: 'small muted', text: hint }) : null));
+  }
+
+  function radioField(name, key, value, label, hint, danger) {
+    const on = dlg.form[key] === value;
+    return h('label', { class: `radio-card${on ? ' on' : ''}${danger ? ' danger' : ''}` },
+      h('input', { type: 'radio', name, checked: on, onchange: () => { dlg.form[key] = value; drawDialog(); } }),
+      h('span', { class: 'col tight' }, h('span', { class: 'strong', text: label }), hint ? h('span', { class: 'small muted', text: hint }) : null));
+  }
+
+  function button(label, onclick, kind = '', disabled = false) {
+    return h('button', { type: 'button', class: `btn ${kind}`.trim(), text: label, disabled: disabled || !!state.busy, onclick });
+  }
+
+  function commitLines(list, max = 5) {
+    const items = list.slice(0, max).map((c) => h('li', {}, h('span', { class: 'mono', text: c.shortId }), ` ${c.subject}`));
+    if (list.length > max) items.push(h('li', { class: 'muted', text: t('and {n} more', { n: list.length - max }) }));
+    return h('ul', { class: 'commit-lines small' }, items);
+  }
+
+  const currentBranch = () => (state.snap && state.snap.branch) || null;
+  const shortBranch = (name) => (name && name.includes('/') && isRemote(name) ? name.slice(name.indexOf('/') + 1) : name);
+
+  // ---------- Branches ----------
+
+  function startOptions(extra) {
+    const snap = state.snap;
+    const opts = [];
+    if (extra) opts.push(extra);
+    if (snap.branch) opts.push({ value: snap.branch, label: t('{name} (current)', { name: snap.branch }) });
+    for (const b of snap.branches) if (b.name !== snap.branch) opts.push({ value: b.name, label: b.name });
+    return opts;
+  }
+
+  /// Nieuwe branch, vanaf de huidige branch, een andere branch of een commit.
+  function newBranch(start, startLabel) {
+    if (!state.snap) return;
+    const extra = start && !state.snap.branches.some((b) => b.name === start) ? { value: start, label: startLabel || start } : null;
+    const options = startOptions(extra);
+    const form = { name: '', start: start || (options[0] && options[0].value) || 'HEAD', checkout: true, publish: false };
+    openDialog(t('New branch'), (f) => ({
+      body: [
+        textField(t('Name'), 'name', { mono: true, placeholder: 'feature/team/topic', live: true,
+          hint: t('Start with feature/, bugfix/ or release/ and your team, so it lands in the right group.') }),
+        h('div', { class: 'field' },
+          h('label', { for: 'dlg-start', class: 'small strong', text: t('Start from') }),
+          h('select', { id: 'dlg-start', onchange: (e) => { f.start = e.target.value; } },
+            options.map((o) => h('option', { value: o.value, text: o.label, selected: o.value === f.start || null })))),
+        tickField(t('Check it out right away'), 'checkout'),
+        tickField(t('Push it and set the upstream'), 'publish', t('Puts the branch on the remote so others can see it.'), !state.snap.hasRemote),
+      ],
+      buttons: [
+        button(t('Create branch'), () => createBranch(f), 'primary', !f.name.trim()),
+        button(t('Cancel'), closeDialog),
+      ],
+    }), form);
+  }
+
+  async function createBranch(f) {
+    const name = f.name.trim();
+    let upstream = null;
+    const ok = await dialogRun(t('Creating branch'), async () => {
+      upstream = await invoke('branch_create', { path: state.repo, name, start: f.start, checkout: !!f.checkout, publish: !!f.publish });
+      if (f.checkout) state.selected = name;
+      await refresh();
+    });
+    if (ok) note(upstream ? t('Branch {name} created and pushed to {upstream}.', { name, upstream }) : t('Branch {name} created.', { name }), 'ok');
+  }
+
+  function renameBranch(b) {
+    const form = { name: b.name, remote: !!b.upstream };
+    openDialog(t('Rename branch'), (f) => ({
+      body: [
+        textField(t('New name'), 'name', { mono: true, live: true }),
+        b.upstream ? tickField(t('Rename it on the remote too'), 'remote',
+          t('Pushes the new name, deletes {upstream} and sets the upstream. Others who have the old name checked out need to fetch again.', { upstream: b.upstream })) : null,
+      ],
+      buttons: [
+        button(t('Rename'), async () => {
+          const name = f.name.trim();
+          const ok = await dialogRun(t('Renaming'), async () => {
+            await invoke('branch_rename', { path: state.repo, old: b.name, new: name, onRemote: !!f.remote });
+            if (state.selected === b.name) state.selected = name;
+            await refresh();
+          });
+          if (ok) note(t('{old} is now called {name}.', { old: b.name, name }), 'ok');
+        }, 'primary', !f.name.trim() || f.name.trim() === b.name),
+        button(t('Cancel'), closeDialog),
+      ],
+    }), form);
+  }
+
+  async function deleteBranch(b) {
+    const form = { remote: false, check: null };
+    openDialog(t('Delete branch'), (f) => {
+      const c = f.check;
+      const items = [];
+      if (!c) items.push(['wait', t('Checking what exists only on this branch…')]);
+      else if (c.error) items.push(['bad', noticeText(c.error)]);
+      else {
+        items.push(c.onlyHere.length
+          ? ['warn', t(c.onlyHere.length === 1 ? '1 commit exists only on this branch' : '{n} commits exist only on this branch', { n: c.onlyHere.length }),
+            t('They are not merged into another branch and not pushed.'), commitLines(c.onlyHere)]
+          : ['ok', t('Every commit is also on another branch or remote')]);
+      }
+      return {
+        body: [
+          h('p', { class: 'muted', text: t('{name} will be deleted.', { name: b.name }) }),
+          checks(items),
+          c && c.upstream ? tickField(t('Delete it on the remote too'), 'remote', c.upstream) : null,
+          h('p', { class: 'small muted', text: t('Right after deleting, you can undo it from the message that appears.') }),
+        ],
+        buttons: [
+          button(c && c.onlyHere.length ? t('Delete anyway') : t('Delete'), async () => {
+            let tip = null;
+            const ok = await dialogRun(t('Deleting'), async () => {
+              tip = await invoke('branch_delete', { path: state.repo, name: b.name, onRemote: !!f.remote });
+              state.pins = state.pins.filter((p) => p !== b.name);
+              await refresh();
+            });
+            if (ok) {
+              noteAction(t('Branch {name} deleted.', { name: b.name }), t('Undo'), () => act(t('Restoring'), async () => {
+                await invoke('branch_create', { path: state.repo, name: b.name, start: tip, checkout: false, publish: false });
+                await refresh();
+                note(t('Branch {name} is back.', { name: b.name }), 'ok');
+              }));
+            }
+          }, 'danger', !c || !!c.error),
+          button(t('Cancel'), closeDialog),
+        ],
+      };
+    }, form);
+    try {
+      form.check = await invoke('branch_delete_check', { path: state.repo, name: b.name });
+    } catch (e) {
+      form.check = { error: e };
+    }
+    drawDialog();
+  }
+
+  function deleteRemoteBranch(b) {
+    openDialog(t('Delete on the remote'), () => ({
+      body: [
+        p(t('{name} will be deleted on the remote. Everyone who fetches loses it; local branches stay.', { name: b.name })),
+      ],
+      buttons: [
+        button(t('Delete on the remote'), async () => {
+          const ok = await dialogRun(t('Deleting'), async () => {
+            await invoke('remote_branch_delete', { path: state.repo, name: b.name });
+            await invoke('fetch', { path: state.repo });
+            await refresh();
+          });
+          if (ok) note(t('{name} was deleted on the remote.', { name: b.name }), 'ok');
+        }, 'danger'),
+        button(t('Cancel'), closeDialog),
+      ],
+    }));
+  }
+
+  function p(text, cls = 'muted') {
+    return h('p', { class: cls, text });
+  }
+
+
+  // ---------- Merge en rebase ----------
+
+  async function mergeOrRebase(other, mode) {
+    const cur = currentBranch();
+    if (!cur) return note(t('HEAD is detached. Switch to a branch first.'), 'error');
+    const form = { mode: mode || 'merge', check: null };
+    openDialog(t('Merge or rebase'), (f) => {
+      const c = f.check;
+      const rebasing = f.mode === 'rebase';
+      const items = [];
+      if (!c) items.push(['wait', t('Checking…')]);
+      else if (c.error) items.push(['bad', noticeText(c.error)]);
+      else {
+        items.push(c.dirty ? ['bad', t('You have local changes'), t('Commit or stash them first.')] : ['ok', t('The working tree is clean')]);
+        items.push(c.incoming ? ['ok', t(c.incoming === 1 ? '1 new commit from {other}' : '{n} new commits from {other}', { n: c.incoming, other })]
+          : ['ok', t('{other} has nothing new for {cur}', { other, cur })]);
+        if (c.conflicts.length) items.push(['warn', t(c.conflicts.length === 1 ? 'A conflict is expected in 1 file' : 'Conflicts are expected in {n} files', { n: c.conflicts.length }), c.conflicts.join(', ') + ' — ' + t('you resolve them in Tak.')]);
+        else if (c.incoming) items.push(['ok', t('No conflicts expected')]);
+        if (rebasing && c.outgoingPushed) items.push(['warn', t(c.outgoingPushed === 1 ? '1 of your commits is already pushed' : '{n} of your commits are already pushed', { n: c.outgoingPushed }), t('Rebasing rewrites them; the next push needs a force push, which Tak asks you to confirm.')]);
+        if (!rebasing && c.fastForward && c.incoming) items.push(['ok', t('{cur} only moves forward; no merge commit is needed', { cur })]);
+      }
+      const blocked = !c || !!c.error || c.dirty || !c.incoming;
+      return {
+        body: [
+          h('div', { class: 'segs', role: 'group', 'aria-label': t('How') },
+            ['merge', 'rebase'].map((m) => h('button', { type: 'button', class: `seg${f.mode === m ? ' on' : ''}`, 'aria-pressed': String(f.mode === m), text: m === 'merge' ? t('Merge') : t('Rebase'), onclick: () => { f.mode = m; drawDialog(); } }))),
+          p(rebasing ? t('Replay the commits of {cur} on top of {other}.', { cur, other }) : t('Merge {other} into {cur}.', { cur, other })),
+          checks(items),
+        ],
+        buttons: [
+          button(rebasing ? t('Rebase') : t('Merge'), async () => {
+            let outcome = null;
+            const ok = await dialogRun(rebasing ? t('Rebasing') : t('Merging'), async () => {
+              outcome = await invoke(rebasing ? 'rebase' : 'merge', { path: state.repo, [rebasing ? 'onto' : 'other']: other });
+              await refresh();
+            });
+            if (ok) afterOutcome(outcome, rebasing ? t('{cur} is rebased onto {other}.', { cur, other }) : t('{other} is merged into {cur}.', { cur, other }));
+          }, 'primary', blocked),
+          button(t('Cancel'), closeDialog),
+        ],
+      };
+    }, form);
+    try {
+      form.check = await invoke('merge_check', { path: state.repo, other });
+    } catch (e) {
+      form.check = { error: e };
+    }
+    drawDialog();
+  }
+
+  /// Na een actie die conflicten kan geven: klaar, of naar de conflictenpagina.
+  function afterOutcome(outcome, doneText) {
+    if (outcome && outcome.conflicts && outcome.conflicts.length) {
+      setConflictFile(outcome.conflicts[0]);
+      showPage('conflicts');
+      note(t(outcome.conflicts.length === 1 ? 'Stopped on a conflict in 1 file. Resolve it here.' : 'Stopped on conflicts in {n} files. Resolve them here.', { n: outcome.conflicts.length }), 'info');
+    } else {
+      note(doneText, 'ok');
+    }
+  }
+
+  // ---------- Menu per branch ----------
+
+  function branchMenuItems(b) {
+    const cur = currentBranch();
+    const isCurrent = !b.remote && b.name === cur;
+    const short = b.remote ? b.name.slice(b.name.indexOf('/') + 1) : b.name;
+    const items = [];
+    if (!isCurrent) items.push([t('Check out'), () => switchBranch(b.name)]);
+    items.push([t('New branch from here…'), () => newBranch(b.name)]);
+    if (!isCurrent && cur) {
+      items.push(null);
+      items.push([t('Merge into {cur}…', { cur }), () => mergeOrRebase(b.name, 'merge')]);
+      items.push([t('Rebase {cur} onto {other}…', { cur, other: short }), () => mergeOrRebase(b.name, 'rebase')]);
+    }
+    items.push(null);
+    if (!b.remote) items.push([t('Rename…'), () => renameBranch(b)]);
+    if (!b.remote && !b.upstream && state.snap.hasRemote) items.push([t('Push to the remote'), () => act(t('Pushing'), async () => {
+      const upstream = await invoke('branch_publish', { path: state.repo, name: b.name });
+      await refresh();
+      note(t('Branch {name} is pushed to {upstream}.', { name: b.name, upstream }), 'ok');
+    })]);
+    if (!b.remote && !isCurrent) items.push([t('Delete…'), () => deleteBranch(b), 'danger']);
+    if (b.remote) items.push([t('Delete on the remote…'), () => deleteRemoteBranch(b), 'danger']);
+    return items;
+  }
+
+  function openBranchMenu(b) {
+    const open = state.branchMenu !== b.name;
+    state.branchMenu = open ? b.name : null;
+    state.menu = open ? 'branch' : null;
+    renderMenus();
+    renderBranches();
+    const first = document.querySelector('.branch-menu button');
+    if (first) first.focus();
+  }
+
+  function branchMenu(b) {
+    if (state.branchMenu !== b.name) return null;
+    const items = branchMenuItems(b).filter((it, i, all) => it || (i > 0 && all[i - 1]));
+    return h('div', { class: 'branch-menu in', role: 'menu', 'aria-label': t('Actions for {name}', { name: b.name }) },
+      items.map((it) => (it
+        ? h('button', { type: 'button', role: 'menuitem', class: `item${it[2] ? ` ${it[2]}` : ''}`, text: it[0], disabled: !!state.busy, onclick: () => { closeMenu(); it[1](); } })
+        : h('div', { class: 'menu-sep', role: 'separator' }))));
+  }
+
+  // ---------- Remotes ----------
+
+  async function openRemotes() {
+    closeMenu();
+    const form = { list: null, name: '', url: '', editing: null, editUrl: '', renaming: null, newName: '', removing: null };
+    const load = async () => {
+      try {
+        form.list = await invoke('remotes_list', { path: state.repo });
+      } catch (e) {
+        form.list = [];
+        $('act-note').textContent = noticeText(e);
+      }
+      drawDialog();
+    };
+    openDialog(t('Remotes'), (f) => {
+      const rows = (f.list || []).map((r) => {
+        if (f.editing === r.name) {
+          return h('li', { class: 'remote-row' },
+            h('span', { class: 'strong', text: r.name }),
+            h('input', { type: 'text', class: 'mono grow', value: f.editUrl, 'aria-label': t('New address for {name}', { name: r.name }), oninput: (e) => { f.editUrl = e.target.value; } }),
+            button(t('Save'), () => remoteDo(t('Saving'), 'remote_set_url', { name: r.name, url: f.editUrl }, () => { f.editing = null; }), 'primary'),
+            button(t('Cancel'), () => { f.editing = null; drawDialog(); }));
+        }
+        if (f.renaming === r.name) {
+          return h('li', { class: 'remote-row' },
+            h('input', { type: 'text', class: 'grow', value: f.newName, 'aria-label': t('New name for {name}', { name: r.name }), oninput: (e) => { f.newName = e.target.value; } }),
+            button(t('Rename'), () => remoteDo(t('Renaming'), 'remote_rename', { old: r.name, new: f.newName }, () => { f.renaming = null; }), 'primary'),
+            button(t('Cancel'), () => { f.renaming = null; drawDialog(); }));
+        }
+        return h('li', { class: 'remote-row' },
+          h('span', { class: 'col tight grow' }, h('span', { class: 'strong', text: r.name }), h('span', { class: 'mono small muted', text: r.url })),
+          button(t('Change'), () => { f.editing = r.name; f.editUrl = r.url; drawDialog(); }),
+          button(t('Rename'), () => { f.renaming = r.name; f.newName = r.name; drawDialog(); }),
+          f.removing === r.name
+            ? button(t('Remove? Click again'), () => remoteDo(t('Removing'), 'remote_remove', { name: r.name }, () => { f.removing = null; }), 'danger')
+            : button(t('Remove'), () => { f.removing = r.name; drawDialog(); }, 'warn-btn'));
+      });
+      return {
+        body: [
+          f.list === null ? p(t('Loading…')) : f.list.length ? h('ul', { class: 'remote-list' }, rows) : p(t('This repository has no remotes yet.')),
+          h('h3', { text: t('Add a remote') }),
+          h('div', { class: 'fields' }, textField(t('Name'), 'name', { placeholder: 'upstream' }), textField(t('Address'), 'url', { mono: true, placeholder: 'https://… or git@…' })),
+          p(t('Only https and ssh addresses. After adding, Tak fetches its branches.'), 'small muted'),
+        ],
+        buttons: [
+          button(t('Add'), () => remoteDo(t('Adding remote'), 'remote_add', { name: f.name, url: f.url }, () => { f.name = ''; f.url = ''; }, true), 'primary'),
+          button(t('Close'), closeDialog),
+        ],
+      };
+    }, form);
+
+    async function remoteDo(label, command, args, after, fetchAfter) {
+      $('act-note').textContent = '';
+      await act(label, async () => {
+        try {
+          await invoke(command, { path: state.repo, ...args });
+        } catch (e) {
+          $('act-note').textContent = noticeText(e);
+          return;
+        }
+        after();
+        if (fetchAfter) {
+          try {
+            await invoke('fetch', { path: state.repo });
+          } catch (e) {
+            $('act-note').textContent = t('Added, but fetching failed: {error}', { error: noticeText(e) });
+          }
+        }
+        await refresh();
+        await load();
+      });
+      drawDialog();
+    }
+    await load();
+  }
+
+  // ---------- Opzijzetten en weggooien ----------
+
+  function stashLabel(s) {
+    // "On main: bericht" of "WIP on main: a41c9e2 onderwerp" → het bericht.
+    const m = /^(?:WIP on|On) [^:]+: (.*)$/.exec(s.message);
+    return m ? m[1] : s.message;
+  }
+
+  function stashDialog() {
+    if (!state.snap || !state.snap.changes.length) return;
+    openDialog(t('Put changes aside'), (f) => ({
+      body: [
+        textField(t('Description'), 'message', { placeholder: t('What were you working on?') }),
+        tickField(t('Include new files'), 'untracked'),
+        tickField(t('Keep staged changes staged'), 'keep', t('The staged changes stay in place and are also saved.')),
+        p(t('Your working tree is clean afterwards, so you can switch branches. Bring the changes back from Stashes in the sidebar.'), 'small muted'),
+      ],
+      buttons: [
+        button(t('Put aside'), async () => {
+          const ok = await dialogRun(t('Putting aside'), async () => {
+            await invoke('stash_push', { path: state.repo, message: f.message || '', includeUntracked: !!f.untracked, keepIndex: !!f.keep });
+            await refresh();
+          });
+          if (ok) note(t('Your changes are put aside.'), 'ok');
+        }, 'primary'),
+        button(t('Cancel'), closeDialog),
+      ],
+    }), { message: '', untracked: true, keep: false });
+  }
+
+  function discardDialog(changes) {
+    const all = changes === null;
+    const list = all ? state.snap.changes : changes;
+    if (!list.length) return;
+    const conflicted = list.some((c) => c.conflicted);
+    openDialog(all ? t('Discard all changes') : t('Discard changes'), () => ({
+      body: [
+        p(t('These files go back to how they are in the last commit.')),
+        h('ul', { class: 'file-lines small mono' }, list.slice(0, 12).map((c) => h('li', {},
+          c.path, c.unstaged === 'untracked' && !c.staged ? h('span', { class: 'muted', text: ` (${t('new, will be removed')})` }) : null)),
+        list.length > 12 ? h('li', { class: 'muted', text: t('and {n} more', { n: list.length - 12 }) }) : null),
+        checks([conflicted ? ['bad', t('A file has a conflict'), t('Resolve it first.')] : ['ok', t('Safety net'), t('Tak puts a copy under Stashes first, so you can bring it back if you change your mind.')]]),
+      ],
+      buttons: [
+        button(t('Discard'), async () => {
+          const ok = await dialogRun(t('Discarding'), async () => {
+            if (all) await invoke('discard_all', { path: state.repo });
+            else await invoke('discard', { path: state.repo, files: list.flatMap((c) => (c.originalPath ? [c.path, c.originalPath] : [c.path])) });
+            await refresh();
+          });
+          if (ok) note(t('Discarded. A copy is under Stashes.'), 'ok');
+        }, 'danger', conflicted),
+        button(t('Cancel'), closeDialog),
+      ],
+    }));
+  }
+
+  function stashPop(s) {
+    return act(t('Bringing changes back'), async () => {
+      const outcome = await invoke('stash_pop', { path: state.repo, index: s.index, id: s.id });
+      await refresh();
+      if (outcome.conflicts.length) {
+        afterOutcome(outcome);
+      } else {
+        note(t('Your changes are back.'), 'ok');
+      }
+    });
+  }
+
+  function stashDrop(s) {
+    openDialog(t('Throw away'), () => ({
+      body: [p(t('“{name}” is removed from Stashes. This cannot be undone.', { name: stashLabel(s) }))],
+      buttons: [
+        button(t('Throw away'), async () => {
+          const ok = await dialogRun(t('Throwing away'), async () => {
+            await invoke('stash_drop', { path: state.repo, index: s.index, id: s.id });
+            await refresh();
+          });
+          if (ok) note(t('Thrown away.'), 'ok');
+        }, 'danger'),
+        button(t('Cancel'), closeDialog),
+      ],
+    }));
+  }
+
+  function stashGroup() {
+    const list = (state.snap && state.snap.stashes) || [];
+    const closed = isClosed('stashes');
+    return h('section', { class: 'group' },
+      h('h3', {},
+        h('button', { type: 'button', class: 'group-head', 'aria-expanded': String(!closed), onclick: () => toggleGroup('stashes') },
+          icon(closed ? ICONS.right : ICONS.down, 12, { 'stroke-width': 2.4 }),
+          h('span', { text: t('Stashes') }),
+          h('span', { class: 'count', text: String(list.length) }))),
+      closed ? null : list.length ? list.map((s) => h('div', { class: 'stash' },
+        h('button', { type: 'button', class: 'stash-main', title: t('See what is in it'), onclick: () => openCommit(s.id, { stash: true }) },
+          h('span', { class: 'small', text: stashLabel(s) }),
+          h('span', { class: 'small muted', text: when(s.time) })),
+        h('button', { type: 'button', class: 'btn icon ghost', 'aria-label': t('Bring back: {name}', { name: stashLabel(s) }), title: t('Bring back and remove from the list'), disabled: !!state.busy, onclick: () => stashPop(s) }, icon(ICONS.undo, 16)),
+        h('button', { type: 'button', class: 'btn icon ghost', 'aria-label': t('Throw away: {name}', { name: stashLabel(s) }), title: t('Throw away'), disabled: !!state.busy, onclick: () => stashDrop(s) }, icon(ICONS.trash, 16))))
+        : h('div', { class: 'empty small', text: t('Nothing put aside.') }));
+  }
+
+  // ---------- Pushen, met force als het moet ----------
+
+  async function smartPush() {
+    if (!state.snap) return;
+    let ps;
+    try {
+      ps = await invoke('push_state', { path: state.repo });
+    } catch (e) {
+      return note(noticeText(e), 'error');
+    }
+    if (!ps.needsForce) return push();
+    openDialog(t('Force push'), () => ({
+      body: [
+        p(t('{branch} and its remote have gone apart, for example after an amend, rebase or reset. A normal push is not possible.', { branch: currentBranch() })),
+        checks([
+          ['warn', t(ps.overwritten.length === 1 ? '1 commit on the remote will be replaced' : '{n} commits on the remote will be replaced', { n: ps.overwritten.length }), t('They disappear from the remote branch.'), commitLines(ps.overwritten)],
+          ['ok', t('Safe against other people’s work'), t('Tak pushes with a lease: if someone else pushed in the meantime, nothing is overwritten and you get a message.')],
+        ]),
+      ],
+      buttons: [
+        button(t('Force push'), async () => {
+          const ok = await dialogRun(t('Pushing'), async () => {
+            await invoke('push_force', { path: state.repo, expected: ps.expected });
+            await refresh();
+          });
+          if (ok) note(t('Pushed with force.'), 'ok');
+        }, 'danger'),
+        button(t('Cancel'), closeDialog),
+      ],
+    }));
+  }
+
+  // ---------- Commitacties: cherry-pick, revert, reset ----------
+
+  async function pickDialog(commit, revert) {
+    const cur = currentBranch() || 'HEAD';
+    const form = { check: null };
+    openDialog(revert ? t('Revert') : t('Cherry-pick'), (f) => {
+      const c = f.check;
+      const items = [];
+      if (!c) items.push(['wait', t('Checking…')]);
+      else if (c.error) items.push(['bad', noticeText(c.error)]);
+      else items.push(c.length ? ['warn', t(c.length === 1 ? 'A conflict is expected in 1 file' : 'Conflicts are expected in {n} files', { n: c.length }), c.join(', ') + ' — ' + t('you resolve them in Tak.')] : ['ok', t('Applies without conflicts')]);
+      return {
+        body: [
+          p(`${commit.shortId} “${commit.subject}”`),
+          p(revert ? t('Makes a new commit on {cur} that undoes this change. The history stays intact.', { cur }) : t('Takes over this change as a new commit on {cur}.', { cur })),
+          checks(items),
+        ],
+        buttons: [
+          button(revert ? t('Revert') : t('Cherry-pick'), async () => {
+            let outcome = null;
+            const ok = await dialogRun(revert ? t('Reverting') : t('Cherry-picking'), async () => {
+              outcome = await invoke(revert ? 'revert' : 'cherry_pick', { path: state.repo, id: commit.id });
+              await refresh();
+            });
+            if (ok) afterOutcome(outcome, revert ? t('{id} is reverted.', { id: commit.shortId }) : t('{id} is cherry-picked onto {cur}.', { id: commit.shortId, cur }));
+          }, 'primary', !c || !!c.error),
+          button(t('Cancel'), closeDialog),
+        ],
+      };
+    }, form);
+    try {
+      form.check = await invoke('pick_check', { path: state.repo, id: commit.id, revert });
+    } catch (e) {
+      form.check = { error: e };
+    }
+    drawDialog();
+  }
+
+  async function resetDialog(commit) {
+    const cur = currentBranch() || 'HEAD';
+    const form = { mode: 'mixed', check: null };
+    openDialog(t('Reset to here'), (f) => {
+      const c = f.check;
+      const items = [];
+      if (!c) items.push(['wait', t('Checking…')]);
+      else if (c.error) items.push(['bad', noticeText(c.error)]);
+      else {
+        items.push(c.removed.length ? ['warn', t(c.removed.length === 1 ? '1 commit leaves {cur}' : '{n} commits leave {cur}', { n: c.removed.length, cur }), '', commitLines(c.removed)] : ['ok', t('No commits leave {cur}', { cur })]);
+        if (c.pushed) items.push(['warn', t(c.pushed === 1 ? '1 of them is already pushed' : '{n} of them are already pushed', { n: c.pushed }), t('The next push then needs a force push, which Tak asks you to confirm.')]);
+        if (f.mode === 'hard' && c.dirty) items.push(['ok', t('Your local changes are saved first'), t('They go under Stashes.')]);
+      }
+      return {
+        body: [
+          p(t('Move {cur} to {id} “{subject}”.', { cur, id: commit.shortId, subject: commit.subject })),
+          radioField('reset', 'mode', 'soft', t('Soft'), t('The commits disappear; their changes stay staged.')),
+          radioField('reset', 'mode', 'mixed', t('Mixed'), t('The commits disappear; their changes stay in your working tree.')),
+          radioField('reset', 'mode', 'hard', t('Hard'), t('The commits and your local changes disappear. Tak saves your local changes under Stashes first.'), true),
+          checks(items),
+        ],
+        buttons: [
+          button(t('Reset'), async () => {
+            const ok = await dialogRun(t('Resetting'), async () => {
+              await invoke('reset', { path: state.repo, target: commit.id, mode: f.mode });
+              await refresh();
+            });
+            if (ok) {
+              note(t('{cur} is now at {id}.', { cur, id: commit.shortId }), 'ok');
+              showPage('history');
+            }
+          }, f.mode === 'hard' ? 'danger' : 'primary', !c || !!c.error),
+          button(t('Cancel'), closeDialog),
+        ],
+      };
+    }, form);
+    try {
+      form.check = await invoke('reset_check', { path: state.repo, target: commit.id });
+    } catch (e) {
+      form.check = { error: e };
+    }
+    drawDialog();
+  }
+
+  /// De knoppen bij een geopende commit.
+  function commitActions(c) {
+    if (insp.isStash) {
+      const s = (state.snap.stashes || []).find((x) => x.id === c.id);
+      return s ? [
+        button(t('Bring back'), () => stashPop(s), 'primary'),
+        button(t('Throw away'), () => stashDrop(s), 'warn-btn'),
+      ] : [];
+    }
+    const commit = { id: c.id, shortId: c.shortId, subject: c.subject };
+    return [
+      h('button', { type: 'button', class: 'btn', disabled: !!state.busy, onclick: () => newBranch(c.id, t('commit {id}', { id: c.shortId })) }, icon(ICONS.branch, 16), h('span', { text: t('Branch from here') })),
+      button(t('Cherry-pick'), () => pickDialog(commit, false)),
+      button(t('Revert'), () => pickDialog(commit, true)),
+      button(t('Reset to here…'), () => resetDialog(commit)),
+    ];
+  }
+
+  // ---------- Conflicten ----------
+
+  const cf = { file: null, data: null, choices: [], editing: false, text: '', error: null, loadingFor: null };
+
+  function setConflictFile(file) {
+    cf.file = file;
+    cf.data = null;
+    cf.error = null;
+    cf.loadingFor = null;
+    cf.editing = false;
+  }
+
+  function conflictFiles() {
+    const snap = state.snap;
+    if (!snap) return [];
+    return snap.changes.filter((c) => c.conflicted).map((c) => c.path);
+  }
+
+  async function loadConflict() {
+    const file = cf.file;
+    if (!file || cf.loadingFor === file) return;
+    cf.loadingFor = file;
+    try {
+      const data = await invoke('conflict_file', { path: state.repo, file });
+      if (cf.file !== file) return;
+      cf.data = data;
+      cf.choices = data.segments.filter((x) => x.kind === 'conflict').map(() => null);
+    } catch (e) {
+      if (cf.file !== file) return;
+      cf.error = e;
+    } finally {
+      if (cf.loadingFor === file) cf.loadingFor = null;
+    }
+    renderConflicts();
+  }
+
+  function conflictResult() {
+    if (!cf.data) return '';
+    let i = 0;
+    return cf.data.segments.map((s) => {
+      if (s.kind === 'text') return s.text;
+      const c = cf.choices[i++];
+      if (c === 'ours') return s.ours;
+      if (c === 'theirs') return s.theirs;
+      if (c === 'both') return s.ours + s.theirs;
+      return `<<<<<<< ${s.oursLabel}\n${s.ours}=======\n${s.theirs}>>>>>>> ${s.theirsLabel}\n`;
+    }).join('');
+  }
+
+  function sideNames() {
+    const op = state.snap && state.snap.operation;
+    if (op && op.kind === 'rebase') return { ours: t('Base'), theirs: t('Your commit') };
+    if (op) return { ours: t('Your branch'), theirs: t('Incoming') };
+    return { ours: t('Current'), theirs: t('From the stash') };
+  }
+
+  async function resolveConflict(command, args, label) {
+    const file = cf.file;
+    await act(label, async () => {
+      await invoke(command, { path: state.repo, file, ...args });
+      setConflictFile(null);
+      await refresh();
+      note(t('{file} is resolved.', { file }), 'ok');
+    });
+  }
+
+  async function finishOperation() {
+    let outcome = null;
+    await act(t('Finishing'), async () => {
+      outcome = await invoke('op_continue', { path: state.repo });
+      await refresh();
+    });
+    if (!outcome) return;
+    if (outcome.conflicts.length) {
+      setConflictFile(outcome.conflicts[0]);
+      renderConflicts();
+      note(t('The next commit also has conflicts. Resolve them here.'), 'info');
+    } else {
+      showPage('history');
+      note(t('Done.'), 'ok');
+    }
+  }
+
+  function abortOperation() {
+    openDialog(t('Abort'), () => ({
+      body: [p(t('Everything goes back to how it was before you started. Choices you made here are lost.'))],
+      buttons: [
+        button(t('Abort'), async () => {
+          const ok = await dialogRun(t('Aborting'), async () => {
+            await invoke('op_abort', { path: state.repo });
+            await refresh();
+          });
+          if (ok) {
+            showPage('history');
+            note(t('Aborted. Everything is as it was.'), 'ok');
+          }
+        }, 'danger'),
+        button(t('Cancel'), closeDialog),
+      ],
+    }));
+  }
+
+  function operationTitle(op) {
+    const cur = currentBranch() || 'HEAD';
+    if (!op) return t('Conflicts after bringing changes back');
+    if (op.kind === 'rebase') return op.step ? t('Rebasing {cur} · commit {n} of {m}', { cur, n: op.step, m: op.steps }) : t('Rebasing {cur}', { cur });
+    if (op.kind === 'cherrypick') return t('Cherry-pick onto {cur}', { cur });
+    if (op.kind === 'revert') return t('Revert on {cur}', { cur });
+    return op.message || t('Merging into {cur}', { cur });
+  }
+
+  /// Balk boven de historie als er iets op conflicten wacht.
+  function renderOpBanner() {
+    const op = state.snap && state.snap.operation;
+    const loose = !op && conflictFiles().length;
+    const banner = $('op-banner');
+    banner.hidden = !op && !loose;
+    if (banner.hidden) return;
+    const n = op ? op.conflicts.length : conflictFiles().length;
+    $('op-title').textContent = operationTitle(op);
+    $('op-text').textContent = n ? t(n === 1 ? '1 file has a conflict.' : '{n} files have conflicts.', { n }) : t('All conflicts are resolved. Finish to complete it.');
+    $('op-resolve').hidden = !n;
+    $('op-finish').hidden = !!n || !op;
+    $('op-abort').hidden = !op;
+  }
+
+  function renderConflicts() {
+    if (state.page !== 'conflicts') return;
+    const op = state.snap && state.snap.operation;
+    const files = conflictFiles();
+    if (!cf.file || !files.includes(cf.file)) setConflictFile(files[0] || null);
+    if (cf.file && !cf.data && !cf.error) loadConflict();
+    $('cf-title').textContent = operationTitle(op);
+    $('cf-text').textContent = files.length
+      ? t('Choose per block which version stays, or abort; then everything is as it was.')
+      : op ? t('All conflicts are resolved. Finish to complete it.') : t('All conflicts are resolved. The changes are still under Stashes; throw them away there when you no longer need them.');
+    $('cf-finish').hidden = !op;
+    $('cf-finish').disabled = !!state.busy || files.length > 0;
+    $('cf-abort').hidden = !op;
+    $('cf-abort').disabled = !!state.busy;
+    $('cf-files').replaceChildren(...(files.length ? files.map((f) => h('li', {},
+      h('button', { type: 'button', class: `cf-file${f === cf.file ? ' selected' : ''}`, 'aria-pressed': String(f === cf.file), onclick: () => { setConflictFile(f); renderConflicts(); } },
+        h('span', { class: 'warn-text', 'aria-hidden': 'true', text: '!' }),
+        h('span', { class: 'mono grow', text: f }))))
+      : [h('li', { class: 'empty', text: t('No conflicts left.') })]));
+    const body = $('cf-body');
+    if (!cf.file) return body.replaceChildren();
+    if (cf.error) return body.replaceChildren(p(noticeText(cf.error), 'warn-text'));
+    if (!cf.data) return body.replaceChildren(p(t('Loading…')));
+    const names = sideNames();
+    const d = cf.data;
+    const head = h('div', { class: 'preview-head' }, h('h3', { class: 'mono', text: d.path }));
+    const whole = h('div', { class: 'row' },
+      button(d.hasOurs ? t('Keep {side} for the whole file', { side: names.ours }) : t('Delete the file ({side})', { side: names.ours }), () => resolveConflict('resolve_side', { choice: 'ours' }, t('Resolving'))),
+      button(d.hasTheirs ? t('Keep {side} for the whole file', { side: names.theirs }) : t('Delete the file ({side})', { side: names.theirs }), () => resolveConflict('resolve_side', { choice: 'theirs' }, t('Resolving'))));
+    if (!d.segments.length) {
+      return body.replaceChildren(head,
+        p(!d.hasOurs ? t('This file was deleted on one side ({side}) and changed on the other.', { side: names.ours })
+          : !d.hasTheirs ? t('This file was deleted on one side ({side}) and changed on the other.', { side: names.theirs })
+            : t('This file cannot be merged line by line (for example a binary file). Choose a whole version.')),
+        whole);
+    }
+    if (cf.editing) {
+      const area = h('textarea', { class: 'mono cf-edit', rows: 18, 'aria-label': t('Result'), spellcheck: 'false', oninput: (e) => { cf.text = e.target.value; } });
+      area.value = cf.text;
+      return body.replaceChildren(head,
+        p(t('Edit the result by hand. Remove the conflict markers before you mark it as resolved.'), 'small muted'),
+        area,
+        h('div', { class: 'row' },
+          button(t('Mark as resolved'), () => resolveConflict('resolve_text', { content: cf.text }, t('Resolving')), 'primary'),
+          button(t('Back to choosing'), () => { cf.editing = false; renderConflicts(); })));
+    }
+    let i = 0;
+    const blocks = d.segments.filter((s) => s.kind === 'conflict').map((s) => {
+      const index = i++;
+      const choice = cf.choices[index];
+      const pick = (c) => { cf.choices[index] = c; renderConflicts(); };
+      const opt = (c, label) => h('button', { type: 'button', class: `seg${choice === c ? ' on' : ''}`, 'aria-pressed': String(choice === c), text: label, onclick: () => pick(c) });
+      return h('div', { class: `cf-block${choice ? '' : ' open'}` },
+        h('div', { class: 'cf-sides' },
+          h('div', { class: `cf-side${choice === 'ours' || choice === 'both' ? ' kept' : ''}` },
+            h('div', { class: 'cf-label', text: `${names.ours} · ${s.oursLabel}` }), h('pre', { class: 'mono', text: s.ours })),
+          h('div', { class: `cf-side${choice === 'theirs' || choice === 'both' ? ' kept' : ''}` },
+            h('div', { class: 'cf-label', text: `${names.theirs} · ${s.theirsLabel}` }), h('pre', { class: 'mono', text: s.theirs }))),
+        h('div', { class: 'row cf-choices' },
+          h('div', { class: 'segs', role: 'group', 'aria-label': t('Conflict {n}', { n: index + 1 }) },
+            opt('ours', names.ours), opt('theirs', names.theirs), opt('both', t('Both')))));
+    });
+    const chosen = cf.choices.filter(Boolean).length;
+    body.replaceChildren(head,
+      p(t('{n} of {m} conflicts chosen', { n: chosen, m: cf.choices.length }), 'small muted'),
+      ...blocks,
+      h('h3', { text: t('Result') }),
+      h('pre', { class: 'mono cf-result', tabindex: '0', text: conflictResult() }),
+      h('div', { class: 'row' },
+        button(t('Mark as resolved'), () => resolveConflict('resolve_blocks', { choices: cf.choices }, t('Resolving')), 'primary', chosen < cf.choices.length),
+        button(t('Edit by hand'), () => { cf.editing = true; cf.text = conflictResult(); renderConflicts(); }),
+        h('span', { class: 'grow' }),
+        whole));
+  }
+
+  // ---------- Repository verwijderen ----------
+
+  async function removeRepo(path) {
+    closeMenu();
+    const isOpen = path === state.repo;
+    const form = { mode: 'list', check: null };
+    openDialog(t('Remove repository'), (f) => {
+      const c = f.check;
+      const items = [];
+      if (!c) items.push(['wait', t('Checking what exists only in this folder…')]);
+      else if (c.error) items.push(['warn', t('The folder could not be checked'), noticeText(c.error)]);
+      else {
+        items.push(c.changes ? ['warn', t(c.changes === 1 ? '1 file has local changes' : '{n} files have local changes', { n: c.changes })] : ['ok', t('No local changes')]);
+        if (c.unpushed.length) {
+          for (const u of c.unpushed) items.push(['warn', t(u.count === 1 ? '1 commit on {branch} is not pushed' : '{n} commits on {branch} are not pushed', { n: u.count, branch: u.branch })]);
+        } else items.push(['ok', t('Every commit is pushed')]);
+        if (c.stashes) items.push(['warn', t(c.stashes === 1 ? '1 stash' : '{n} stashes', { n: c.stashes })]);
+      }
+      const trash = f.mode === 'trash';
+      return {
+        body: [
+          p(`${baseName(path)} · ${path}`, 'mono small'),
+          radioField('rm', 'mode', 'list', t('Remove from the list only'), t('The folder stays. You can open it again later.')),
+          radioField('rm', 'mode', 'trash', t('Move the folder to the Recycle Bin'), t('Removes it from the list and puts the whole folder in the Recycle Bin.'), true),
+          trash ? checks(items) : null,
+          trash && c && !c.error && (c.changes || c.unpushed.length || c.stashes) ? p(t('Whatever is not pushed then only exists in the Recycle Bin.'), 'small warn-text') : null,
+        ],
+        buttons: [
+          button(trash ? t('Move to the Recycle Bin') : t('Remove from the list'), async () => {
+            const ok = await dialogRun(t('Removing'), async () => {
+              if (trash) {
+                if (isOpen) closeTerminals();
+                await invoke('repo_trash', { path });
+              }
+              forgetRepo(path);
+            });
+            if (ok) note(trash ? t('{name} is in the Recycle Bin.', { name: baseName(path) }) : t('{name} is removed from the list.', { name: baseName(path) }), 'ok');
+          }, trash ? 'danger' : 'primary', trash && !c),
+          button(t('Cancel'), closeDialog),
+        ],
+      };
+    }, form);
+    try {
+      form.check = await invoke('repo_remove_check', { path });
+    } catch (e) {
+      form.check = { error: e };
+    }
+    drawDialog();
+  }
+
+  function forgetRepo(path) {
+    state.recent = state.recent.filter((r) => r !== path);
+    prefs.set('tak.recent', state.recent);
+    if (path === state.repo) {
+      closeTerminals();
+      state.repo = null;
+      state.snap = null;
+      state.page = 'history';
+      prefs.set('tak.repo', null);
+      plReset();
+      resetInspect();
+    }
+    renderAll();
+  }
+
+  /// Een melding met een knop, bijvoorbeeld "Ongedaan maken".
+  function noteAction(text, label, fn) {
+    note(text, 'ok');
+    const b = $('toast-action');
+    b.textContent = label;
+    b.hidden = false;
+    b.onclick = () => { hideNote(); fn(); };
+  }
+
+  // ---------- Stagen per regel ----------
+
+  const pv = { view: 'unstaged', sel: new Set() };
+
+  function fileChange(path) {
+    return state.snap ? state.snap.changes.find((c) => c.path === path) : null;
+  }
+
+  function pickView(change) {
+    if (!change) return 'unstaged';
+    if (pv.forFile === change.path && ((pv.view === 'staged' && change.staged) || (pv.view === 'unstaged' && change.unstaged))) return pv.view;
+    return change.unstaged ? 'unstaged' : 'staged';
+  }
+
+  function hunkLines(diff, index) {
+    const out = [];
+    for (let i = index + 1; i < diff.lines.length && diff.lines[i].kind !== 'hunk'; i++) {
+      if (diff.lines[i].kind === 'added' || diff.lines[i].kind === 'removed') out.push(i);
+    }
+    return out;
+  }
+
+  async function lineAction(kind, lines) {
+    const file = state.file;
+    const labels = { stage: t('Staging'), unstage: t('Unstaging'), discard: t('Discarding') };
+    const command = { stage: 'stage_lines', unstage: 'unstage_lines', discard: 'discard_lines' }[kind];
+    await act(labels[kind], async () => {
+      await invoke(command, { path: state.repo, file, lines });
+      pv.sel = new Set();
+      await refresh();
+      if (kind === 'discard') note(t('Discarded. A copy is under Stashes.'), 'ok');
+    });
+  }
+
+  function previewNodes(diff, change) {
+    const view = pv.view;
+    const canDiscard = view === 'unstaged' && change && change.unstaged !== 'untracked';
+    const MARK = { added: '+', removed: '−', hunk: '', context: '' };
+    return diff.lines.map((line, i) => {
+      if (line.kind === 'hunk') {
+        const lines = hunkLines(diff, i);
+        return h('div', { class: 'dl hunk hunk-bar' },
+          h('span', { class: 'grow hunk-text', text: line.text }),
+          lines.length ? h('button', { type: 'button', class: 'btn tiny', disabled: !!state.busy, text: view === 'staged' ? t('Unstage block') : t('Stage block'), onclick: () => lineAction(view === 'staged' ? 'unstage' : 'stage', lines) }) : null,
+          canDiscard && lines.length ? h('button', { type: 'button', class: 'btn tiny warn-btn', disabled: !!state.busy, text: t('Discard block'), onclick: () => discardLinesDialog(lines) }) : null);
+      }
+      const change_ = line.kind === 'added' || line.kind === 'removed';
+      const on = pv.sel.has(i);
+      return h('div', { class: `dl ${line.kind}${on ? ' picked' : ''}` },
+        h('span', { class: 'pick' }, change_ ? h('input', { type: 'checkbox', checked: on, 'aria-label': t('Choose line: {text}', { text: line.text.slice(0, 60) }), onchange: () => { if (on) pv.sel.delete(i); else pv.sel.add(i); renderPreview(); } }) : null),
+        h('span', { class: 'mark', text: MARK[line.kind] }),
+        h('span', { text: line.text }));
+    });
+  }
+
+  function discardLinesDialog(lines) {
+    openDialog(t('Discard lines'), () => ({
+      body: [
+        p(t(lines.length === 1 ? '1 changed line in {file} goes back to how it is in the index.' : '{n} changed lines in {file} go back to how they are in the index.', { n: lines.length, file: state.file })),
+        checks([['ok', t('Safety net'), t('Tak puts a copy under Stashes first.')]]),
+      ],
+      buttons: [
+        button(t('Discard'), async () => {
+          closeDialog();
+          await lineAction('discard', lines);
+        }, 'danger'),
+        button(t('Cancel'), closeDialog),
+      ],
+    }));
+  }
+
+  // ---------- Amend ----------
+
+  async function toggleAmend() {
+    const on = $('amend').checked;
+    state.amend = on ? { message: '', pushed: false, loading: true } : null;
+    renderCommitButton();
+    if (!on) return;
+    try {
+      const last = await invoke('last_commit', { path: state.repo });
+      if (!state.amend) return;
+      state.amend = { ...last, loading: false };
+      if (!$('commit-msg').value.trim()) $('commit-msg').value = last.message;
+    } catch (e) {
+      state.amend = null;
+      $('amend').checked = false;
+      note(noticeText(e), 'error');
+    }
+    renderCommitButton();
+  }
+
+  function amendCommit() {
+    const message = $('commit-msg').value;
+    const pushAfter = $('push-after').checked;
+    return act(t('Amending'), async () => {
+      const id = await invoke('amend', { path: state.repo, message });
+      $('commit-msg').value = '';
+      $('amend').checked = false;
+      state.amend = null;
+      await refresh();
+      note(t('The last commit is now {id}.', { id }), 'ok');
+    }).then(() => (pushAfter && state.snap && state.snap.upstream ? smartPush() : null));
+  }
+
+
   // ---------- Koppelen aan de pagina ----------
 
   $('repo-btn').addEventListener('click', () => openMenu('repo'));
@@ -3127,9 +4560,24 @@
   $('welcome-open').addEventListener('click', pickRepo);
   $('fetch-btn').addEventListener('click', fetchAll);
   $('pull-btn').addEventListener('click', pull);
-  $('push-btn').addEventListener('click', push);
+  $('push-btn').addEventListener('click', smartPush);
   $('switch-btn').addEventListener('click', () => switchBranch(state.selected));
-  $('commit-btn').addEventListener('click', commit);
+  $('commit-btn').addEventListener('click', () => (state.amend ? amendCommit() : commit()));
+  $('amend').addEventListener('change', toggleAmend);
+  $('stash-btn').addEventListener('click', stashDialog);
+  $('discard-all-btn').addEventListener('click', () => discardDialog(null));
+  $('pv-unstaged').addEventListener('click', () => setView('unstaged'));
+  $('pv-staged').addEventListener('click', () => setView('staged'));
+  $('branch-new').addEventListener('click', () => newBranch());
+  $('remotes-open').addEventListener('click', openRemotes);
+  $('act-close').addEventListener('click', closeDialog);
+  $('act-dialog').addEventListener('close', () => { dlg.render = null; });
+  $('op-resolve').addEventListener('click', () => showPage('conflicts'));
+  $('op-finish').addEventListener('click', finishOperation);
+  $('op-abort').addEventListener('click', abortOperation);
+  $('cf-back').addEventListener('click', () => showPage('history'));
+  $('cf-finish').addEventListener('click', finishOperation);
+  $('cf-abort').addEventListener('click', abortOperation);
   $('all-check').addEventListener('change', toggleAll);
   $('commit-msg').addEventListener('input', renderCommitButton);
   $('push-after').addEventListener('change', () => {
@@ -3185,7 +4633,7 @@
   };
   resizer.addEventListener('pointerup', endDrag);
   resizer.addEventListener('pointercancel', endDrag);
-  resizer.addEventListener('dblclick', () => setSideWidth(280));
+  resizer.addEventListener('dblclick', () => setSideWidth(336));
   resizer.addEventListener('keydown', (event) => {
     const step = { ArrowLeft: -16, ArrowRight: 16 }[event.key];
     if (step) setSideWidth(state.sideWidth + step);

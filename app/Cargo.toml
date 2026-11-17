@@ -1,6 +1,6 @@
 [package]
 name = "tak-gui"
-version = "0.1.5"
+version = "2.0.0"
 edition = "2021"
 description = "Tak: git client met venster"
 
@@ -18,3 +18,5 @@ serde_json = "1"
 base64 = "0.22"
 # Tokens in de geheimenopslag van het systeem (Windows Referentiebeheer, macOS-sleutelhanger, Secret Service).
 keyring = "4"
+# Een repository naar de prullenbak, nooit definitief verwijderen.
+trash = "5"

@@ -60,6 +60,10 @@ let plSavedToken = null;
 let clTokens = { prive: false };
 let clFolder = '/werk/projecten';
 const handlers = {};
+// Nagebootst voor fase 2 tot 6.
+let pushState = { ahead: 2, behind: 0, needsForce: false, overwritten: [], expected: null };
+let remotes = [{ name: 'origin', url: 'https://example.invalid/klantportaal.git' }];
+let nextConflicts = [];
 
 async function invoke(command, args) {
   calls.push({ command, args });
@@ -78,6 +82,7 @@ async function invoke(command, args) {
     case 'list_accounts': return current.accounts;
     case 'switch_branch': return 'main';
     case 'term_open': terminalId += 1; return terminalId;
+    case 'diff_view':
     case 'file_diff': return {
       lines: [
         { kind: 'hunk', text: '@@ -1,2 +1,2 @@' }, { kind: 'context', text: 'fn main() {' },
@@ -136,6 +141,33 @@ async function invoke(command, args) {
     case 'pipelines_log': return { lines: [{ kind: 'group', text: 'Run cargo test' }, { kind: 'normal', text: '<b>test</b> ... FAILED' }, { kind: 'error', text: 'Process completed with exit code 101.' }], truncated: false };
     case 'pipelines_workflows': return [{ id: 5, name: 'Deploy', path: '.github/workflows/deploy.yml' }, { id: 6, name: 'CI', path: '.github/workflows/ci.yml' }];
     case 'pipelines_inputs': return args.workflow.endsWith('ci.yml') ? null : plInputs;
+    case 'push_state': return pushState;
+    case 'branch_create': return args.publish ? `origin/${args.name}` : null;
+    case 'branch_publish': return `origin/${args.name}`;
+    case 'branch_delete_check': return { onlyHere: [commit('9', 'alleen hier', { joins: [], parentLanes: [] })], isCurrent: false, upstream: 'origin/main' };
+    case 'branch_delete': return '9'.repeat(40);
+    case 'remotes_list': return remotes;
+    case 'remote_add': remotes = [...remotes, { name: args.name, url: args.url }]; return null;
+    case 'merge_check': return { incoming: 3, outgoing: 2, outgoingPushed: 1, conflicts: ['src/a.rs'], dirty: false, fastForward: false };
+    case 'merge':
+    case 'rebase':
+    case 'cherry_pick':
+    case 'revert':
+    case 'stash_pop':
+    case 'op_continue': return { conflicts: nextConflicts };
+    case 'pick_check': return [];
+    case 'reset_check': return { removed: [commit('a', 'werk op feature', { joins: [], parentLanes: [] })], pushed: 1, dirty: true };
+    case 'last_commit': return { message: 'vorig bericht', pushed: true };
+    case 'amend': return 'fff0000';
+    case 'conflict_file': return {
+      path: args.file, hasOurs: true, hasTheirs: true,
+      segments: [
+        { kind: 'text', text: 'begin\n', ours: '', base: null, theirs: '', oursLabel: '', theirsLabel: '' },
+        { kind: 'conflict', text: '', ours: 'mijn <b>regel</b>\n', base: null, theirs: 'hun regel\n', oursLabel: 'HEAD', theirsLabel: 'main' },
+        { kind: 'text', text: 'eind\n', ours: '', base: null, theirs: '', oursLabel: '', theirsLabel: '' },
+      ],
+    };
+    case 'repo_remove_check': return { changes: 2, unpushed: [{ branch: 'feature/x', count: 2 }], stashes: 1 };
     default: return null;
   }
 }
@@ -252,10 +284,10 @@ await tick(); await tick();
 assert.deepEqual(plain(last('switch_branch').args), { path: '/werk/klantportaal', name: 'main' });
 
 // 11. Vastpinnen zet een branch bovenaan zijn eigen sectie, niet in een aparte groep.
-assert.equal(document.querySelectorAll('.group').length, 2);
+assert.equal(document.querySelectorAll('.group').length, 3);
 assert.equal(document.querySelector('.pinned-block'), null);
 [...document.querySelectorAll('.group')][0].querySelectorAll('.branch .pin')[1].click();
-assert.equal(document.querySelectorAll('.group').length, 2);
+assert.equal(document.querySelectorAll('.group').length, 3);
 const blok = [...document.querySelectorAll('.group')][0].querySelector('.pinned-block');
 assert.equal(blok.querySelector('.name').textContent, 'main');
 assert.equal(blok.querySelector('.pin').getAttribute('aria-pressed'), 'true');
@@ -415,7 +447,7 @@ assert.equal(document.querySelector('#preview .dl.added').textContent, '+    <b>
 assert.equal(document.querySelectorAll('#preview b').length, 0, 'inhoud van een bestand is tekst, geen HTML');
 [...document.querySelectorAll('.file-main')].find((b) => b.textContent.includes('nieuw.txt')).click();
 await tick();
-assert.deepEqual(plain(last('file_diff').args), { path: '/werk/klantportaal', file: 'nieuw.txt' });
+assert.deepEqual(plain(last('diff_view').args), { path: '/werk/klantportaal', file: 'nieuw.txt', staged: false });
 assert.equal($('preview-path').textContent, 'nieuw.txt');
 assert.equal(document.querySelector('.file.selected .path').textContent, 'nieuw.txt');
 assert.match(document.querySelector('#preview .dl.removed').textContent, /nieuw\.txt/);
@@ -622,12 +654,14 @@ $('find-close').click();
 // 25. De breedte van de branchlijst is aan te passen en blijft bewaard.
 const greep = $('side-resize');
 greep.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight' }));
-assert.equal($('work').style.getPropertyValue('--side-w'), '296px');
-assert.equal(greep.getAttribute('aria-valuenow'), '296');
+assert.equal($('work').style.getPropertyValue('--side-w'), '352px', 'standaard 336, 20% breder dan 280');
+assert.equal(greep.getAttribute('aria-valuenow'), '352');
 greep.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Home' }));
 assert.equal($('work').style.getPropertyValue('--side-w'), '200px');
 greep.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'End' }));
 assert.equal($('work').style.getPropertyValue('--side-w'), '640px');
+greep.dispatchEvent(new window.MouseEvent('dblclick'));
+assert.equal($('work').style.getPropertyValue('--side-w'), '336px');
 
 // 26. Lijnen in de graph lopen tot voorbij de rand van de rij, zodat rijen op elkaar aansluiten.
 const tweede = document.querySelectorAll('.commit .graph svg')[1];
@@ -1040,6 +1074,219 @@ assert.equal($('page-commit').hidden, false);
 assert.equal(last('commit_details').args.id, 'a'.repeat(40));
 $('cm-back').click();
 assert.equal($('page-history').hidden, false);
+
+// ---------- Fase 2 tot 6 ----------
+const dlgBtn = (text) => [...$('act-buttons').querySelectorAll('button')].find((b) => b.textContent === text);
+const menuFor = async (name) => {
+  [...document.querySelectorAll('.branch-more')].find((b) => b.dataset.branch === name).click();
+  await tick();
+  return document.querySelector('.branch-menu');
+};
+const menuItem = (menu, text) => [...menu.querySelectorAll('button')].find((b) => b.textContent.startsWith(text));
+current = snapshot({ stashes: [], operation: null });
+window.dispatchEvent(new window.Event('focus'));
+await tick(); await tick();
+
+// 42. Een nieuwe branch vanaf een andere branch, via het ⋯-menu.
+let bm = await menuFor('main');
+assert.ok(bm, 'het menu staat open');
+assert.equal($('backdrop').hidden, false);
+assert.ok(menuItem(bm, 'Merge into feature/x'));
+assert.ok(menuItem(bm, 'Rebase feature/x onto main'));
+menuItem(bm, 'New branch from here').click();
+await tick();
+assert.equal(document.querySelector('.branch-menu'), null);
+assert.equal($('act-dialog').hasAttribute('open'), true);
+assert.equal($('act-title').textContent, 'New branch');
+assert.equal($('dlg-start').value, 'main');
+assert.equal(dlgBtn('Create branch').disabled, true);
+$('dlg-name').value = 'feature/team/nieuw';
+$('dlg-name').dispatchEvent(new window.Event('input'));
+assert.equal(dlgBtn('Create branch').disabled, false);
+dlgBtn('Create branch').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('branch_create').args), { path: '/werk/klantportaal', name: 'feature/team/nieuw', start: 'main', checkout: true, publish: false });
+assert.equal($('act-dialog').hasAttribute('open'), false);
+assert.equal($('toast-text').textContent, 'Branch feature/team/nieuw created.');
+
+// 43. Verwijderen toont wat alleen op die branch staat, en is ongedaan te maken.
+bm = await menuFor('main');
+menuItem(bm, 'Delete…').click();
+await tick(); await tick();
+assert.match($('act-body').textContent, /1 commit exists only on this branch.*alleen hier/);
+$('act-body').querySelector('input[type=checkbox]').click();
+dlgBtn('Delete anyway').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('branch_delete').args), { path: '/werk/klantportaal', name: 'main', onRemote: true });
+assert.equal($('toast-action').hidden, false);
+assert.equal($('toast-action').textContent, 'Undo');
+$('toast-action').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('branch_create').args), { path: '/werk/klantportaal', name: 'main', start: '9'.repeat(40), checkout: false, publish: false });
+assert.equal($('toast-action').hidden, true, 'een gewone melding heeft geen knop');
+
+// 44. Remotes beheren vanuit het repositorymenu.
+$('repo-btn').click();
+$('remotes-open').click();
+await tick(); await tick();
+assert.equal($('act-title').textContent, 'Remotes');
+assert.match($('act-body').textContent, /origin.*example\.invalid/);
+$('dlg-name').value = 'upstream';
+$('dlg-name').dispatchEvent(new window.Event('input'));
+$('dlg-url').value = 'https://example.invalid/bron.git';
+$('dlg-url').dispatchEvent(new window.Event('input'));
+dlgBtn('Add').click();
+await tick(); await tick(); await tick();
+assert.deepEqual(plain(last('remote_add').args), { path: '/werk/klantportaal', name: 'upstream', url: 'https://example.invalid/bron.git' });
+assert.equal(last('fetch').args.path, '/werk/klantportaal');
+assert.match($('act-body').textContent, /upstream/);
+$('act-close').click();
+assert.equal($('act-dialog').hasAttribute('open'), false);
+
+// 45. Opzijzetten, en het terughalen met een conflict.
+$('stash-btn').click();
+await tick();
+assert.equal($('act-title').textContent, 'Put changes aside');
+$('dlg-message').value = 'half werk';
+$('dlg-message').dispatchEvent(new window.Event('input'));
+dlgBtn('Put aside').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('stash_push').args), { path: '/werk/klantportaal', message: 'half werk', includeUntracked: true, keepIndex: false });
+current = snapshot({ stashes: [{ index: 0, id: '5'.repeat(40), time: 1700000000, message: 'On feature/x: half werk' }], operation: null });
+window.dispatchEvent(new window.Event('focus'));
+await tick(); await tick();
+const stashRow = document.querySelector('.stash');
+assert.match(stashRow.textContent, /half werk/);
+stashRow.querySelector('.stash-main').click();
+await tick(); await tick();
+assert.equal($('page-commit').hidden, false);
+assert.equal($('cm-newer').hidden, true);
+assert.ok([...$('cm-body').querySelectorAll('button')].some((b) => b.textContent === 'Bring back'));
+assert.ok(![...$('cm-body').querySelectorAll('button')].some((b) => b.textContent === 'Cherry-pick'));
+$('cm-back').click();
+
+// 46. Weggooien per bestand bewaart eerst een kopie.
+[...document.querySelectorAll('.file')].find((f) => f.textContent.includes('src/b.rs')).querySelector('.file-discard').click();
+await tick();
+assert.equal($('act-title').textContent, 'Discard changes');
+assert.match($('act-body').textContent, /Safety net/);
+dlgBtn('Discard').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('discard').args), { path: '/werk/klantportaal', files: ['src/b.rs'] });
+assert.equal($('toast-text').textContent, 'Discarded. A copy is under Stashes.');
+
+// 47. Stagen per regel en per blok.
+[...document.querySelectorAll('.file-main')].find((b) => b.textContent.includes('src/b.rs')).click();
+await tick(); await tick();
+assert.deepEqual(plain(last('diff_view').args), { path: '/werk/klantportaal', file: 'src/b.rs', staged: false });
+assert.equal($('pv-view').hidden, false);
+assert.equal($('pv-staged').disabled, true);
+assert.equal(document.querySelectorAll('#preview .pick input').length, 2);
+document.querySelectorAll('#preview .pick input')[1].click();
+assert.match($('pv-actions').textContent, /1 line chosen/);
+[...$('pv-actions').querySelectorAll('button')].find((b) => b.textContent === 'Stage lines').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('stage_lines').args), { path: '/werk/klantportaal', file: 'src/b.rs', lines: [3] });
+[...document.querySelectorAll('#preview .hunk-bar button')].find((b) => b.textContent === 'Stage block').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('stage_lines').args), { path: '/werk/klantportaal', file: 'src/b.rs', lines: [2, 3] });
+
+// 48. De laatste commit aanpassen, met een waarschuwing omdat hij al gepusht is.
+$('commit-msg').value = '';
+$('push-after').checked = false;
+$('amend').click();
+await tick(); await tick();
+assert.equal($('commit-msg').value, 'vorig bericht');
+assert.equal($('amend-note').hidden, false);
+assert.equal($('commit-btn').textContent, 'Amend last commit');
+$('commit-btn').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('amend').args), { path: '/werk/klantportaal', message: 'vorig bericht' });
+assert.equal($('amend').checked, false);
+assert.equal($('toast-text').textContent, 'The last commit is now fff0000.');
+
+// 49. Pushen na een amend vraagt om een force push met lease.
+pushState = { ahead: 1, behind: 1, needsForce: true, overwritten: [commit('a', 'oude versie', { joins: [], parentLanes: [] })], expected: 'a'.repeat(40) };
+const pushesBefore = calls.filter((c) => c.command === 'push').length;
+$('push-btn').click();
+await tick(); await tick();
+assert.equal($('act-title').textContent, 'Force push');
+assert.match($('act-body').textContent, /1 commit on the remote will be replaced.*oude versie/);
+dlgBtn('Force push').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('push_force').args), { path: '/werk/klantportaal', expected: 'a'.repeat(40) });
+assert.equal(calls.filter((c) => c.command === 'push').length, pushesBefore, 'geen gewone push');
+pushState = { ahead: 2, behind: 0, needsForce: false, overwritten: [], expected: null };
+
+// 50. Mergen met een verwacht conflict, en het conflict oplossen in Tak.
+bm = await menuFor('main');
+menuItem(bm, 'Merge into feature/x').click();
+await tick(); await tick();
+assert.equal($('act-title').textContent, 'Merge or rebase');
+assert.match($('act-body').textContent, /3 new commits from main/);
+assert.match($('act-body').textContent, /A conflict is expected in 1 file/);
+const conflicted = snapshot({
+  stashes: [], operation: { kind: 'merge', conflicts: ['src/a.rs'], step: null, steps: null, message: '' },
+  changes: [{ path: 'src/a.rs', originalPath: null, staged: null, unstaged: 'modified', conflicted: true }],
+});
+current = conflicted;
+nextConflicts = ['src/a.rs'];
+dlgBtn('Merge').click();
+await tick(); await tick(); await tick();
+assert.deepEqual(plain(last('merge').args), { path: '/werk/klantportaal', other: 'main' });
+assert.equal($('page-conflicts').hidden, false);
+assert.equal($('cf-title').textContent, 'Merging into feature/x');
+assert.equal($('cf-finish').disabled, true);
+assert.equal($('cf-body').querySelectorAll('.cf-block').length, 1);
+assert.equal($('cf-body').querySelectorAll('b').length, 0, 'inhoud is tekst');
+const markBtn = () => [...$('cf-body').querySelectorAll('button')].find((b) => b.textContent === 'Mark as resolved');
+assert.equal(markBtn().disabled, true);
+[...$('cf-body').querySelectorAll('.cf-choices .seg')].find((b) => b.textContent === 'Incoming').click();
+assert.match($('cf-body').querySelector('.cf-result').textContent, /begin\nhun regel\neind/);
+current = snapshot({ stashes: [], operation: { kind: 'merge', conflicts: [], step: null, steps: null, message: '' } });
+nextConflicts = [];
+markBtn().click();
+await tick(); await tick(); await tick();
+assert.deepEqual(plain(last('resolve_blocks').args), { path: '/werk/klantportaal', file: 'src/a.rs', choices: ['theirs'] });
+assert.equal($('cf-finish').disabled, false);
+$('cf-back').click();
+assert.equal($('op-banner').hidden, false);
+assert.equal($('op-finish').hidden, false);
+assert.equal($('op-resolve').hidden, true);
+current = snapshot({ stashes: [], operation: null });
+$('op-finish').click();
+await tick(); await tick(); await tick();
+assert.equal(last('op_continue').args.path, '/werk/klantportaal');
+assert.equal($('op-banner').hidden, true);
+assert.equal($('toast-text').textContent, 'Done.');
+
+// 51. Vanaf een commit: terugzetten met een keuze hoe.
+document.querySelector('.commit').click();
+await tick(); await tick(); await tick();
+[...$('cm-body').querySelectorAll('.cm-actions button')].find((b) => b.textContent === 'Reset to here…').click();
+await tick(); await tick();
+assert.equal($('act-title').textContent, 'Reset to here');
+assert.match($('act-body').textContent, /1 commit leaves feature\/x/);
+[...$('act-body').querySelectorAll('.radio-card')].find((r) => r.textContent.startsWith('Hard')).querySelector('input').click();
+assert.match($('act-body').textContent, /Your local changes are saved first/);
+assert.equal(dlgBtn('Reset').className, 'btn danger');
+dlgBtn('Reset').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('reset').args), { path: '/werk/klantportaal', target: 'a'.repeat(40), mode: 'hard' });
+assert.equal($('page-history').hidden, false);
+
+// 52. Een repository verwijderen: uit de lijst, of de map naar de prullenbak.
+$('repo-btn').click();
+document.querySelector('#recent-list .recent-remove').click();
+await tick(); await tick();
+assert.equal($('act-title').textContent, 'Remove repository');
+[...$('act-body').querySelectorAll('.radio-card')].find((r) => r.textContent.includes('Recycle Bin')).querySelector('input').click();
+assert.match($('act-body').textContent, /2 commits on feature\/x are not pushed/);
+dlgBtn('Move to the Recycle Bin').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('repo_trash').args), { path: '/werk/klantportaal' });
+assert.equal($('welcome').hidden, false);
+assert.equal($('work').hidden, true);
 
 console.log(`rooktest geslaagd: ${calls.length} commando's nagebootst`);
 window.close();

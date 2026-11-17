@@ -116,7 +116,7 @@ pub struct Blame {
 
 /// Een commit-id: 4 tot 64 hexadecimale tekens. Zo kan er nooit een optie of
 /// iets anders dan een commit als argument naar git gaan.
-fn check_rev(rev: &str) -> Result<()> {
+pub(super) fn check_rev(rev: &str) -> Result<()> {
     let ok = (4..=64).contains(&rev.len()) && rev.chars().all(|c| c.is_ascii_hexdigit());
     if ok {
         Ok(())
@@ -126,7 +126,7 @@ fn check_rev(rev: &str) -> Result<()> {
 }
 
 /// Een pad binnen de werkmap: relatief, zonder `..` of een stationsletter.
-fn check_path(path: &str) -> Result<()> {
+pub(super) fn check_path(path: &str) -> Result<()> {
     let ok = !path.is_empty()
         && Path::new(path)
             .components()
