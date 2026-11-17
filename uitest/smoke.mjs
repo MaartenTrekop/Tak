@@ -131,7 +131,7 @@ assert.match($('staged-text').textContent, /^1 of 3 files staged/);
 assert.match($('hist-meta').textContent, /feature\/x · Current · 2 ahead · 1 behind/);
 assert.equal($('acc-label').textContent, 'No account');
 assert.equal(document.documentElement.lang, 'en');
-assert.equal($('fetch-btn').textContent.trim(), 'Fetch all');
+assert.equal($('fetch-btn').getAttribute('aria-label'), 'Fetch all');
 
 // 3. Tekst uit de repository wordt nooit als HTML gelezen.
 assert.equal(document.querySelectorAll('#commit-list img').length, 0);
@@ -262,7 +262,7 @@ assert.equal($('s-lang').value, 'en');
 $('s-lang').value = 'nl';
 $('s-lang').dispatchEvent(new window.Event('change'));
 assert.equal(document.documentElement.lang, 'nl');
-assert.equal($('fetch-btn').textContent.trim(), 'Alles ophalen');
+assert.equal($('fetch-btn').getAttribute('aria-label'), 'Alles ophalen');
 assert.match($('staged-text').textContent, /^1 van 3 bestanden gestaged/);
 assert.equal($('commit-msg').placeholder, 'Wat heb je veranderd?');
 assert.equal($('settings-title').textContent, 'Instellingen');
@@ -273,7 +273,7 @@ await tick(); await tick();
 assert.equal($('toast-text').textContent, 'Deze branch heeft geen upstream. Push hem eerst.');
 $('s-lang').value = 'en';
 $('s-lang').dispatchEvent(new window.Event('change'));
-assert.equal($('fetch-btn').textContent.trim(), 'Fetch all');
+assert.equal($('fetch-btn').getAttribute('aria-label'), 'Fetch all');
 failNext = { command: 'push', error: { code: 'no_upstream', message: 'this branch has no upstream; push it first', arg: null } };
 $('push-btn').click();
 await tick(); await tick();
@@ -623,6 +623,16 @@ $('keys-close').click();
 $('keys-btn').click();
 assert.equal($('keys-dialog').hasAttribute('open'), true);
 $('keys-close').click();
+
+// 30. De repository staat in het midden van de bovenbalk, met ophalen als pictogram ernaast.
+assert.ok(document.querySelector('.bar-mid #repo-btn'));
+assert.ok(document.querySelector('.bar-mid #fetch-btn'));
+assert.equal($('fetch-btn').textContent.trim(), '');
+assert.equal($('fetch-btn').title, 'Fetch all (Ctrl+Shift+F)');
+current = snapshot({ hasRemote: false });
+window.dispatchEvent(new window.Event('focus'));
+await tick(); await tick();
+assert.equal($('fetch-btn').title, 'This repository has no remote');
 
 console.log(`rooktest geslaagd: ${calls.length} commando's nagebootst`);
 window.close();

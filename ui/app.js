@@ -758,7 +758,7 @@
 
     const fetchButton = $('fetch-btn');
     fetchButton.disabled = !snap || !snap.hasRemote || !!state.busy;
-    fetchButton.title = snap && !snap.hasRemote ? t('This repository has no remote') : '';
+    fetchButton.title = snap && !snap.hasRemote ? t('This repository has no remote') : `${t('Fetch all')} (${keyText('fetch')})`;
 
     if (!snap) return;
     $('acc-identity').textContent = snap.identityName || snap.identityEmail
@@ -1285,7 +1285,6 @@
     $('find-open').disabled = !state.snap;
     $('find-kbd').textContent = keyText('find').replace('+', ' ');
     $('find-open').title = `${t('Find remote branch…')} (${keyText('find')})`;
-    $('fetch-btn').title = `${t('Fetch all')} (${keyText('fetch')})`;
     if ($('keys-dialog').hasAttribute('open')) renderKeys();
     renderChanges();
     renderHistory();

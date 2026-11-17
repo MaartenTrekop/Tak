@@ -13,56 +13,58 @@
 
 <header class="bar">
   <h1 class="sr">Tak</h1>
-  <div class="logo">
-    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.5"></circle><circle cx="6" cy="19" r="2.5"></circle><circle cx="18" cy="9" r="2.5"></circle><path d="M6 7.5v9"></path><path d="M18 11.5c0 4-6 3-12 5"></path></svg>
-    <span>Tak</span>
+  <div class="bar-left">
+    <div class="logo">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.5"></circle><circle cx="6" cy="19" r="2.5"></circle><circle cx="18" cy="9" r="2.5"></circle><path d="M6 7.5v9"></path><path d="M18 11.5c0 4-6 3-12 5"></path></svg>
+      <span>Tak</span>
+    </div>
+    <span id="busy" class="busy muted" role="status" aria-live="polite"></span>
   </div>
 
-  <div class="menu-wrap">
-    <button type="button" id="repo-btn" class="btn" aria-expanded="false" aria-controls="repo-menu">
-      <span id="repo-name" class="strong"></span>
-      <span id="repo-branch" class="mono muted"></span>
-      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+  <!-- In het midden: welke repository open is, met ophalen ernaast. -->
+  <div class="bar-mid">
+    <div class="menu-wrap">
+      <button type="button" id="repo-btn" class="btn" aria-expanded="false" aria-controls="repo-menu">
+        <span id="repo-name" class="strong"></span>
+        <span id="repo-branch" class="mono muted"></span>
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+      </button>
+      <div id="repo-menu" class="menu in" hidden>
+        <div class="menu-title" data-t="Recently opened"></div>
+        <div id="recent-list" class="menu-list"></div>
+        <div class="menu-foot">
+          <button type="button" id="open-folder" class="btn grow" data-t="Open folder…"></button>
+        </div>
+      </div>
+    </div>
+    <button type="button" id="fetch-btn" class="btn icon" data-t-aria="Fetch all">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"></path><path d="M7 11l5 5 5-5"></path><path d="M5 20h14"></path></svg>
     </button>
-    <div id="repo-menu" class="menu in" hidden>
-      <div class="menu-title" data-t="Recently opened"></div>
-      <div id="recent-list" class="menu-list"></div>
-      <div class="menu-foot">
-        <button type="button" id="open-folder" class="btn grow" data-t="Open folder…"></button>
+  </div>
+
+  <div class="bar-right">
+    <button type="button" id="theme-btn" class="btn icon"></button>
+    <button type="button" id="keys-btn" class="btn icon strong" aria-haspopup="dialog" data-t-aria="Keyboard shortcuts" data-t-title="Keyboard shortcuts">?</button>
+    <button type="button" id="settings-btn" class="btn icon" data-t-aria="Settings" data-t-title="Settings">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10"></path><path d="M18 7h2"></path><circle cx="16" cy="7" r="2"></circle><path d="M4 17h2"></path><path d="M10 17h10"></path><circle cx="8" cy="17" r="2"></circle></svg>
+    </button>
+    <div class="menu-wrap">
+      <button type="button" id="acc-btn" class="btn" aria-expanded="false" aria-controls="acc-menu">
+        <span id="acc-dot" class="dot" aria-hidden="true"></span>
+        <span id="acc-label"></span>
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+      </button>
+      <div id="acc-menu" class="menu right in" hidden>
+        <div class="menu-title" data-t="Account for this repository"></div>
+        <div id="acc-identity" class="menu-note muted"></div>
+        <div id="acc-list" class="menu-list"></div>
+        <div class="menu-foot">
+          <button type="button" id="acc-manage" class="btn grow" data-t="Manage accounts…"></button>
+          <button type="button" id="acc-clear" class="btn grow" data-t="Unlink"></button>
+        </div>
       </div>
     </div>
   </div>
-
-  <span id="busy" class="busy muted" role="status" aria-live="polite"></span>
-  <div class="spacer"></div>
-
-  <button type="button" id="theme-btn" class="btn icon"></button>
-  <button type="button" id="keys-btn" class="btn icon strong" aria-haspopup="dialog" data-t-aria="Keyboard shortcuts" data-t-title="Keyboard shortcuts">?</button>
-  <button type="button" id="settings-btn" class="btn icon" data-t-aria="Settings" data-t-title="Settings">
-    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10"></path><path d="M18 7h2"></path><circle cx="16" cy="7" r="2"></circle><path d="M4 17h2"></path><path d="M10 17h10"></path><circle cx="8" cy="17" r="2"></circle></svg>
-  </button>
-
-  <div class="menu-wrap">
-    <button type="button" id="acc-btn" class="btn" aria-expanded="false" aria-controls="acc-menu">
-      <span id="acc-dot" class="dot" aria-hidden="true"></span>
-      <span id="acc-label"></span>
-      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
-    </button>
-    <div id="acc-menu" class="menu right in" hidden>
-      <div class="menu-title" data-t="Account for this repository"></div>
-      <div id="acc-identity" class="menu-note muted"></div>
-      <div id="acc-list" class="menu-list"></div>
-      <div class="menu-foot">
-        <button type="button" id="acc-manage" class="btn grow" data-t="Manage accounts…"></button>
-        <button type="button" id="acc-clear" class="btn grow" data-t="Unlink"></button>
-      </div>
-    </div>
-  </div>
-
-  <button type="button" id="fetch-btn" class="btn">
-    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"></path><path d="M7 11l5 5 5-5"></path><path d="M5 20h14"></path></svg>
-    <span data-t="Fetch all"></span>
-  </button>
 </header>
 
 <section id="welcome" class="welcome">
