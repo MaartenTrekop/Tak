@@ -3216,14 +3216,14 @@ dependencies = [
 
 [[package]]
 name = "tak"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "portable-pty",
 ]
 
 [[package]]
 name = "tak-gui"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "base64 0.22.1",
  "serde",
