@@ -1275,6 +1275,65 @@ await tick(); await tick();
 assert.deepEqual(plain(last('reset').args), { path: '/werk/klantportaal', target: 'a'.repeat(40), mode: 'hard' });
 assert.equal($('page-history').hidden, false);
 
+// 53. Terug en vooruit met de muisknoppen en Alt+pijl, zoals in een browser.
+const mouse = (button) => window.dispatchEvent(new window.MouseEvent('mouseup', { button, bubbles: true }));
+$('nav-history').click();
+await tick();
+document.querySelector('.commit').click();
+await tick(); await tick();
+assert.equal($('page-commit').hidden, false);
+const firstId = last('commit_details').args.id;
+$('nav-rules').click();
+await tick();
+assert.equal($('page-rules').hidden, false);
+mouse(3);
+await tick(); await tick();
+assert.equal($('page-commit').hidden, false, 'terug naar de commit');
+assert.equal(last('commit_details').args.id, firstId);
+mouse(3);
+await tick();
+assert.equal($('page-history').hidden, false, 'nog een stap terug');
+mouse(4);
+await tick(); await tick();
+assert.equal($('page-commit').hidden, false, 'vooruit');
+document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true }));
+await tick();
+assert.equal($('page-rules').hidden, false, 'Alt+→');
+document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true }));
+await tick();
+assert.equal($('page-rules').hidden, false, 'niets meer vooruit');
+$('nav-history').click();
+await tick();
+
+// 54. De rechtermuisknop opent een menu bij commits, branches, bestanden en stashes.
+const rightClick = (el) => el.dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 300, clientY: 200 }));
+const ctxItem = (text) => [...$('ctx-menu').querySelectorAll('button')].find((b) => b.textContent === text);
+rightClick(document.querySelector('.commit'));
+assert.equal($('ctx-menu').hidden, false);
+assert.ok(ctxItem('Copy commit id'));
+assert.ok(ctxItem('Reset to here…'));
+assert.equal(document.activeElement, $('ctx-menu').querySelector('button'));
+ctxItem('Revert…').click();
+await tick(); await tick();
+assert.equal($('ctx-menu').hidden, true);
+assert.equal($('act-title').textContent, 'Revert');
+$('act-close').click();
+rightClick([...document.querySelectorAll('.branch-main')].find((b) => b.textContent.includes('main') && !b.textContent.includes('origin')));
+assert.ok(ctxItem('Merge into feature/x…'));
+document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+assert.equal($('ctx-menu').hidden, true);
+rightClick([...document.querySelectorAll('.file-main')].find((b) => b.textContent.includes('src/b.rs')));
+assert.ok(ctxItem('History and blame'));
+ctxItem('Stage').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('stage').args), { path: '/werk/klantportaal', files: ['src/b.rs'] });
+const plainMenu = new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+document.querySelector('.main').dispatchEvent(plainMenu);
+assert.equal(plainMenu.defaultPrevented, true, 'geen menu van de webview');
+const textMenu = new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+$('commit-msg').dispatchEvent(textMenu);
+assert.equal(textMenu.defaultPrevented, false, 'in een tekstveld blijft knippen en plakken');
+
 // 52. Een repository verwijderen: uit de lijst, of de map naar de prullenbak.
 $('repo-btn').click();
 document.querySelector('#recent-list .recent-remove').click();

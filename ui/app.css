@@ -386,3 +386,7 @@ button.bl-who:hover{text-decoration:underline}
 .cf-side pre,.cf-result{margin:0;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);max-height:280px;overflow:auto}
 .cf-result{border:1px solid var(--line);border-radius:8px}
 .cf-edit{width:100%;padding:10px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;resize:vertical}
+
+/* Rechtermuismenu */
+.ctx-menu{position:fixed;z-index:25;min-width:220px;max-width:320px;padding:8px;background:var(--panel);border:1px solid var(--line2);border-radius:12px;box-shadow:0 16px 40px var(--shadow);display:flex;flex-direction:column;gap:2px}
+.ctx-menu .item{min-height:40px}

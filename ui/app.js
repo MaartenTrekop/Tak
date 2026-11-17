@@ -587,6 +587,23 @@
   });
   Object.assign(NL, {
     'Remove {name}…': '{name} verwijderen…',
+    'Branch from here…': 'Branch vanaf hier…',
+    'Cherry-pick…': 'Cherry-pick…',
+    'Revert…': 'Revert…',
+    'Resolve conflict…': 'Conflict oplossen…',
+    'Unstage': 'Unstagen',
+    'Stage': 'Stagen',
+    'Copy path': 'Pad kopiëren',
+    'Throw away…': 'Weggooien…',
+    'Open': 'Openen',
+    'Remove…': 'Verwijderen…',
+    'Back to the previous page': 'Terug naar de vorige pagina',
+    'Forward again': 'Weer vooruit',
+    'Back or forward with the mouse': 'Terug of vooruit met de muis',
+    'mouse back and forward buttons': 'terug- en vooruitknop van de muis',
+    'More actions on a branch, commit, file or stash': 'Meer acties bij een branch, commit, bestand of stash',
+    'right-click, or the menu key': 'rechtermuisknop, of de menutoets',
+    'Put changes aside': 'Wijzigingen opzijzetten',
     'Actions for {name}': 'Acties voor {name}',
     'Actions': 'Acties',
     'Resolve': 'Oplossen',
@@ -875,6 +892,7 @@
     ruleSel: null,
     ruleForm: false,
     branchMenu: null, // naam van de branch waarvan het ⋯-menu open is
+    ctx: null, // het rechtermuismenu: { origin }
     amend: null, // { message, pushed } als "laatste commit aanpassen" aan staat
   };
 
@@ -1073,6 +1091,7 @@
         if (['terminal', 'commit', 'file'].includes(state.page)) state.page = 'history';
         plReset();
         resetInspect();
+        resetNav();
       }
       state.repo = snap.root;
       state.selected = snap.branch;
@@ -1235,6 +1254,14 @@
   }
   function closeMenu() {
     if (!state.menu) return;
+    if (state.menu === 'ctx') {
+      const origin = state.ctx && state.ctx.origin;
+      state.menu = null;
+      state.ctx = null;
+      renderMenus();
+      if (origin && origin.isConnected) origin.focus();
+      return;
+    }
     if (state.menu === 'branch') {
       const name = state.branchMenu;
       state.menu = null;
@@ -1253,6 +1280,7 @@
 
   function renderMenus() {
     $('repo-menu').hidden = state.menu !== 'repo';
+    $('ctx-menu').hidden = state.menu !== 'ctx';
     $('acc-menu').hidden = state.menu !== 'acc';
     $('repo-btn').setAttribute('aria-expanded', String(state.menu === 'repo'));
     $('acc-btn').setAttribute('aria-expanded', String(state.menu === 'acc'));
@@ -1265,7 +1293,7 @@
       const current = path === state.repo;
       const label = t('Remove {name}…', { name: baseName(path) });
       return h('div', { class: 'recent-row' },
-        h('button', { type: 'button', class: `item grow${current ? ' current' : ''}`, 'aria-pressed': String(current), onclick: () => openRepo(path) },
+        h('button', { type: 'button', class: `item grow${current ? ' current' : ''}`, 'aria-pressed': String(current), onclick: () => openRepo(path), oncontextmenu: (e) => openCtx(e, () => repoCtxItems(path)) },
           h('span', { class: 'col' },
             h('span', { class: current ? 'strong' : '', text: baseName(path) }),
             h('span', { class: 'mono muted', text: path })),
@@ -1342,6 +1370,7 @@
     return h('div', { class: `branch${selected ? ' selected' : ''}${b.isHead ? ' head' : ''}` },
       h('button', {
         type: 'button', class: 'branch-main', 'aria-pressed': String(selected), title: `${b.name} · ${t('Double-click to check out')}`,
+        oncontextmenu: (e) => { state.selected = b.name; openCtx(e, () => branchMenuItems(b)); },
         onclick: () => { state.selected = b.name; renderBranches(); renderHistory(); },
         ondblclick: () => { if (!b.isHead) switchBranch(b.name); },
       },
@@ -1555,6 +1584,10 @@
     { id: 'branch', action: 'New branch', ...PC('Ctrl', 'B') },
     { id: 'stash', action: 'Put changes aside', ...PC('Ctrl', 'Shift', 'S') },
     { id: 'help', action: 'Show keyboard shortcuts', ...PC('?') },
+    { id: 'back', action: 'Back to the previous page', pc: ['Alt', '←'], mac: ['⌘', '['] },
+    { id: 'forward', action: 'Forward again', pc: ['Alt', '→'], mac: ['⌘', ']'] },
+    { action: 'Back or forward with the mouse', mouse: 'mouse back and forward buttons' },
+    { action: 'More actions on a branch, commit, file or stash', mouse: 'right-click, or the menu key' },
     { action: 'Close a menu or window', ...PC('Esc') },
     { section: 'In the search window' },
     { action: 'Choose a branch', ...PC('↑', '↓') },
@@ -1576,7 +1609,7 @@
     const mac = PLATFORM === 'mac';
     const keys = row[mac ? 'mac' : 'pc'];
     // Pijltjes zijn twee losse toetsen, geen combinatie.
-    const apart = keys.length === 2 && !['Ctrl', 'Shift', '⌘', '⇧'].includes(keys[0]);
+    const apart = keys.length === 2 && !['Ctrl', 'Shift', 'Alt', '⌘', '⇧', '⌥'].includes(keys[0]);
     return h('td', {}, keys.map((k, i) => [i ? h('span', { class: 'muted', text: apart ? ' / ' : mac ? '' : '+' }) : null, h('kbd', { class: 'key', text: k })]).flat());
   }
 
@@ -1621,6 +1654,10 @@
         if (!state.snap.upstream) note(t('This branch has no upstream'), 'info');
         else pull();
       };
+    } else if (event.altKey && !mod && !event.shiftKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight') && !typing(event.target)) {
+      run = event.key === 'ArrowLeft' ? goBack : goForward;
+    } else if (PLATFORM === 'mac' && event.metaKey && !event.shiftKey && !event.altKey && (event.key === '[' || event.key === ']')) {
+      run = event.key === '[' ? goBack : goForward;
     } else if (mod && !event.shiftKey && !event.altKey && key === 'b') run = () => newBranch();
     else if (mod && event.shiftKey && !event.altKey && key === 's') run = stashDialog;
     else if (!mod && !event.altKey && event.key === '?' && !typing(event.target)) run = openKeys;
@@ -1657,6 +1694,7 @@
       h('button', {
         type: 'button', class: 'file-main', 'aria-pressed': String(selected),
         onclick: () => { state.file = change.path; state.diff = null; renderChanges(); loadDiff(); },
+        oncontextmenu: (e) => openCtx(e, () => fileCtxItems(change)),
       },
       h('span', { class: 'mono path', text: path }),
       h('span', { class: `kind${change.conflicted ? ' conflict' : ''}`, text: partly ? `${kind} · ${t('partly staged')}` : kind }),
@@ -1834,7 +1872,7 @@
     for (const b of commit.branches) badges.push(h('span', { class: `badge${isRemote(b) ? ' remote' : ''}`, text: b }));
     for (const tag of commit.tags) badges.push(h('span', { class: 'badge tag', text: tag }));
     return h('li', {},
-      h('button', { type: 'button', class: 'commit', title: t('Open commit details'), onclick: () => openCommit(commit.id) },
+      h('button', { type: 'button', class: 'commit', title: t('Open commit details'), onclick: () => openCommit(commit.id), oncontextmenu: (e) => openCtx(e, () => commitCtxItems(commit)) },
         graph(commit, width),
         h('span', { class: 'subject' }, h('span', { text: commit.subject }), badges),
         h('span', { class: 'mono id', text: commit.shortId }),
@@ -2015,6 +2053,7 @@
     if (!state.repo) return;
     state.page = 'terminal';
     state.term.tab = tab;
+    track();
     renderAll();
     ensureSession(tab);
   }
@@ -2024,8 +2063,169 @@
     const leavingTerminal = state.page === 'terminal' && page !== 'terminal';
     if (page !== 'pipelines') clearTimeout(pl.timer);
     state.page = page;
+    track();
     renderAll();
     if (leavingTerminal) quietRefresh();
+  }
+
+  // ---------- Terug en vooruit ----------
+  // Zoals in een browser: elke pagina (en elke geopende commit of elk bestand) komt in een
+  // geschiedenis. De terug- en vooruitknoppen van de muis en Alt+←/→ lopen erdoorheen.
+
+  const nav = { back: [], fwd: [], cur: null, restoring: false };
+
+  function here() {
+    return { page: state.page, id: insp.commitId, stash: insp.isStash, file: insp.file, from: insp.fileFrom, tab: state.term.tab };
+  }
+
+  function samePlace(a, b) {
+    if (!a || !b || a.page !== b.page) return false;
+    if (a.page === 'commit') return a.id === b.id && a.stash === b.stash;
+    if (a.page === 'file') return a.file === b.file;
+    return true;
+  }
+
+  /// Na elke wissel van pagina: de vorige plek komt op de terug-stapel.
+  function track() {
+    const now = here();
+    if (nav.restoring || samePlace(nav.cur, now)) {
+      nav.cur = now;
+      return;
+    }
+    if (nav.cur) nav.back.push(nav.cur);
+    if (nav.back.length > 50) nav.back.shift();
+    nav.fwd = [];
+    nav.cur = now;
+  }
+
+  function resetNav() {
+    nav.back = [];
+    nav.fwd = [];
+    nav.cur = null;
+  }
+
+  function goTo(place) {
+    nav.restoring = true;
+    try {
+      if (place.page === 'commit') openCommit(place.id, { stash: place.stash });
+      else if (place.page === 'file') openFile(place.file, place.from);
+      else if (place.page === 'terminal') showTerminal(place.tab);
+      else if (place.page === 'pipelines') showPipelines();
+      else showPage(place.page);
+    } finally {
+      nav.restoring = false;
+    }
+  }
+
+  function goBack() {
+    if (!state.snap || !nav.back.length || document.querySelector('dialog[open]')) return;
+    closeMenu();
+    nav.fwd.push(nav.cur);
+    goTo(nav.back.pop());
+  }
+
+  function goForward() {
+    if (!state.snap || !nav.fwd.length || document.querySelector('dialog[open]')) return;
+    closeMenu();
+    nav.back.push(nav.cur);
+    goTo(nav.fwd.pop());
+  }
+
+  // ---------- Rechtermuisknop ----------
+  // Eén zwevend menu op de plek van de muis. Zonder muis opent de menutoets of
+  // Shift+F10 hetzelfde menu bij het element dat de focus heeft.
+
+  function openCtx(event, items) {
+    if (state.busy) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const list = items().filter((it, i, all) => it || (i > 0 && all[i - 1] && i < all.length - 1));
+    if (!list.length) return;
+    if (state.menu) closeMenu();
+    const origin = event.currentTarget;
+    let x = event.clientX;
+    let y = event.clientY;
+    if (!x && !y && origin && origin.getBoundingClientRect) {
+      const r = origin.getBoundingClientRect();
+      x = r.left + 16;
+      y = r.bottom;
+    }
+    state.ctx = { origin };
+    state.menu = 'ctx';
+    const menu = $('ctx-menu');
+    menu.replaceChildren(...list.map((it) => (it
+      ? h('button', { type: 'button', role: 'menuitem', class: `item${it[2] ? ` ${it[2]}` : ''}`, text: it[0], disabled: !!it[3], onclick: () => { closeMenu(); it[1](); } })
+      : h('div', { class: 'menu-sep', role: 'separator' }))));
+    renderMenus();
+    // Binnen het venster houden.
+    const w = menu.offsetWidth || 260;
+    const hgt = menu.offsetHeight || 200;
+    menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - w - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - hgt - 8))}px`;
+    const first = menu.querySelector('button:not(:disabled)');
+    if (first) first.focus();
+  }
+
+  function ctxKeys(event) {
+    const items = [...$('ctx-menu').querySelectorAll('button:not(:disabled)')];
+    const i = items.indexOf(document.activeElement);
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (step) {
+      event.preventDefault();
+      items[(i + step + items.length) % items.length].focus();
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      items[event.key === 'Home' ? 0 : items.length - 1].focus();
+    } else if (event.key === 'Tab') {
+      event.preventDefault();
+      closeMenu();
+    }
+  }
+
+  function commitCtxItems(c) {
+    const commit = { id: c.id, shortId: c.shortId, subject: c.subject };
+    return [
+      [t('Open commit details'), () => openCommit(c.id)],
+      [t('Copy commit id'), () => copyText(c.id)],
+      null,
+      [t('Branch from here…'), () => newBranch(c.id, t('commit {id}', { id: c.shortId }))],
+      [t('Cherry-pick…'), () => pickDialog(commit, false), '', !state.snap.branch],
+      [t('Revert…'), () => pickDialog(commit, true), '', !state.snap.branch],
+      [t('Reset to here…'), () => resetDialog(commit), '', !state.snap.branch],
+    ];
+  }
+
+  function fileCtxItems(change) {
+    const fully = !!change.staged && !change.unstaged;
+    const isNew = change.unstaged === 'untracked' || change.staged === 'added';
+    if (change.conflicted) {
+      return [[t('Resolve conflict…'), () => { setConflictFile(change.path); showPage('conflicts'); }]];
+    }
+    return [
+      [fully ? t('Unstage') : t('Stage'), () => toggleFile(change)],
+      [t('Discard changes…'), () => discardDialog([change]), 'danger'],
+      null,
+      isNew ? null : [t('History and blame'), () => openFile(change.path, 'history')],
+      [t('Copy path'), () => copyText(change.path)],
+    ];
+  }
+
+  function stashCtxItems(s) {
+    return [
+      [t('See what is in it'), () => openCommit(s.id, { stash: true })],
+      [t('Bring back'), () => stashPop(s)],
+      null,
+      [t('Throw away…'), () => stashDrop(s), 'danger'],
+    ];
+  }
+
+  function repoCtxItems(path) {
+    return [
+      [t('Open'), () => openRepo(path), '', path === state.repo],
+      [t('Copy path'), () => copyText(path)],
+      null,
+      [t('Remove…'), () => removeRepo(path), 'danger'],
+    ];
   }
 
   function closeTerminals() {
@@ -4009,7 +4209,7 @@
           h('span', { text: t('Stashes') }),
           h('span', { class: 'count', text: String(list.length) }))),
       closed ? null : list.length ? list.map((s) => h('div', { class: 'stash' },
-        h('button', { type: 'button', class: 'stash-main', title: t('See what is in it'), onclick: () => openCommit(s.id, { stash: true }) },
+        h('button', { type: 'button', class: 'stash-main', title: t('See what is in it'), onclick: () => openCommit(s.id, { stash: true }), oncontextmenu: (e) => openCtx(e, () => stashCtxItems(s)) },
           h('span', { class: 'small', text: stashLabel(s) }),
           h('span', { class: 'small muted', text: when(s.time) })),
         h('button', { type: 'button', class: 'btn icon ghost', 'aria-label': t('Bring back: {name}', { name: stashLabel(s) }), title: t('Bring back and remove from the list'), disabled: !!state.busy, onclick: () => stashPop(s) }, icon(ICONS.undo, 16)),
@@ -4411,6 +4611,7 @@
       prefs.set('tak.repo', null);
       plReset();
       resetInspect();
+      resetNav();
     }
     renderAll();
   }
@@ -4534,6 +4735,7 @@
   $('repo-btn').addEventListener('click', () => openMenu('repo'));
   $('acc-btn').addEventListener('click', () => openMenu('acc'));
   $('backdrop').addEventListener('click', closeMenu);
+  $('backdrop').addEventListener('contextmenu', closeMenu);
   $('open-folder').addEventListener('click', pickRepo);
   $('clone-open').addEventListener('click', openClone);
   $('welcome-clone').addEventListener('click', openClone);
@@ -4679,6 +4881,18 @@
   $('rule-form').addEventListener('submit', saveRule);
   $('rule-form').addEventListener('input', renderRuleForm);
   document.addEventListener('keydown', shortcut);
+  // Muisknoppen 4 en 5 (terug en vooruit). Bij het indrukken alleen tegenhouden, zodat de
+  // webview zelf niet gaat navigeren; bij het loslaten de stap zetten.
+  window.addEventListener('mousedown', (event) => { if (event.button === 3 || event.button === 4) event.preventDefault(); });
+  window.addEventListener('mouseup', (event) => {
+    if (event.button === 3) { event.preventDefault(); goBack(); }
+    else if (event.button === 4) { event.preventDefault(); goForward(); }
+  });
+  // Het standaardmenu van de webview heeft hier niets te zoeken, behalve in tekstvelden (knippen en plakken).
+  document.addEventListener('contextmenu', (event) => {
+    if (!typing(event.target)) event.preventDefault();
+  });
+  $('ctx-menu').addEventListener('keydown', ctxKeys);
   $('keys-btn').addEventListener('click', openKeys);
   $('keys-close').addEventListener('click', () => $('keys-dialog').close());
   // Terug in het venster: opnieuw lezen, want er kan buiten Tak iets veranderd zijn.
