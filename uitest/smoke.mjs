@@ -50,6 +50,12 @@ let failNext = null;
 let terminalId = 6;
 let rules = [];
 let ruleSteps = () => [];
+// Nagebootste GitHub-kant voor de Pipelines-pagina.
+let plInfo = { repo: null, accountId: null, hasToken: false };
+let plRuns = [];
+let plJobs = [];
+let plInputs = null;
+let plSavedToken = null;
 const handlers = {};
 
 async function invoke(command, args) {
@@ -80,6 +86,14 @@ async function invoke(command, args) {
     case 'rule_save': rules = [...rules.filter((r) => r.id !== args.rule.id), args.rule]; return null;
     case 'rule_remove': rules = rules.filter((r) => r.id !== args.id); return null;
     case 'rule_run': return ruleSteps(args.apply);
+    case 'pipelines_info': return { ...plInfo };
+    case 'pipelines_token_save': plSavedToken = args.token; plInfo = { ...plInfo, hasToken: true }; return 'maarten';
+    case 'pipelines_token_remove': plInfo = { ...plInfo, hasToken: false }; return null;
+    case 'pipelines_runs': return plRuns.filter((r) => !args.branch || r.branch === args.branch);
+    case 'pipelines_jobs': return plJobs;
+    case 'pipelines_log': return { lines: [{ kind: 'group', text: 'Run cargo test' }, { kind: 'normal', text: '<b>test</b> ... FAILED' }, { kind: 'error', text: 'Process completed with exit code 101.' }], truncated: false };
+    case 'pipelines_workflows': return [{ id: 5, name: 'Deploy', path: '.github/workflows/deploy.yml' }, { id: 6, name: 'CI', path: '.github/workflows/ci.yml' }];
+    case 'pipelines_inputs': return args.workflow.endsWith('ci.yml') ? null : plInputs;
     default: return null;
   }
 }
@@ -633,6 +647,177 @@ current = snapshot({ hasRemote: false });
 window.dispatchEvent(new window.Event('focus'));
 await tick(); await tick();
 assert.equal($('fetch-btn').title, 'This repository has no remote');
+
+// 31. Pipelines: zonder GitHub-remote, zonder account en zonder token zegt de pagina wat er nodig is.
+current = snapshot({ branch: 'feature/x', hasRemote: true });
+window.dispatchEvent(new window.Event('focus'));
+await tick(); await tick();
+$('nav-pipelines').click();
+await tick(); await tick();
+assert.equal($('page-pipelines').hidden, false);
+assert.equal($('pl-setup').hidden, false);
+assert.match($('pl-setup').textContent, /repositories on GitHub/);
+plInfo = { repo: 'o/klantportaal', accountId: null, hasToken: false };
+$('nav-history').click(); $('nav-pipelines').click();
+await tick(); await tick();
+assert.match($('pl-setup').textContent, /Link an account/);
+plInfo = { repo: 'o/klantportaal', accountId: 'werk', hasToken: false };
+$('nav-history').click(); $('nav-pipelines').click();
+await tick(); await tick();
+assert.match($('pl-setup').textContent, /Connect o\/klantportaal/);
+assert.match($('pl-setup').textContent, /Actions: read and write/);
+assert.equal($('pl-token').type, 'password');
+assert.equal(calls.filter((c) => c.command === 'pipelines_runs').length, 0, 'zonder token geen verzoek naar GitHub');
+
+// 32. Een token opslaan: het gaat één keer naar de Rust-kant en het veld is daarna leeg.
+const runAt = (min) => new Date(Date.now() - min * 60000).toISOString();
+plRuns = [
+  { id: 12, workflow: 'CI', workflowId: 1, title: 'status tonen', number: 412, event: 'push', status: 'in_progress', conclusion: null, branch: 'feature/x', sha: 'a41c9e2', actor: 'maarten', createdAt: runAt(3), startedAt: runAt(3), updatedAt: runAt(1), url: 'https://github.com/o/klantportaal/actions/runs/12' },
+  { id: 11, workflow: 'CI', workflowId: 1, title: 'routes <b>voor</b> aanvraag', number: 411, event: 'push', status: 'completed', conclusion: 'failure', branch: 'feature/x', sha: '7be03d1', actor: 'maarten', createdAt: runAt(60), startedAt: runAt(60), updatedAt: runAt(57), url: 'https://github.com/o/klantportaal/actions/runs/11' },
+  { id: 10, workflow: 'Deploy', workflowId: 2, title: 'Deploy naar test', number: 87, event: 'workflow_dispatch', status: 'completed', conclusion: 'failure', branch: 'feature/x', sha: 'c90d4fe', actor: 'maarten', createdAt: runAt(90), startedAt: runAt(90), updatedAt: runAt(80), url: 'https://github.com/o/klantportaal/actions/runs/10' },
+  { id: 9, workflow: 'CI', workflowId: 1, title: 'merge', number: 410, event: 'push', status: 'completed', conclusion: 'success', branch: 'main', sha: 'aaaaaaa', actor: 'x', createdAt: runAt(200), startedAt: runAt(200), updatedAt: runAt(195), url: 'https://github.com/o/klantportaal/actions/runs/9' },
+];
+plJobs = [
+  { id: 101, name: 'Opmaak en lint', status: 'completed', conclusion: 'success', startedAt: runAt(60), completedAt: runAt(59), url: '', steps: [] },
+  { id: 102, name: 'Test (linux)', status: 'completed', conclusion: 'failure', startedAt: runAt(60), completedAt: runAt(57), url: '', steps: [] },
+];
+$('pl-token').value = '  github_pat_abc  ';
+$('pl-token-form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+await tick(); await tick(); await tick(); await tick();
+assert.deepEqual(plain(last('pipelines_token_save').args), { account: 'werk', token: '  github_pat_abc  ' });
+assert.match($('toast-text').textContent, /Token saved for werk\. GitHub knows it as maarten/);
+assert.equal($('pl-setup').hidden, true);
+assert.equal($('pl-runs').hidden, false);
+
+// 33. De runs van deze branch: de mislukte is gekozen, met de mislukte job en zijn log.
+assert.deepEqual(plain(last('pipelines_runs').args), { path: '/werk/klantportaal', branch: 'feature/x' });
+const plRows = [...$('pl-list').querySelectorAll('.pl-run')];
+assert.equal(plRows.length, 3);
+assert.match(plRows[0].textContent, /status tonen.*CI · #412 · push · maarten.*Running · 3:/);
+assert.equal(plRows[0].querySelector('.pl-dot').className, 'pl-dot running');
+assert.equal($('pl-list').querySelectorAll('b').length, 0, 'titels zijn tekst, geen HTML');
+assert.equal(plRows[1].getAttribute('aria-pressed'), 'true');
+assert.match($('pl-run').textContent, /Failed.*routes <b>voor<\/b> aanvraag/);
+assert.equal(last('pipelines_jobs').args.run, 11);
+assert.equal(last('pipelines_log').args.job, 102);
+assert.equal($('pl-run').querySelector('.pl-job.selected').textContent.includes('Test (linux)'), true);
+const logLines = [...$('pl-run').querySelectorAll('.pl-log .ll')];
+assert.deepEqual(logLines.map((l) => l.className), ['ll group', 'll normal', 'll error']);
+assert.equal($('pl-run').querySelectorAll('.pl-log b').length, 0);
+// Alleen Deploy is als laatste mislukt; de laatste CI-run loopt nog.
+assert.equal($('nav-pipelines-badge').hidden, false);
+assert.equal($('nav-pipelines-badge').textContent, '1');
+assert.equal($('nav-pipelines-badge').getAttribute('aria-label'), '1 failed run');
+
+// 34. Opnieuw draaien, annuleren en openen op GitHub.
+const plButton = (text) => [...$('pl-run').querySelectorAll('button')].find((b) => b.textContent === text);
+assert.ok(plButton('Re-run failed jobs'));
+assert.equal(plButton('Cancel run'), undefined, 'een afgeronde run kun je niet annuleren');
+plButton('Re-run failed jobs').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('pipelines_rerun').args), { path: '/werk/klantportaal', run: 11, failedOnly: true });
+plButton('Open on GitHub').click();
+await tick();
+assert.equal(last('open_github').args.url, 'https://github.com/o/klantportaal/actions/runs/11');
+plRows[0].click();
+await tick(); await tick();
+plJobs = [{ id: 201, name: 'Test (windows)', status: 'in_progress', conclusion: null, startedAt: runAt(2), completedAt: null, url: '', steps: [
+  { number: 1, name: 'Set up job', status: 'completed', conclusion: 'success' },
+  { number: 2, name: 'cargo test', status: 'in_progress', conclusion: null },
+] }];
+[...$('pl-list').querySelectorAll('.pl-run')][0].click();
+await tick(); await tick();
+assert.match($('pl-run').textContent, /log appears here when the job has finished/);
+assert.equal($('pl-run').querySelectorAll('.pl-steps li').length, 2);
+plButton('Cancel run').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('pipelines_cancel').args), { path: '/werk/klantportaal', run: 12 });
+
+// 35. Rustig verversen: 30 seconden als er iets loopt, 2 minuten als alles klaar is, niets zonder focus.
+const runsCalls = () => calls.filter((c) => c.command === 'pipelines_runs').length;
+let plBefore = runsCalls();
+window.dispatchEvent(new window.Event('tak:pl-tick'));
+await tick(); await tick();
+assert.equal(runsCalls(), plBefore + 1);
+assert.equal($('pl-runs').dataset.refreshMs, '30000');
+window.dispatchEvent(new window.Event('blur'));
+plBefore = runsCalls();
+window.dispatchEvent(new window.Event('tak:pl-tick'));
+await tick();
+assert.equal(runsCalls(), plBefore, 'zonder focus geen verzoek');
+window.dispatchEvent(new window.Event('focus'));
+await tick(); await tick();
+plRuns = plRuns.map((r) => ({ ...r, status: 'completed', conclusion: r.conclusion || 'success' }));
+window.dispatchEvent(new window.Event('tak:pl-tick'));
+await tick(); await tick();
+assert.equal($('pl-runs').dataset.refreshMs, '120000');
+$('nav-history').click();
+plBefore = runsCalls();
+window.dispatchEvent(new window.Event('tak:pl-tick'));
+await tick();
+assert.equal(runsCalls(), plBefore, 'op een andere pagina geen verzoek');
+
+// 36. Alle branches, en een workflow starten met invoervelden.
+$('nav-pipelines').click();
+await tick(); await tick();
+$('pl-scope-all').click();
+await tick(); await tick();
+assert.equal(last('pipelines_runs').args.branch, null);
+assert.equal($('pl-list').querySelectorAll('.pl-run').length, 4);
+plInputs = [
+  { name: 'omgeving', description: 'Waarheen', required: true, default: null, kind: 'choice', options: ['test', 'acceptatie'] },
+  { name: 'versie', description: '', required: true, default: null, kind: 'string', options: [] },
+  { name: 'snel', description: '', required: false, default: 'false', kind: 'boolean', options: [] },
+];
+current = snapshot({ branch: 'feature/x', branches: [...snapshot().branches, { name: 'origin/feature/x', remote: true, upstream: null, tracking: 'none', ahead: 0, behind: 0, isHead: false, time: 1, subject: 's' }] });
+window.dispatchEvent(new window.Event('focus'));
+await tick(); await tick();
+$('pl-start').click();
+await tick(); await tick(); await tick();
+assert.equal($('pl-form').hidden, false);
+assert.equal($('pl-branch').value, 'feature/x');
+assert.deepEqual(plain(last('pipelines_inputs').args), { path: '/werk/klantportaal', workflow: '.github/workflows/deploy.yml', branch: 'feature/x' });
+assert.equal($('pl-start-submit').disabled, true);
+assert.match($('pl-start-hint').textContent, /Fill in: versie/);
+$('pl-in-versie').value = '1.2.3';
+$('pl-in-versie').dispatchEvent(new window.Event('input'));
+assert.equal($('pl-start-submit').disabled, false);
+// Verversen terwijl het formulier open is, laat de invoer staan.
+window.dispatchEvent(new window.Event('tak:pl-tick'));
+await tick(); await tick();
+assert.equal($('pl-in-versie').value, '1.2.3');
+$('pl-in-snel').checked = true;
+$('pl-in-snel').dispatchEvent(new window.Event('change'));
+$('pl-form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+await tick(); await tick();
+assert.deepEqual(plain(last('pipelines_dispatch').args), { path: '/werk/klantportaal', workflow: 5, branch: 'feature/x', inputs: { omgeving: 'test', versie: '1.2.3', snel: 'true' } });
+assert.equal($('pl-form').hidden, true);
+// Een workflow zonder workflow_dispatch kan niet starten.
+$('pl-start').click();
+await tick(); await tick(); await tick();
+$('pl-wf').value = '6';
+$('pl-wf').dispatchEvent(new window.Event('change'));
+await tick(); await tick();
+assert.match($('pl-form').textContent, /cannot be started by hand/);
+assert.equal($('pl-start-submit').disabled, true);
+$('pl-start').click();
+
+// 37. Fouten van GitHub staan op de pagina, met een uitweg; het token verwijderen vraagt een tweede klik.
+failNext = { command: 'pipelines_runs', error: { code: 'gh_unauthorized', message: 'x', arg: null } };
+$('pl-refresh').click();
+await tick(); await tick();
+assert.match($('pl-error').textContent, /did not accept the token/);
+assert.ok([...$('pl-error').querySelectorAll('button')].some((b) => b.textContent === 'Replace token'));
+$('pl-remove').click();
+await tick();
+assert.equal($('pl-remove').textContent, 'Remove the token? Click again');
+assert.equal(calls.filter((c) => c.command === 'pipelines_token_remove').length, 0);
+$('pl-remove').click();
+await tick(); await tick(); await tick();
+assert.deepEqual(plain(last('pipelines_token_remove').args), { account: 'werk' });
+assert.equal($('pl-setup').hidden, false);
+assert.equal($('nav-pipelines-badge').hidden, true);
+$('nav-history').click();
 
 console.log(`rooktest geslaagd: ${calls.length} commando's nagebootst`);
 window.close();

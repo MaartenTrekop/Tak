@@ -74,6 +74,14 @@ cd app
 npx @tauri-apps/cli@2 build
 ```
 
+## Pipelines (GitHub Actions)
+
+De pagina Pipelines toont de runs van GitHub Actions voor de open repository, met jobs en logs. Je kunt er een workflow starten (als die `workflow_dispatch` heeft), mislukte jobs opnieuw laten draaien en een run annuleren.
+
+- **Token:** per account plak je één keer een GitHub-token op de pagina. Een fine-grained token met toegang tot de repository en de rechten *Actions: lezen en schrijven* en *Contents: lezen* is genoeg; een klassiek token heeft de scope `repo` nodig.
+- **Opslag:** Tak controleert het token bij GitHub en bewaart het in de geheimenopslag van het systeem: Windows Referentiebeheer, de macOS-sleutelhanger of de Secret Service op Linux. Het scherm krijgt het token daarna nooit meer terug, en het staat in geen enkel bestand van Tak. Verwijderen kan op de pagina.
+- **Verversen:** alleen als de pagina open is en het venster de focus heeft, elke 30 seconden zolang er een run loopt en anders elke 2 minuten. Tak vraagt met een ETag; een onveranderd antwoord kost bij GitHub geen verzoek van het tegoed. Daarnaast kijkt Tak één keer bij het openen van een repository en na het ophalen, voor het getal bij Pipelines in het menu.
+
 ## Proberen
 
 Rust en git zijn nodig.
@@ -114,6 +122,7 @@ De profielen staan in `~/.config/tak/accounts` (of in het bestand uit `TAK_CONFI
 - `src/rules.rs`: de regels, hun opslag en de uitvoering met droogloop
 - `src/terminal.rs`: een programma in een pseudo-terminal (feature `terminal`)
 - `src/accounts.rs`: profielen en de koppeling van een repository aan een account
+- `src/github.rs`: de client voor GitHub Actions (feature `github`); `app/src/pipelines.rs` bewaart het token en koppelt de client aan het scherm
 - `app/`: het programma met venster; een dunne laag Tauri-commando's bovenop de bibliotheek
 - `ui/`: het scherm (HTML, CSS en JavaScript zonder bouwstap)
 - `uitest/`: rooktest van het scherm met een nagebootste Rust-kant

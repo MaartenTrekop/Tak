@@ -19,6 +19,8 @@ use tak::terminal::{self, Terminal, TerminalError};
 use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 
+mod pipelines;
+
 /// Aantal commits dat de historie in één keer laadt.
 const HISTORY_LIMIT: usize = 300;
 
@@ -704,7 +706,9 @@ fn term_close(app: tauri::AppHandle, id: u32) {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .manage(Terminals::default())
+        .manage(pipelines::Clients::default())
         .invoke_handler(tauri::generate_handler![
             snapshot,
             pick_folder,
@@ -730,7 +734,19 @@ fn main() {
             rules_list,
             rule_save,
             rule_remove,
-            rule_run
+            rule_run,
+            pipelines::pipelines_info,
+            pipelines::pipelines_token_save,
+            pipelines::pipelines_token_remove,
+            pipelines::pipelines_runs,
+            pipelines::pipelines_jobs,
+            pipelines::pipelines_log,
+            pipelines::pipelines_workflows,
+            pipelines::pipelines_inputs,
+            pipelines::pipelines_dispatch,
+            pipelines::pipelines_rerun,
+            pipelines::pipelines_cancel,
+            pipelines::open_github
         ])
         .run(tauri::generate_context!())
         .expect("Tak could not start");

@@ -7,9 +7,15 @@ description = "Git client: leeslaag bovenop de git CLI"
 [features]
 # De ingebouwde terminal (PTY). Staat los, zodat de opdrachtregel zonder deze afhankelijkheid bouwt.
 terminal = ["dep:portable-pty"]
+# GitHub Actions bekijken en starten via de REST-API van GitHub.
+github = ["dep:ureq", "dep:serde_json", "dep:yaml-rust2"]
 
 [dependencies]
 portable-pty = { version = "0.9", optional = true }
+# HTTPS met de certificaten van het systeem, en de proxy van Windows.
+ureq = { version = "3", optional = true, default-features = false, features = ["rustls", "platform-verifier", "gzip", "win-system-proxy"] }
+serde_json = { version = "1", optional = true }
+yaml-rust2 = { version = "0.13", optional = true }
 
 # De opdrachtregel en bibliotheek staan in de hoofdmap; het programma met venster in app/.
 # `cargo test` en `cargo build` in de hoofdmap bouwen alleen de bibliotheek en de opdrachtregel,

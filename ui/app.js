@@ -334,6 +334,118 @@
     rule_base: 'Deze actie heeft een basisbranch nodig, bijvoorbeeld main.',
     rule_unknown: 'Onbekende regel: {arg}',
   });
+  Object.assign(NOTICES.en, {
+    gh_not_github: 'The remote of this repository is not on GitHub.',
+    gh_no_account: 'Link an account to this repository first.',
+    gh_no_token: 'Add a GitHub token for this account first.',
+    gh_token_format: 'This does not look like a GitHub token. Paste it without spaces or line breaks.',
+    gh_unauthorized: 'GitHub did not accept the token. It may have expired or been revoked.',
+    gh_forbidden: 'The token may not do this: {arg}. Give it Actions: read and write, and Contents: read.',
+    gh_rate_limited: 'Too many requests to GitHub for now. Tak waits and tries again later.',
+    gh_not_found: 'GitHub cannot find this with the token. Check that the token has access to this repository.',
+    gh_failed: 'GitHub refused: {arg}',
+    gh_network: 'Could not reach GitHub: {arg}',
+    gh_parse: 'GitHub sent an answer Tak could not read: {arg}',
+    gh_bad_link: 'That is not a link to github.com.',
+    open_failed: 'Could not open the browser.',
+    secret_store: 'The secret store of this computer is not available: {arg}',
+  });
+  Object.assign(NOTICES.nl, {
+    gh_not_github: 'De remote van deze repository staat niet op GitHub.',
+    gh_no_account: 'Koppel eerst een account aan deze repository.',
+    gh_no_token: 'Voeg eerst een GitHub-token toe voor dit account.',
+    gh_token_format: 'Dit lijkt geen GitHub-token. Plak het zonder spaties of regeleinden.',
+    gh_unauthorized: 'GitHub accepteert het token niet. Misschien is het verlopen of ingetrokken.',
+    gh_forbidden: 'Het token mag dit niet: {arg}. Geef het Actions: lezen en schrijven, en Contents: lezen.',
+    gh_rate_limited: 'Even te veel verzoeken aan GitHub. Tak wacht en probeert het later opnieuw.',
+    gh_not_found: 'GitHub vindt dit niet met dit token. Controleer of het token toegang heeft tot deze repository.',
+    gh_failed: 'GitHub weigerde: {arg}',
+    gh_network: 'GitHub is niet bereikbaar: {arg}',
+    gh_parse: 'GitHub stuurde een antwoord dat Tak niet kon lezen: {arg}',
+    gh_bad_link: 'Dat is geen link naar github.com.',
+    open_failed: 'De browser kon niet geopend worden.',
+    secret_store: 'De geheimenopslag van deze computer is niet beschikbaar: {arg}',
+  });
+  Object.assign(NL, {
+    'Pipelines': 'Pipelines',
+    'Loading…': 'Laden…',
+    'Pipelines work for repositories on GitHub. The remote of this repository is somewhere else.': 'Pipelines werken voor repositories op GitHub. De remote van deze repository staat ergens anders.',
+    'Link an account to this repository first. The token belongs to that account.': 'Koppel eerst een account aan deze repository. Het token hoort bij dat account.',
+    'Choose account': 'Account kiezen',
+    'Windows Credential Manager': 'Windows Referentiebeheer',
+    'the macOS Keychain': 'de macOS-sleutelhanger',
+    'the Secret Service of your desktop': 'de Secret Service van je bureaublad',
+    'Connect {repo}': '{repo} koppelen',
+    'To watch and start workflows, Tak needs a GitHub token for account {account}. Tak keeps it in {store} and never shows it again.': 'Om workflows te volgen en te starten heeft Tak een GitHub-token nodig voor account {account}. Tak bewaart het in {store} en toont het nooit meer.',
+    'Create a fine-grained token with access to {repo}.': 'Maak een fine-grained token met toegang tot {repo}.',
+    'Open GitHub': 'GitHub openen',
+    'Give it these repository permissions: Actions: read and write. Contents: read.': 'Geef het deze rechten op de repository: Actions: lezen en schrijven. Contents: lezen.',
+    'Paste it below. A classic token works too; it needs the repo scope.': 'Plak het hieronder. Een klassiek token werkt ook; dat heeft de scope repo nodig.',
+    'GitHub token': 'GitHub-token',
+    'Save token': 'Token opslaan',
+    'Checking the token': 'Token controleren',
+    'Token saved for {account}. GitHub knows it as {login}.': 'Token opgeslagen voor {account}. GitHub kent het als {login}.',
+    'Removing the token': 'Token verwijderen',
+    'The token of {account} was removed from this computer.': 'Het token van {account} is van deze computer verwijderd.',
+    'Remove token': 'Token verwijderen',
+    'Remove the token? Click again': 'Token verwijderen? Klik nog eens',
+    'Replace token': 'Token vervangen',
+    'Try again': 'Opnieuw proberen',
+    'GitHub Actions via account {account}': 'GitHub Actions via account {account}',
+    'updated {time}': 'bijgewerkt om {time}',
+    'Which runs': 'Welke runs',
+    'This branch': 'Deze branch',
+    'Current branch': 'Huidige branch',
+    'All branches': 'Alle branches',
+    'Refresh': 'Verversen',
+    'Start workflow': 'Workflow starten',
+    'Loading runs…': 'Runs laden…',
+    'No runs on this branch yet.': 'Nog geen runs op deze branch.',
+    'No runs yet.': 'Nog geen runs.',
+    'Running · {time}': 'Bezig · {time}',
+    'Queued': 'In de wachtrij',
+    'Waiting': 'Wacht',
+    'Succeeded': 'Geslaagd',
+    'Failed': 'Mislukt',
+    'Timed out': 'Te lang bezig',
+    'Cancelled': 'Geannuleerd',
+    'Skipped': 'Overgeslagen',
+    'Could not start': 'Kon niet starten',
+    'Needs approval': 'Wacht op goedkeuring',
+    'push': 'push',
+    'pull request': 'pull request',
+    'started by hand': 'met de hand gestart',
+    'scheduled': 'volgens schema',
+    'release': 'release',
+    'Cancel run': 'Run annuleren',
+    'Re-run failed jobs': 'Mislukte jobs opnieuw',
+    'Re-run all jobs': 'Alles opnieuw',
+    'Open on GitHub': 'Openen op GitHub',
+    'Jobs': 'Jobs',
+    'This run has no jobs yet.': 'Deze run heeft nog geen jobs.',
+    'The log appears here when the job has finished. Until then, these are its steps.': 'Het log verschijnt hier als de job klaar is. Tot die tijd zie je de stappen.',
+    'Loading the log…': 'Log laden…',
+    'Log of {job}': 'Log van {job}',
+    'Only the last lines are shown.': 'Alleen de laatste regels staan hier.',
+    'Starting again': 'Opnieuw starten',
+    'The failed jobs of #{n} run again.': 'De mislukte jobs van #{n} draaien opnieuw.',
+    '#{n} runs again.': '#{n} draait opnieuw.',
+    'Cancelling': 'Annuleren',
+    '#{n} is being cancelled.': '#{n} wordt geannuleerd.',
+    'Loading workflows…': 'Workflows laden…',
+    'This repository has no active workflows.': 'Deze repository heeft geen actieve workflows.',
+    'Reading the workflow…': 'Workflow lezen…',
+    'This workflow cannot be started by hand. Add workflow_dispatch to its triggers on this branch.': 'Deze workflow kan niet met de hand starten. Zet workflow_dispatch bij zijn triggers op deze branch.',
+    'This workflow has no input fields.': 'Deze workflow heeft geen invoervelden.',
+    'Workflow': 'Workflow',
+    'Branch': 'Branch',
+    'Start': 'Starten',
+    'Fill in: {fields}': 'Vul in: {fields}',
+    'Starting {workflow}': '{workflow} starten',
+    '{workflow} started on {branch}. It appears in the list in a few seconds.': '{workflow} gestart op {branch}. Over een paar seconden staat hij in de lijst.',
+    '{n} failed run': '{n} mislukte run',
+    '{n} failed runs': '{n} mislukte runs',
+  });
   const FIELDS_NL = { name: 'naam', email: 'e-mail', 'key path': 'sleutelpad', username: 'gebruikersnaam' };
 
   const state = {
@@ -355,7 +467,8 @@
     term: { tab: 'lazygit', sessions: {} },
     autoFetch: Number(prefs.get('tak.autoFetch', 0)) || 0, // minuten; 0 is uit
     lastFetch: Date.now(),
-    page: 'history', // 'history', 'rules' of 'terminal'
+    page: 'history', // 'history', 'rules', 'terminal' of 'pipelines'
+    focused: true, // heeft het venster de focus
     file: null, // geselecteerd bestand in de lijst met lokale wijzigingen
     diff: null, // het voorbeeld van dat bestand
     rules: [],
@@ -548,6 +661,7 @@
         state.results = prefs.get(`tak.results.${snap.root}`, {});
         state.ruleSel = null;
         if (state.page === 'terminal') state.page = 'history';
+        plReset();
       }
       state.repo = snap.root;
       state.selected = snap.branch;
@@ -559,6 +673,7 @@
       prefs.set('tak.repo', snap.root);
       applySnapshot(snap);
       await loadRules();
+      plCheckQuietly();
     });
   }
 
@@ -620,6 +735,7 @@
       state.lastFetch = Date.now();
       const ran = await runFetchRules();
       await refresh();
+      plCheckQuietly();
       const changed = plural(ran.changed, 'branch', 'branches');
       if (!ran.count) note(t('All remotes were fetched.'), 'ok');
       else if (ran.blocked) {
@@ -1292,13 +1408,16 @@
     $('page-history').hidden = state.page !== 'history';
     $('page-rules').hidden = state.page !== 'rules';
     $('page-terminal').hidden = state.page !== 'terminal';
-    for (const page of ['history', 'rules', 'terminal']) {
+    $('page-pipelines').hidden = state.page !== 'pipelines';
+    for (const page of ['history', 'rules', 'terminal', 'pipelines']) {
       const on = state.page === page;
       $(`nav-${page}`).className = `nav-item${on ? ' on' : ''}`;
       if (on) $(`nav-${page}`).setAttribute('aria-current', 'page');
       else $(`nav-${page}`).removeAttribute('aria-current');
     }
     renderRules();
+    renderPipelines();
+    renderNavBadges();
   }
 
   // ---------- Terminal ----------
@@ -1400,6 +1519,7 @@
   /// Wisselt van pagina. Wie de terminal verlaat, ziet daarna wat daar veranderd is.
   function showPage(page) {
     const leavingTerminal = state.page === 'terminal' && page !== 'terminal';
+    if (page !== 'pipelines') clearTimeout(pl.timer);
     state.page = page;
     renderAll();
     if (leavingTerminal) quietRefresh();
@@ -1492,6 +1612,7 @@
       await invoke('fetch', { path: state.repo });
       const ran = await runFetchRules();
       await refresh();
+      plCheckQuietly();
       if (ran.blocked) note(t('After an automatic fetch, rules stopped for {blocked}. See Rules.', { blocked: plural(ran.blocked, 'branch', 'branches') }), 'info');
       else if (ran.changed) note(t('Rules updated {changed} after an automatic fetch.', { changed: plural(ran.changed, 'branch', 'branches') }), 'ok');
     } catch (e) {
@@ -1714,6 +1835,610 @@
     renderAll();
   }
 
+  // ---------- Pipelines ----------
+  // GitHub Actions van de open repository. Het token staat aan de Rust-kant in de
+  // geheimenopslag van het systeem; het scherm weet alleen óf er een token is.
+  // Verversen gaat rustig: alleen als de pagina open is en het venster de focus heeft,
+  // elke 30 seconden zolang er iets loopt en anders elke 2 minuten.
+
+  const PL_ACTIVE_MS = 30000;
+  const PL_IDLE_MS = 120000;
+  const PL_LIMITED_MS = 600000;
+
+  const pl = {
+    info: null, // { repo, accountId, hasToken }
+    runs: [],
+    scope: 'branch', // 'branch' of 'all'
+    runId: null,
+    jobs: [],
+    jobId: null,
+    logs: {}, // job-id -> log van een afgeronde job
+    error: null,
+    loading: false,
+    loaded: 0, // tijdstip van de laatste geslaagde lading
+    timer: null,
+    limited: false, // GitHub meldde dat het tegoed op is
+    form: null, // { workflows, workflow, branch, inputs, values, loading }
+    confirmRemove: false,
+    failed: 0, // mislukte runs op de huidige branch, voor het menu
+  };
+
+  const RUN_DONE_BAD = ['failure', 'timed_out', 'startup_failure', 'action_required'];
+
+  function runTone(item) {
+    if (item.status !== 'completed') return item.status === 'in_progress' ? 'running' : 'waiting';
+    if (item.conclusion === 'success') return 'ok';
+    if (RUN_DONE_BAD.includes(item.conclusion)) return 'bad';
+    return 'muted';
+  }
+
+  function duration(from, to) {
+    const a = Date.parse(from);
+    const b = to ? Date.parse(to) : Date.now();
+    if (!a || !b || b < a) return '';
+    const s = Math.round((b - a) / 1000);
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = String(s % 60).padStart(2, '0');
+    return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+  }
+
+  function runStateText(run) {
+    const tone = runTone(run);
+    if (tone === 'running') return t('Running · {time}', { time: duration(run.startedAt) });
+    if (tone === 'waiting') return run.status === 'queued' ? t('Queued') : t('Waiting');
+    return {
+      success: t('Succeeded'), failure: t('Failed'), timed_out: t('Timed out'), cancelled: t('Cancelled'),
+      skipped: t('Skipped'), startup_failure: t('Could not start'), action_required: t('Needs approval'),
+    }[run.conclusion] || run.conclusion || '';
+  }
+
+  function eventText(event) {
+    return {
+      push: t('push'), pull_request: t('pull request'), workflow_dispatch: t('started by hand'),
+      schedule: t('scheduled'), release: t('release'),
+    }[event] || event;
+  }
+
+  // Alleen verversen als de pagina open is en het venster de focus heeft.
+  const plVisible = () => state.page === 'pipelines' && !document.hidden && state.focused;
+
+  function plSchedule() {
+    clearTimeout(pl.timer);
+    pl.timer = null;
+    if (!plVisible() || !pl.info || !pl.info.hasToken) return;
+    const busy = pl.runs.some((r) => r.status !== 'completed');
+    pl.nextDelay = pl.limited ? PL_LIMITED_MS : busy ? PL_ACTIVE_MS : PL_IDLE_MS;
+    pl.timer = setTimeout(() => window.dispatchEvent(new window.Event('tak:pl-tick')), pl.nextDelay);
+    $('pl-runs').dataset.refreshMs = String(pl.nextDelay);
+  }
+
+  /// Telt de workflows waarvan de laatste run op de huidige branch mislukt is.
+  function plCountFailed(runs) {
+    const branch = state.snap && state.snap.branch;
+    const latest = new Map();
+    for (const run of runs) {
+      if (run.branch !== branch || latest.has(run.workflowId)) continue;
+      latest.set(run.workflowId, run);
+    }
+    return [...latest.values()].filter((r) => runTone(r) === 'bad').length;
+  }
+
+  async function plLoadInfo() {
+    if (!state.repo) return;
+    try {
+      pl.info = await invoke('pipelines_info', { path: state.repo });
+    } catch (e) {
+      pl.info = null;
+      pl.error = e;
+    }
+  }
+
+  /// Haalt de runs (en van de gekozen run de jobs) op. `quiet`: geen laadtekst.
+  async function plLoad(quiet = false) {
+    if (!state.repo || !pl.info || !pl.info.repo || !pl.info.hasToken || pl.loading) return;
+    pl.loading = true;
+    if (!quiet) renderPipelines();
+    try {
+      const branch = pl.scope === 'branch' ? (state.snap && state.snap.branch) || null : null;
+      const runs = await invoke('pipelines_runs', { path: state.repo, branch });
+      pl.runs = runs;
+      pl.error = null;
+      pl.limited = false;
+      pl.loaded = Date.now();
+      if (pl.scope === 'branch' || !branch) pl.failed = plCountFailed(runs);
+      if (!runs.some((r) => r.id === pl.runId)) {
+        const pick = runs.find((r) => runTone(r) === 'bad') || runs[0];
+        pl.runId = pick ? pick.id : null;
+        pl.jobId = null;
+      }
+      await plLoadJobs();
+    } catch (e) {
+      pl.error = e;
+      if (e && e.code === 'gh_rate_limited') pl.limited = true;
+    } finally {
+      pl.loading = false;
+      renderPipelines();
+      renderNavBadges();
+      plSchedule();
+    }
+  }
+
+  async function plLoadJobs() {
+    if (!pl.runId) {
+      pl.jobs = [];
+      return;
+    }
+    const run = pl.runs.find((r) => r.id === pl.runId);
+    // Een afgeronde run verandert niet meer; zijn jobs hoeven niet opnieuw.
+    if (pl.jobs.length && pl.jobs.runId === pl.runId && run && run.status === 'completed' && pl.jobs.done) return;
+    const jobs = await invoke('pipelines_jobs', { path: state.repo, run: pl.runId });
+    jobs.runId = pl.runId;
+    jobs.done = !!run && run.status === 'completed';
+    pl.jobs = jobs;
+    if (!jobs.some((j) => j.id === pl.jobId)) {
+      const pick = jobs.find((j) => RUN_DONE_BAD.includes(j.conclusion)) || jobs.find((j) => j.status === 'in_progress') || jobs[0];
+      pl.jobId = pick ? pick.id : null;
+    }
+    await plLoadLog();
+  }
+
+  async function plLoadLog() {
+    const job = pl.jobs.find((j) => j.id === pl.jobId);
+    if (!job || job.status !== 'completed' || pl.logs[job.id]) return;
+    try {
+      pl.logs[job.id] = await invoke('pipelines_log', { path: state.repo, job: job.id });
+    } catch (e) {
+      pl.logs[job.id] = { error: e };
+    }
+  }
+
+  async function plPickRun(id) {
+    pl.runId = id;
+    pl.jobId = null;
+    pl.jobs = [];
+    renderPipelines();
+    try {
+      await plLoadJobs();
+    } catch (e) {
+      pl.error = e;
+    }
+    renderPipelines();
+  }
+
+  async function plPickJob(id) {
+    pl.jobId = id;
+    renderPipelines();
+    await plLoadLog();
+    renderPipelines();
+  }
+
+  function plAct(label, fn, done) {
+    return act(label, async () => {
+      await fn();
+      note(done, 'ok');
+      // GitHub verwerkt het even; daarna verschijnt het in de lijst.
+      setTimeout(() => plLoad(true), 4000);
+    });
+  }
+
+  function plRerun(run, failedOnly) {
+    return plAct(t('Starting again'), () => invoke('pipelines_rerun', { path: state.repo, run: run.id, failedOnly }),
+      failedOnly ? t('The failed jobs of #{n} run again.', { n: run.number }) : t('#{n} runs again.', { n: run.number }));
+  }
+
+  function plCancel(run) {
+    return plAct(t('Cancelling'), () => invoke('pipelines_cancel', { path: state.repo, run: run.id }),
+      t('#{n} is being cancelled.', { n: run.number }));
+  }
+
+  function openGithub(url) {
+    invoke('open_github', { url }).catch((e) => note(noticeText(e), 'error'));
+  }
+
+  async function plSaveToken(event) {
+    event.preventDefault();
+    const input = $('pl-token');
+    const token = input.value;
+    if (!token.trim() || !pl.info || !pl.info.accountId) return;
+    const account = pl.info.accountId;
+    await act(t('Checking the token'), async () => {
+      try {
+        const login = await invoke('pipelines_token_save', { account, token });
+        input.value = '';
+        note(t('Token saved for {account}. GitHub knows it as {login}.', { account, login }), 'ok');
+      } catch (e) {
+        input.value = '';
+        throw e;
+      }
+      await plLoadInfo();
+    });
+    renderPipelines();
+    plLoad();
+  }
+
+  async function plRemoveToken() {
+    if (!pl.confirmRemove) {
+      pl.confirmRemove = true;
+      renderPipelines();
+      return;
+    }
+    pl.confirmRemove = false;
+    const account = pl.info.accountId;
+    await act(t('Removing the token'), () => invoke('pipelines_token_remove', { account }));
+    await plLoadInfo();
+    pl.runs = [];
+    pl.jobs = [];
+    pl.failed = 0;
+    note(t('The token of {account} was removed from this computer.', { account }), 'ok');
+    renderPipelines();
+    renderNavBadges();
+  }
+
+  // --- Workflow starten
+
+  /// Branches die op GitHub bestaan: de remote branches zonder de naam van de remote.
+  function remoteBranchNames() {
+    const names = (state.snap ? state.snap.branches : [])
+      .filter((b) => b.remote && !b.name.endsWith('/HEAD'))
+      .map((b) => b.name.slice(b.name.indexOf('/') + 1));
+    return [...new Set(names)].sort((a, b) => a.localeCompare(b));
+  }
+
+  async function plOpenForm() {
+    if (pl.form) {
+      pl.form = null;
+      renderPipelines();
+      return;
+    }
+    const branches = remoteBranchNames();
+    const current = state.snap && state.snap.branch;
+    pl.form = { rev: 0, workflows: null, workflow: null, branch: branches.includes(current) ? current : branches[0] || current || '', branches, inputs: undefined, values: {}, loading: true };
+    renderPipelines();
+    try {
+      pl.form.workflows = await invoke('pipelines_workflows', { path: state.repo });
+      pl.form.workflow = pl.form.workflows[0] || null;
+      await plLoadInputs();
+    } catch (e) {
+      pl.form.error = e;
+    }
+    pl.form.loading = false;
+    renderPipelines();
+  }
+
+  async function plLoadInputs() {
+    const form = pl.form;
+    if (!form || !form.workflow || !form.branch) return;
+    form.inputs = undefined;
+    form.error = null;
+    form.rev += 1;
+    renderPipelines();
+    try {
+      form.inputs = await invoke('pipelines_inputs', { path: state.repo, workflow: form.workflow.path, branch: form.branch });
+      form.values = {};
+      for (const input of form.inputs || []) {
+        form.values[input.name] = input.default != null ? input.default : input.kind === 'boolean' ? 'false' : input.kind === 'choice' && input.options.length ? input.options[0] : '';
+      }
+    } catch (e) {
+      form.error = e;
+    }
+    form.rev += 1;
+    renderPipelines();
+  }
+
+  function plMissing() {
+    const form = pl.form;
+    if (!form || !form.inputs) return [];
+    return form.inputs.filter((i) => i.required && i.kind !== 'boolean' && !String(form.values[i.name] || '').trim()).map((i) => i.name);
+  }
+
+  async function plDispatch(event) {
+    event.preventDefault();
+    const form = pl.form;
+    if (!form || !form.workflow || !form.inputs || plMissing().length) return;
+    const name = form.workflow.name;
+    const branch = form.branch;
+    await act(t('Starting {workflow}', { workflow: name }), async () => {
+      await invoke('pipelines_dispatch', { path: state.repo, workflow: form.workflow.id, branch, inputs: { ...form.values } });
+      pl.form = null;
+      if (pl.scope === 'branch' && branch !== (state.snap && state.snap.branch)) pl.scope = 'all';
+      note(t('{workflow} started on {branch}. It appears in the list in a few seconds.', { workflow: name, branch }), 'ok');
+      setTimeout(() => plLoad(true), 4000);
+    });
+    renderPipelines();
+  }
+
+  function inputField(input) {
+    const form = pl.form;
+    const id = `pl-in-${input.name}`;
+    const set = (value) => { form.values[input.name] = value; renderStartButton(); };
+    const label = h('label', { for: id, class: 'small strong', text: input.name + (input.required ? ' *' : '') });
+    let control;
+    if (input.kind === 'boolean') {
+      return h('div', { class: 'field' },
+        h('label', { class: 'check' },
+          h('input', { type: 'checkbox', id, checked: form.values[input.name] === 'true', onchange: (e) => set(e.target.checked ? 'true' : 'false') }),
+          h('span', { class: 'strong', text: input.name })),
+        input.description ? h('span', { class: 'small muted', text: input.description }) : null);
+    }
+    if (input.kind === 'choice') {
+      control = h('select', { id, onchange: (e) => set(e.target.value) },
+        input.options.map((o) => h('option', { value: o, text: o, selected: o === form.values[input.name] || null })));
+    } else {
+      control = h('input', {
+        id, type: input.kind === 'number' ? 'number' : 'text', value: form.values[input.name] || '', autocomplete: 'off',
+        oninput: (e) => { form.values[input.name] = e.target.value; renderStartButton(); },
+      });
+    }
+    return h('div', { class: 'field' }, label, control, input.description ? h('span', { class: 'small muted', text: input.description }) : null);
+  }
+
+  function renderStartButton() {
+    const button = $('pl-start-submit');
+    if (!button || !pl.form) return;
+    const missing = plMissing();
+    button.disabled = !!state.busy || !pl.form.inputs || missing.length > 0;
+    $('pl-start-hint').textContent = missing.length ? t('Fill in: {fields}', { fields: missing.join(', ') }) : '';
+  }
+
+  function renderForm() {
+    const form = pl.form;
+    const box = $('pl-form');
+    box.hidden = !form;
+    $('pl-start').setAttribute('aria-expanded', String(!!form));
+    if (!form) {
+      box.replaceChildren();
+      delete box.dataset.key;
+      return;
+    }
+    // Opnieuw opbouwen alleen als de vorm verandert, zodat verversen geen invoer of focus kost.
+    const key = [form.rev, form.loading, form.inputs === undefined, !!form.error, state.lang].join('|');
+    if (box.dataset.key === key) {
+      renderStartButton();
+      return;
+    }
+    box.dataset.key = key;
+    if (form.loading && !form.workflows) {
+      box.replaceChildren(h('span', { class: 'small muted', text: t('Loading workflows…') }));
+      return;
+    }
+    if (form.error && !form.workflows) {
+      box.replaceChildren(h('span', { class: 'small warn-text', text: noticeText(form.error) }));
+      return;
+    }
+    if (!form.workflows.length) {
+      box.replaceChildren(h('span', { class: 'small muted', text: t('This repository has no active workflows.') }));
+      return;
+    }
+    const pickWorkflow = h('select', { id: 'pl-wf', onchange: (e) => { form.workflow = form.workflows.find((w) => String(w.id) === e.target.value); form.rev += 1; plLoadInputs(); } },
+      form.workflows.map((w) => h('option', { value: String(w.id), text: w.name, selected: form.workflow && w.id === form.workflow.id || null })));
+    const branchOptions = form.branches.length ? form.branches : [form.branch];
+    const pickBranch = h('select', { id: 'pl-branch', class: 'mono', onchange: (e) => { form.branch = e.target.value; form.rev += 1; plLoadInputs(); } },
+      branchOptions.map((b) => h('option', { value: b, text: b, selected: b === form.branch || null })));
+    let body;
+    if (form.error) body = h('span', { class: 'small warn-text', text: noticeText(form.error) });
+    else if (form.inputs === undefined) body = h('span', { class: 'small muted', text: t('Reading the workflow…') });
+    else if (form.inputs === null) body = h('span', { class: 'small muted', text: t('This workflow cannot be started by hand. Add workflow_dispatch to its triggers on this branch.') });
+    else if (!form.inputs.length) body = h('span', { class: 'small muted', text: t('This workflow has no input fields.') });
+    else body = h('div', { class: 'fields' }, form.inputs.map(inputField));
+    box.replaceChildren(
+      h('div', { class: 'fields' },
+        h('div', { class: 'field' }, h('label', { for: 'pl-wf', class: 'small strong', text: t('Workflow') }), pickWorkflow),
+        h('div', { class: 'field' }, h('label', { for: 'pl-branch', class: 'small strong', text: t('Branch') }), pickBranch)),
+      body,
+      h('div', { class: 'row' },
+        h('button', { type: 'submit', id: 'pl-start-submit', class: 'btn primary', text: t('Start') }),
+        h('button', { type: 'button', class: 'btn', text: t('Cancel'), onclick: plOpenForm }),
+        h('span', { id: 'pl-start-hint', class: 'small muted' })));
+    renderStartButton();
+  }
+
+  // --- Tekenen
+
+  function plSetup() {
+    const info = pl.info;
+    const box = $('pl-setup');
+    const key = JSON.stringify([info, pl.error && pl.error.code, !!state.busy, state.lang]);
+    if (box.dataset.key === key) return !info || !info.repo || !info.accountId || !info.hasToken;
+    box.dataset.key = key;
+    if (!info) {
+      box.replaceChildren(h('p', { class: 'muted', text: pl.error ? noticeText(pl.error) : t('Loading…') }));
+      return true;
+    }
+    if (!info.repo) {
+      box.replaceChildren(h('h2', { text: t('Pipelines') }),
+        h('p', { class: 'muted', text: t('Pipelines work for repositories on GitHub. The remote of this repository is somewhere else.') }));
+      return true;
+    }
+    if (!info.accountId) {
+      box.replaceChildren(h('h2', { text: t('Pipelines') }),
+        h('p', { class: 'muted', text: t('Link an account to this repository first. The token belongs to that account.') }),
+        h('button', { type: 'button', class: 'btn primary start', text: t('Choose account'), onclick: () => openMenu('acc') }));
+      return true;
+    }
+    if (!info.hasToken) {
+      const store = { windows: t('Windows Credential Manager'), mac: t('the macOS Keychain'), linux: t('the Secret Service of your desktop') }[PLATFORM];
+      box.replaceChildren(
+        h('h2', { text: t('Connect {repo}', { repo: info.repo }) }),
+        h('p', { class: 'muted', text: t('To watch and start workflows, Tak needs a GitHub token for account {account}. Tak keeps it in {store} and never shows it again.', { account: info.accountId, store }) }),
+        h('ol', { class: 'steps-text small' },
+          h('li', {}, t('Create a fine-grained token with access to {repo}.', { repo: info.repo }), ' ',
+            h('button', { type: 'button', class: 'link', text: t('Open GitHub'), onclick: () => openGithub('https://github.com/settings/personal-access-tokens/new') })),
+          h('li', { text: t('Give it these repository permissions: Actions: read and write. Contents: read.') }),
+          h('li', { text: t('Paste it below. A classic token works too; it needs the repo scope.') })),
+        h('form', { id: 'pl-token-form', class: 'row', onsubmit: plSaveToken },
+          h('label', { for: 'pl-token', class: 'sr', text: t('GitHub token') }),
+          h('input', { id: 'pl-token', type: 'password', class: 'mono grow', autocomplete: 'off', spellcheck: 'false', placeholder: 'github_pat_…' }),
+          h('button', { type: 'submit', class: 'btn primary', disabled: !!state.busy, text: t('Save token') })));
+      return true;
+    }
+    box.replaceChildren();
+    return false;
+  }
+
+  function errorBox() {
+    const e = pl.error;
+    if (!e) return null;
+    const extra = [];
+    if (e.code === 'gh_unauthorized') {
+      extra.push(h('button', { type: 'button', class: 'btn', text: t('Replace token'), onclick: () => { pl.confirmRemove = true; plRemoveToken(); } }));
+    }
+    extra.push(h('button', { type: 'button', class: 'btn', text: t('Try again'), onclick: () => plLoad() }));
+    return h('div', { class: 'pl-error', role: 'alert' },
+      icon(ICONS.warn, 16),
+      h('span', { class: 'grow', text: noticeText(e) }),
+      extra);
+  }
+
+  function runRow(run) {
+    const selected = run.id === pl.runId;
+    const tone = runTone(run);
+    const meta = [run.workflow, `#${run.number}`, eventText(run.event), run.actor].filter(Boolean).join(' · ');
+    return h('li', {},
+      h('button', { type: 'button', class: `pl-run${selected ? ' selected' : ''}`, 'aria-pressed': String(selected), onclick: () => plPickRun(run.id) },
+        h('span', { class: `pl-dot ${tone}`, 'aria-hidden': 'true' }),
+        h('span', { class: 'col grow', style: 'gap:0' },
+          h('span', { class: 'pl-title', text: run.title || run.workflow }),
+          h('span', { class: 'small muted', text: meta })),
+        h('span', { class: 'mono small muted pl-branch', text: run.branch, title: run.branch }),
+        h('span', { class: `small pl-state ${tone}`, text: runStateText(run) }),
+        h('span', { class: 'small muted pl-when', text: when(Date.parse(run.createdAt) / 1000) })));
+  }
+
+  function plStepIcon(step) {
+    const tone = runTone(step);
+    return h('span', { class: `pl-dot ${tone}`, 'aria-hidden': 'true' });
+  }
+
+  function jobDetail(job) {
+    if (!job) return h('div', { class: 'empty', text: t('This run has no jobs yet.') });
+    const head = h('div', { class: 'preview-head' },
+      h('h4', { text: job.name }),
+      h('span', { class: 'small muted', text: job.startedAt ? duration(job.startedAt, job.completedAt) : '' }));
+    if (job.status !== 'completed') {
+      return h('div', { class: 'col' }, head,
+        h('p', { class: 'small muted', text: t('The log appears here when the job has finished. Until then, these are its steps.') }),
+        h('ol', { class: 'pl-steps' }, job.steps.map((s) => h('li', {}, plStepIcon(s), h('span', { text: s.name })))));
+    }
+    const log = pl.logs[job.id];
+    let body;
+    if (!log) body = h('div', { class: 'empty', text: t('Loading the log…') });
+    else if (log.error) body = h('div', { class: 'empty', text: noticeText(log.error) });
+    else {
+      body = h('div', { class: 'pl-log mono', tabindex: '0', 'aria-label': t('Log of {job}', { job: job.name }) },
+        log.truncated ? h('div', { class: 'muted', text: t('Only the last lines are shown.') }) : null,
+        log.lines.map((l) => h('div', { class: `ll ${l.kind}`, text: l.text || ' ' })));
+    }
+    return h('div', { class: 'col' }, head, body);
+  }
+
+  function runDetail() {
+    const run = pl.runs.find((r) => r.id === pl.runId);
+    const box = $('pl-run');
+    box.hidden = !run;
+    if (!run) {
+      box.replaceChildren();
+      return;
+    }
+    const tone = runTone(run);
+    const active = run.status !== 'completed';
+    const buttons = [];
+    if (active) buttons.push(h('button', { type: 'button', class: 'btn', disabled: !!state.busy, text: t('Cancel run'), onclick: () => plCancel(run) }));
+    if (!active && RUN_DONE_BAD.includes(run.conclusion)) buttons.push(h('button', { type: 'button', class: 'btn', disabled: !!state.busy, text: t('Re-run failed jobs'), onclick: () => plRerun(run, true) }));
+    if (!active) buttons.push(h('button', { type: 'button', class: 'btn', disabled: !!state.busy, text: t('Re-run all jobs'), onclick: () => plRerun(run, false) }));
+    buttons.push(h('button', { type: 'button', class: 'btn', text: t('Open on GitHub'), onclick: () => openGithub(run.url) }));
+    const job = pl.jobs.find((j) => j.id === pl.jobId);
+    const oldLog = box.querySelector('.pl-log');
+    const scroll = oldLog && oldLog.dataset.job === String(pl.jobId) ? oldLog.scrollTop : null;
+    box.replaceChildren(
+      h('div', { class: 'panel-head' },
+        h('div', { class: 'col tight grow' },
+          h('span', { class: `menu-title pl-state ${tone}`, text: runStateText(run) }),
+          h('h3', { text: run.title || run.workflow }),
+          h('span', { class: 'small muted', text: [`${run.workflow} #${run.number}`, run.branch, run.sha, when(Date.parse(run.createdAt) / 1000)].filter(Boolean).join(' · ') })),
+        buttons),
+      h('div', { class: 'pl-body' },
+        h('ol', { class: 'pl-jobs', 'aria-label': t('Jobs') },
+          pl.jobs.map((j) => h('li', {},
+            h('button', { type: 'button', class: `pl-job${j.id === pl.jobId ? ' selected' : ''}`, 'aria-pressed': String(j.id === pl.jobId), onclick: () => plPickJob(j.id) },
+              h('span', { class: `pl-dot ${runTone(j)}`, 'aria-hidden': 'true' }),
+              h('span', { class: 'grow', text: j.name }),
+              h('span', { class: 'small muted', text: j.startedAt ? duration(j.startedAt, j.completedAt) : '' }))))),
+        h('div', { class: 'pl-detail' }, jobDetail(job))));
+    const newLog = box.querySelector('.pl-log');
+    if (newLog) {
+      newLog.dataset.job = String(pl.jobId);
+      if (scroll != null) newLog.scrollTop = scroll;
+    }
+  }
+
+  function renderPipelines() {
+    if (state.page !== 'pipelines') return;
+    const setup = plSetup();
+    $('pl-setup').hidden = !setup;
+    $('pl-runs').hidden = setup;
+    if (setup) {
+      $('pl-run').hidden = true;
+      return;
+    }
+    const info = pl.info;
+    $('pl-title').textContent = info.repo;
+    const updated = pl.loaded ? t('updated {time}', { time: new Date(pl.loaded).toLocaleTimeString(state.lang === 'nl' ? 'nl-NL' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) }) : '';
+    $('pl-meta').textContent = [t('GitHub Actions via account {account}', { account: info.accountId }), updated].filter(Boolean).join(' · ');
+    $('pl-remove').textContent = pl.confirmRemove ? t('Remove the token? Click again') : t('Remove token');
+    $('pl-remove').classList.toggle('danger', pl.confirmRemove);
+    for (const scope of ['branch', 'all']) {
+      const on = pl.scope === scope;
+      $(`pl-scope-${scope}`).setAttribute('aria-pressed', String(on));
+      $(`pl-scope-${scope}`).className = `seg${on ? ' on' : ''}`;
+    }
+    $('pl-scope-branch').textContent = state.snap && state.snap.branch ? t('This branch') : t('Current branch');
+    $('pl-refresh').disabled = pl.loading;
+    $('pl-start').disabled = !!state.busy;
+    renderForm();
+    const list = $('pl-list');
+    const error = errorBox();
+    $('pl-error').replaceChildren(...(error ? [error] : []));
+    if (pl.loading && !pl.runs.length) list.replaceChildren(h('li', { class: 'empty', text: t('Loading runs…') }));
+    else if (!pl.runs.length && !pl.error) list.replaceChildren(h('li', { class: 'empty', text: pl.scope === 'branch' ? t('No runs on this branch yet.') : t('No runs yet.') }));
+    else list.replaceChildren(...pl.runs.map(runRow));
+    runDetail();
+  }
+
+  function renderNavBadges() {
+    const badge = $('nav-pipelines-badge');
+    badge.hidden = !pl.failed;
+    badge.textContent = String(pl.failed);
+    badge.setAttribute('aria-label', t(pl.failed === 1 ? '{n} failed run' : '{n} failed runs', { n: pl.failed }));
+  }
+
+  async function showPipelines() {
+    showPage('pipelines');
+    await plLoadInfo();
+    renderPipelines();
+    if (Date.now() - pl.loaded > PL_ACTIVE_MS) await plLoad();
+    else plSchedule();
+  }
+
+  /// Een stille controle voor het getal in het menu: bij openen en na ophalen.
+  async function plCheckQuietly() {
+    await plLoadInfo();
+    if (!pl.info || !pl.info.hasToken || !pl.info.repo) {
+      pl.failed = 0;
+      renderNavBadges();
+      return;
+    }
+    const scope = pl.scope;
+    pl.scope = 'branch';
+    await plLoad(true);
+    pl.scope = scope;
+  }
+
+  function plReset() {
+    clearTimeout(pl.timer);
+    Object.assign(pl, { info: null, runs: [], runId: null, jobs: [], jobId: null, logs: {}, error: null, loaded: 0, form: null, confirmRemove: false, failed: 0, limited: false });
+  }
+
   // ---------- Koppelen aan de pagina ----------
 
   $('repo-btn').addEventListener('click', () => openMenu('repo'));
@@ -1797,6 +2522,22 @@
   $('nav-history').addEventListener('click', () => showPage('history'));
   $('nav-rules').addEventListener('click', () => showPage('rules'));
   $('nav-terminal').addEventListener('click', () => showTerminal(state.term.tab));
+  $('nav-pipelines').addEventListener('click', showPipelines);
+  $('pl-scope-branch').addEventListener('click', () => { pl.scope = 'branch'; pl.runId = null; plLoad(); });
+  $('pl-scope-all').addEventListener('click', () => { pl.scope = 'all'; pl.runId = null; plLoad(); });
+  $('pl-refresh').addEventListener('click', () => plLoad());
+  $('pl-start').addEventListener('click', plOpenForm);
+  $('pl-form').addEventListener('submit', plDispatch);
+  $('pl-remove').addEventListener('click', plRemoveToken);
+  window.addEventListener('tak:pl-tick', () => { if (plVisible()) plLoad(true); });
+  // Zonder focus ververst de pagina niet; terug in het venster haalt hij bij als het nodig is.
+  window.addEventListener('blur', () => { state.focused = false; clearTimeout(pl.timer); });
+  window.addEventListener('focus', () => {
+    state.focused = true;
+    if (!plVisible()) return;
+    if (Date.now() - pl.loaded > PL_ACTIVE_MS) plLoad(true);
+    else plSchedule();
+  });
   $('rule-lazygit').addEventListener('click', () => showTerminal('lazygit'));
   $('s-autofetch').addEventListener('change', () => {
     state.autoFetch = Number($('s-autofetch').value) || 0;

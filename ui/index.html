@@ -92,6 +92,11 @@
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l4 4-4 4"></path><path d="M12 16h7"></path></svg>
         <span data-t="Terminal"></span>
       </button>
+      <button type="button" id="nav-pipelines" class="nav-item">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M10 8.5l5 3.5-5 3.5z"></path></svg>
+        <span data-t="Pipelines"></span>
+        <span id="nav-pipelines-badge" class="pill warn" hidden></span>
+      </button>
     </nav>
     <button type="button" id="find-open" class="btn find-open">
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
@@ -204,6 +209,31 @@
         <div id="term-shell" class="term-view" hidden></div>
       </div>
     </section>
+    </div>
+
+    <div id="page-pipelines" class="page" hidden>
+    <section class="panel col" id="pl-setup" hidden></section>
+    <section class="panel col" id="pl-runs" data-t-aria="Pipelines" hidden>
+      <div class="panel-head">
+        <div class="col tight grow">
+          <h2 id="pl-title"></h2>
+          <span id="pl-meta" class="small muted"></span>
+        </div>
+        <div class="segs" role="group" data-t-aria="Which runs">
+          <button type="button" id="pl-scope-branch" class="seg" aria-pressed="true"></button>
+          <button type="button" id="pl-scope-all" class="seg" aria-pressed="false" data-t="All branches"></button>
+        </div>
+        <button type="button" id="pl-refresh" class="btn icon" data-t-aria="Refresh" data-t-title="Refresh">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"></path><path d="M20 4v5h-5"></path></svg>
+        </button>
+        <button type="button" id="pl-start" class="btn primary" aria-expanded="false" aria-controls="pl-form" data-t="Start workflow"></button>
+      </div>
+      <form id="pl-form" class="form in" hidden></form>
+      <div id="pl-error"></div>
+      <div class="commit-wrap"><ol id="pl-list" class="pl-list"></ol></div>
+      <div class="row pl-foot"><button type="button" id="pl-remove" class="link small"></button></div>
+    </section>
+    <section class="panel col" id="pl-run" data-t-aria="Run" hidden></section>
     </div>
   </main>
 </div>

@@ -50,6 +50,9 @@ jobs:
             ~/.cargo/git
             target
           key: venster-windows-${{ hashFiles('Cargo.lock') }}
+      - name: Tests van het venster
+        # Onder meer opslaan en lezen in Windows Referentiebeheer.
+        run: cargo test -p tak-gui --locked
       - name: Bouwen
         working-directory: app
         # Bouwt de executable en een installatieprogramma (NSIS).
