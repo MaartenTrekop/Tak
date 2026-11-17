@@ -479,5 +479,92 @@ assert.equal($('toast').hidden, true);
 assert.equal($('fetch-btn').disabled, false);
 window.Date.now = realNow;
 
+// 22. Branches staan gegroepeerd op de delen van hun naam; een groep is in en uit te klappen.
+const tak = (name, remote = false, extra = {}) => ({ name, remote, upstream: null, tracking: 'none', ahead: 0, behind: 0, isHead: false, time: 1700000000, subject: 's', ...extra });
+current = snapshot({
+  branch: 'main',
+  branches: [
+    tak('main', false, { isHead: true }),
+    tak('feature/hypotheken/rente'), tak('feature/hypotheken/looptijd'), tak('feature/betalen/ideal'),
+    tak('bugfix/hypotheken/afronding'),
+    tak('origin/main', true), tak('origin/feature/hypotheken/rente', true), tak('origin/feature/hypotheken/nieuw', true, { time: 1700000500 }),
+    tak('origin/feature/betalen/ideal', true), tak('origin/bugfix/hypotheken/afronding', true),
+  ],
+});
+window.dispatchEvent(new window.Event('focus'));
+await tick(); await tick();
+const groupOf = (label) => [...document.querySelectorAll('.group')].find((g) => g.querySelector('.group-head').textContent.includes(label));
+const folderHead = (root, name) => [...root.querySelectorAll('.folder-head')].find((b) => b.querySelector('.name').textContent === name);
+const names = (root) => [...root.querySelectorAll('.branch .name')].map((n) => n.textContent);
+const localGroup = () => groupOf('Branches · local');
+assert.ok(folderHead(localGroup(), 'feature'), 'feature is een groep');
+assert.ok(folderHead(localGroup(), 'hypotheken'), 'het team is een groep binnen feature');
+// Een groep met één branch wordt geen groep: de branch staat er met zijn pad.
+assert.ok(names(localGroup()).includes('bugfix/hypotheken/afronding'));
+assert.ok(names(localGroup()).includes('betalen/ideal'));
+assert.ok(names(localGroup()).includes('rente'));
+// Remote groepen zijn standaard dicht.
+assert.equal(folderHead(groupOf('Branches · remote'), 'feature').getAttribute('aria-expanded'), 'false');
+assert.deepEqual(names(groupOf('Branches · remote')), ['bugfix/hypotheken/afronding', 'main']);
+folderHead(localGroup(), 'feature').click();
+assert.equal(folderHead(localGroup(), 'feature').getAttribute('aria-expanded'), 'false');
+assert.equal(names(localGroup()).includes('rente'), false);
+folderHead(localGroup(), 'feature').click();
+
+// 23. Een groep vastpinnen toont het team bovenaan, met remote branches die nog niet lokaal staan.
+folderHead(localGroup(), 'hypotheken').parentElement.querySelector('.pin').click();
+const pinnedGroup = groupOf('Pinned');
+assert.ok(folderHead(pinnedGroup, 'feature/hypotheken'));
+assert.deepEqual(names(pinnedGroup), ['looptijd', 'nieuw', 'rente']);
+
+// 24. Zoeken naar een remote branch en die uitchecken.
+$('find-open').click();
+assert.equal($('find-dialog').hasAttribute('open'), true);
+assert.match($('find-count').textContent, /^5 of 5 remote/);
+$('find-input').value = 'hypo nie';
+$('find-input').dispatchEvent(new window.Event('input'));
+assert.match($('find-count').textContent, /^1 of 5 remote/);
+assert.match($('find-list').textContent, /origin\/feature\/hypotheken\/nieuw.*new local branch/);
+$('find-input').value = 'hypotheken';
+$('find-input').dispatchEvent(new window.Event('input'));
+// De nieuwste staat bovenaan; pijl omlaag kiest de volgende.
+assert.match($('find-list').querySelector('.current').textContent, /nieuw/);
+$('find-input').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown' }));
+const gekozen = $('find-list').querySelector('.current .name').textContent;
+assert.notEqual(gekozen, 'origin/feature/hypotheken/nieuw');
+$('find-input').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter' }));
+await tick(); await tick();
+assert.equal($('find-dialog').hasAttribute('open'), false);
+assert.deepEqual(plain(last('switch_branch').args), { path: '/werk/klantportaal', name: gekozen });
+// Ctrl+K opent het zoeken opnieuw; zonder treffer staat er een uitleg.
+document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+assert.equal($('find-dialog').hasAttribute('open'), true);
+$('find-input').value = 'bestaat-niet';
+$('find-input').dispatchEvent(new window.Event('input'));
+assert.equal($('find-list').textContent, 'No remote branch matches.');
+$('find-close').click();
+
+// 25. De breedte van de branchlijst is aan te passen en blijft bewaard.
+const greep = $('side-resize');
+greep.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight' }));
+assert.equal($('work').style.getPropertyValue('--side-w'), '296px');
+assert.equal(greep.getAttribute('aria-valuenow'), '296');
+greep.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Home' }));
+assert.equal($('work').style.getPropertyValue('--side-w'), '200px');
+greep.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'End' }));
+assert.equal($('work').style.getPropertyValue('--side-w'), '640px');
+
+// 26. Lijnen in de graph lopen tot voorbij de rand van de rij, zodat rijen op elkaar aansluiten.
+const tweede = document.querySelectorAll('.commit .graph svg')[1];
+assert.ok([...tweede.querySelectorAll('path')].some((pad) => /^M\d+ -2000V2000$/.test(pad.getAttribute('d'))));
+
+// 27. Het pijltje van de historie wijst omlaag als die open is en omhoog als die dicht is.
+const pijl = () => $('hist-toggle').querySelector('path').getAttribute('d');
+if ($('hist-toggle').getAttribute('aria-expanded') === 'false') $('hist-toggle').click();
+assert.equal(pijl(), 'M6 9l6 6 6-6');
+$('hist-toggle').click();
+assert.equal(pijl(), 'M6 15l6-6 6 6');
+$('hist-toggle').click();
+
 console.log(`rooktest geslaagd: ${calls.length} commando's nagebootst`);
 window.close();

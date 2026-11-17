@@ -90,8 +90,14 @@
         <span data-t="Terminal"></span>
       </button>
     </nav>
+    <button type="button" id="find-open" class="btn find-open" data-t-title="Find remote branch…">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
+      <span class="grow" data-t="Find remote branch…"></span>
+      <kbd class="small muted">Ctrl K</kbd>
+    </button>
     <div id="branch-groups" class="groups"></div>
   </aside>
+  <div id="side-resize" class="resizer" role="separator" aria-orientation="vertical" tabindex="0" aria-controls="branch-groups" aria-valuemin="200" aria-valuemax="640" aria-valuenow="280" data-t-aria="Resize the branch list" data-t-title="Resize the branch list"></div>
 
   <main class="main">
     <div id="page-history" class="page">
@@ -228,6 +234,20 @@
       <button type="submit" class="btn primary" data-t="Save"></button>
     </div>
   </form>
+</dialog>
+
+<dialog id="find-dialog" aria-labelledby="find-title">
+  <div class="dialog-head">
+    <h2 id="find-title" data-t="Find a remote branch"></h2>
+    <button type="button" id="find-close" class="btn icon" data-t-aria="Close"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></button>
+  </div>
+  <div class="row">
+    <input id="find-input" type="text" class="mono grow" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="find-list" data-t-aria="Search" data-t-ph="Part of the name, for example a team or ticket">
+    <button type="button" id="find-fetch" class="btn" data-t="Fetch all"></button>
+  </div>
+  <span id="find-count" class="small muted" role="status"></span>
+  <div id="find-list" class="menu-list find-list" role="listbox" data-t-aria="Find a remote branch"></div>
+  <p class="small muted" data-t="Enter checks out the highlighted branch. Fetch to see branches that were pushed recently."></p>
 </dialog>
 
 <dialog id="settings-dialog" aria-labelledby="settings-title">
