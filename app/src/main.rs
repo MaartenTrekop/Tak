@@ -19,6 +19,7 @@ use tak::terminal::{self, Terminal, TerminalError};
 use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 
+mod inspect;
 mod pipelines;
 
 /// Aantal commits dat de historie in één keer laadt.
@@ -484,8 +485,11 @@ struct DiffDto {
 /// De wijzigingen in één bestand, voor het voorbeeld naast de bestandenlijst.
 #[tauri::command(async)]
 fn file_diff(path: String, file: String) -> CmdResult<DiffDto> {
-    let diff = open(&path)?.diff(&file)?;
-    Ok(DiffDto {
+    Ok(diff_dto(open(&path)?.diff(&file)?))
+}
+
+fn diff_dto(diff: tak::git::FileDiff) -> DiffDto {
+    DiffDto {
         lines: diff
             .lines
             .into_iter()
@@ -503,7 +507,7 @@ fn file_diff(path: String, file: String) -> CmdResult<DiffDto> {
         removed: diff.removed,
         binary: diff.binary,
         truncated: diff.truncated,
-    })
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -749,7 +753,12 @@ fn main() {
             pipelines::open_github,
             pipelines::account_has_token,
             pipelines::account_repos,
-            pipelines::clone_repo
+            pipelines::clone_repo,
+            inspect::commit_details,
+            inspect::commit_diff,
+            inspect::history_search,
+            inspect::file_history,
+            inspect::blame
         ])
         .run(tauri::generate_context!())
         .expect("Tak could not start");

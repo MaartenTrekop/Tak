@@ -489,6 +489,68 @@
     '{repo} is cloned and linked to {account}.': '{repo} is gekloond en gekoppeld aan {account}.',
     '{repo} is cloned and linked to {account}. Note: {warnings}': '{repo} is gekloond en gekoppeld aan {account}. Let op: {warnings}',
   });
+  Object.assign(NOTICES.en, {
+    bad_commit: 'Not a commit: {arg}',
+    bad_path: 'Not a path inside this repository: {arg}',
+    bad_query: 'Type something to search for (up to 200 characters).',
+  });
+  Object.assign(NOTICES.nl, {
+    bad_commit: 'Geen commit: {arg}',
+    bad_path: 'Geen pad binnen deze repository: {arg}',
+    bad_query: 'Typ iets om naar te zoeken (hooguit 200 tekens).',
+  });
+  Object.assign(NL, {
+    'Search the history': 'Zoeken in de historie',
+    'Search messages, authors or files': 'Zoek in berichten, auteurs of bestanden',
+    'Search in': 'Zoeken in',
+    'Everything': 'Alles',
+    'Message': 'Bericht',
+    'Author': 'Auteur',
+    'File': 'Bestand',
+    'Which branches': 'Welke branches',
+    'Current branch only': 'Alleen de huidige branch',
+    'Clear search': 'Zoeken wissen',
+    'Searching…': 'Zoeken…',
+    '{n} commit found': '{n} commit gevonden',
+    '{n} commits found': '{n} commits gevonden',
+    'Nothing found.': 'Niets gevonden.',
+    'No commit matches this search.': 'Geen commit past bij deze zoekopdracht.',
+    'Open commit details': 'Commitdetails openen',
+    'Newer commit': 'Nieuwere commit',
+    'Older commit': 'Oudere commit',
+    'Date': 'Datum',
+    'Committed by': 'Gecommit door',
+    'Parent': 'Ouder',
+    'Parents': 'Ouders',
+    'Open parent {id}': 'Ouder {id} openen',
+    'none (first commit)': 'geen (eerste commit)',
+    'Copy commit id': 'Commit-id kopiëren',
+    'Copy': 'Kopiëren',
+    'Copied.': 'Gekopieerd.',
+    'Could not copy.': 'Kopiëren lukte niet.',
+    '{n} file · +{a} −{d}': '{n} bestand · +{a} −{d}',
+    '{n} files · +{a} −{d}': '{n} bestanden · +{a} −{d}',
+    'Changes compared with the first parent: what this merge brought in.': 'Wijzigingen ten opzichte van de eerste ouder: wat deze merge binnenhaalde.',
+    'Changed files': 'Gewijzigde bestanden',
+    'This commit changes no files.': 'Deze commit verandert geen bestanden.',
+    'Changes': 'Wijzigingen',
+    'from {path}': 'was {path}',
+    'binary': 'binair',
+    'History and blame': 'Historie en blame',
+    'History and blame of {path}': 'Historie en blame van {path}',
+    'No commits change this file yet.': 'Nog geen commits veranderen dit bestand.',
+    'as {path}': 'als {path}',
+    'Commits that changed this file': 'Commits die dit bestand veranderden',
+    'Open commit': 'Commit openen',
+    'Changes in this commit': 'Wijzigingen in deze commit',
+    'Not committed yet': 'Nog niet gecommit',
+    'Per line, the commit that last changed it. The stronger the bar, the more recent. Click a commit to open it.': 'Per regel de commit die hem het laatst veranderde. Hoe sterker de streep, hoe recenter. Klik op een commit om hem te openen.',
+    'Blame of {path}': 'Blame van {path}',
+    'Only the first lines are shown.': 'Alleen de eerste regels staan hier.',
+    'View': 'Weergave',
+    'Commit id': 'Commit-id',
+    'Commit details': 'Commitdetails',
+  });
   const FIELDS_NL = { name: 'naam', email: 'e-mail', 'key path': 'sleutelpad', username: 'gebruikersnaam' };
 
   const state = {
@@ -608,6 +670,8 @@
     moon: ['M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'],
     trash: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13'],
     search: ['c:11,11,6.5', 'M16 16l4.5 4.5'],
+    clock: ['c:12,12,9', 'M12 7v5l3 2'],
+    copy: ['M9 9h11v11H9z', 'M5 15H4V4h11v1'],
   };
 
   const KIND = {
@@ -703,8 +767,9 @@
         closeTerminals();
         state.results = prefs.get(`tak.results.${snap.root}`, {});
         state.ruleSel = null;
-        if (state.page === 'terminal') state.page = 'history';
+        if (['terminal', 'commit', 'file'].includes(state.page)) state.page = 'history';
         plReset();
+        resetInspect();
       }
       state.repo = snap.root;
       state.selected = snap.branch;
@@ -1160,6 +1225,7 @@
   const SHORTCUTS = [
     { section: 'Everywhere' },
     { id: 'find', action: 'Find a remote branch', ...PC('Ctrl', 'K') },
+    { id: 'search', action: 'Search the history', ...PC('Ctrl', 'F') },
     { id: 'fetch', action: 'Fetch all remotes', ...PC('Ctrl', 'Shift', 'F') },
     { id: 'pull', action: 'Pull the current branch', ...PC('Ctrl', 'Shift', 'P') },
     { id: 'help', action: 'Show keyboard shortcuts', ...PC('?') },
@@ -1213,6 +1279,15 @@
     const key = (event.key || '').toLowerCase();
     let run = null;
     if (mod && !event.shiftKey && !event.altKey && key === 'k') run = openFind;
+    else if (mod && !event.shiftKey && !event.altKey && key === 'f') {
+      run = () => {
+        if (!state.snap) return;
+        if (state.page !== 'history') showPage('history');
+        if (state.histClosed) { state.histClosed = false; renderHistory(); }
+        $('hist-q').focus();
+        $('hist-q').select();
+      };
+    }
     else if (mod && event.shiftKey && !event.altKey && key === 'f') run = () => state.repo && fetchAll();
     else if (mod && event.shiftKey && !event.altKey && key === 'p') {
       run = () => {
@@ -1286,22 +1361,9 @@
     const diff = state.diff;
     $('preview-path').textContent = state.file || '';
     $('preview-stats').textContent = state.file && diff && !diff.error && !diff.binary ? `+${diff.added} −${diff.removed}` : '';
-    const empty = (text) => [h('div', { class: 'empty muted', text })];
-    let kids;
-    if (!state.file) kids = empty(t('Select a file to see its changes.'));
-    else if (!diff) kids = [];
-    else if (diff.error) kids = empty(diff.error);
-    else if (diff.binary) kids = empty(t('Binary file; there is no preview.'));
-    else if (!diff.lines.length) kids = empty(t('No changes to show.'));
-    else {
-      const MARK = { added: '+', removed: '−', hunk: '', context: '' };
-      kids = diff.lines.map((line) => h('div', { class: `dl ${line.kind}` },
-        h('span', { class: 'mark', text: MARK[line.kind] }),
-        h('span', { text: line.text })));
-      if (diff.truncated) kids.push(h('div', { class: 'empty muted', text: t('The preview is shortened.') }));
-    }
-    $('preview').replaceChildren(...kids);
+    $('preview').replaceChildren(...(state.file ? diffNodes(diff) : [h('div', { class: 'empty muted', text: t('Select a file to see its changes.') })]));
   }
+
 
   function renderChanges() {
     const snap = state.snap;
@@ -1390,12 +1452,13 @@
     if (commit.isHead) badges.push(h('span', { class: 'badge head', text: 'HEAD' }));
     for (const b of commit.branches) badges.push(h('span', { class: `badge${isRemote(b) ? ' remote' : ''}`, text: b }));
     for (const tag of commit.tags) badges.push(h('span', { class: 'badge tag', text: tag }));
-    return h('li', { class: 'commit' },
-      graph(commit, width),
-      h('span', { class: 'subject' }, h('span', { text: commit.subject }), badges),
-      h('span', { class: 'mono id', text: commit.shortId }),
-      h('span', { class: 'author small', text: commit.author, title: commit.author }),
-      h('span', { class: 'when small', text: when(commit.time) }));
+    return h('li', {},
+      h('button', { type: 'button', class: 'commit', title: t('Open commit details'), onclick: () => openCommit(commit.id) },
+        graph(commit, width),
+        h('span', { class: 'subject' }, h('span', { text: commit.subject }), badges),
+        h('span', { class: 'mono id', text: commit.shortId }),
+        h('span', { class: 'author small', text: commit.author, title: commit.author }),
+        h('span', { class: 'when small', text: when(commit.time) })));
   }
 
   function renderHistory() {
@@ -1424,11 +1487,16 @@
     $('history').classList.toggle('closed', state.histClosed);
     document.querySelector('.changes').classList.toggle('fill', state.histClosed);
     $('commit-wrap').hidden = state.histClosed;
+    $('hist-tools').hidden = state.histClosed;
 
-    const width = laneX(graphWidth(snap.commits)) + 12;
-    $('commit-list').replaceChildren(...(snap.commits.length
-      ? snap.commits.map((c) => commitRow(c, width))
-      : [h('li', { class: 'empty', text: t('This repository has no commits yet.') })]));
+    const list = historyList();
+    const searching = !!insp.search.results;
+    $('hist-found').textContent = searchMeta();
+    $('hist-clear').hidden = !insp.search.query;
+    const width = laneX(graphWidth(list)) + 12;
+    $('commit-list').replaceChildren(...(list.length
+      ? list.map((c) => commitRow(c, width))
+      : [h('li', { class: 'empty', text: searching ? t('No commit matches this search.') : t('This repository has no commits yet.') })]));
   }
 
   function renderAll() {
@@ -1452,8 +1520,11 @@
     $('page-rules').hidden = state.page !== 'rules';
     $('page-terminal').hidden = state.page !== 'terminal';
     $('page-pipelines').hidden = state.page !== 'pipelines';
+    $('page-commit').hidden = state.page !== 'commit';
+    $('page-file').hidden = state.page !== 'file';
     for (const page of ['history', 'rules', 'terminal', 'pipelines']) {
-      const on = state.page === page;
+      // Commitdetails en bestand horen bij de historie.
+      const on = state.page === page || (page === 'history' && ['commit', 'file'].includes(state.page));
       $(`nav-${page}`).className = `nav-item${on ? ' on' : ''}`;
       if (on) $(`nav-${page}`).setAttribute('aria-current', 'page');
       else $(`nav-${page}`).removeAttribute('aria-current');
@@ -1462,6 +1533,8 @@
     renderPipelines();
     renderNavBadges();
     renderClone();
+    renderCommit();
+    renderFile();
     $('welcome-clone').disabled = !!state.busy;
   }
 
@@ -2660,6 +2733,369 @@
       : t('{repo} is cloned and linked to {account}.', { repo: fullName, account }), warnings ? 'info' : 'ok');
   }
 
+  // ---------- Zoeken, commitdetails, bestandshistorie en blame ----------
+  // Alles hier leest alleen. De Historie-pagina krijgt een zoekbalk; een klik op een
+  // commit opent de details; vanuit een bestand open je de historie en blame.
+
+  const insp = {
+    search: { query: '', field: 'all', allBranches: true, results: null, loading: false, error: null, seq: 0, timer: null },
+    commit: null, // details van de geopende commit
+    commitId: null,
+    commitError: null,
+    cfile: null, // geselecteerd bestand in de commit
+    cdiff: null,
+    file: null, // pad op de bestandspagina
+    fileFrom: 'history', // waar "terug" naartoe gaat
+    fileTab: 'history',
+    fhist: null,
+    fhistError: null,
+    fsel: null, // gekozen commit in de bestandshistorie
+    fdiff: null,
+    blame: null,
+    blameError: null,
+  };
+
+  const STATUS_LETTER = { added: 'A', modified: 'M', deleted: 'D', renamed: 'R', copied: 'C', typechanged: 'T' };
+  const STATUS_NAME = { added: 'New', modified: 'Modified', deleted: 'Deleted', renamed: 'Renamed', copied: 'Copied', typechanged: 'Type changed' };
+
+  /// De regels van een diff als elementen; gedeeld door alle voorbeelden.
+  function diffNodes(diff, emptyText) {
+    const empty = (text) => [h('div', { class: 'empty muted', text })];
+    if (!diff) return [];
+    if (diff.error) return empty(diff.error);
+    if (diff.binary) return empty(t('Binary file; there is no preview.'));
+    if (!diff.lines.length) return empty(emptyText || t('No changes to show.'));
+    const MARK = { added: '+', removed: '−', hunk: '', context: '' };
+    const kids = diff.lines.map((line) => h('div', { class: `dl ${line.kind}` },
+      h('span', { class: 'mark', text: MARK[line.kind] }),
+      h('span', { text: line.text })));
+    if (diff.truncated) kids.push(h('div', { class: 'empty muted', text: t('The preview is shortened.') }));
+    return kids;
+  }
+
+  /// De lijst waar de historie nu uit bestaat: zoekresultaten of de geladen commits.
+  function historyList() {
+    return insp.search.results || (state.snap ? state.snap.commits : []);
+  }
+
+  // --- Zoeken
+
+  function searchSoon() {
+    clearTimeout(insp.search.timer);
+    insp.search.timer = setTimeout(runSearch, 300);
+  }
+
+  async function runSearch() {
+    const s = insp.search;
+    const query = s.query.trim();
+    if (query.length < 2 || !state.repo) {
+      s.results = null;
+      s.error = null;
+      s.loading = false;
+      renderHistory();
+      return;
+    }
+    const seq = ++s.seq;
+    s.loading = true;
+    renderHistory();
+    try {
+      const results = await invoke('history_search', { path: state.repo, query, field: s.field, allBranches: s.allBranches });
+      if (seq !== s.seq) return; // er is intussen verder getypt
+      s.results = results;
+      s.error = null;
+    } catch (e) {
+      if (seq !== s.seq) return;
+      s.results = [];
+      s.error = e;
+    }
+    s.loading = false;
+    renderHistory();
+  }
+
+  function clearSearch() {
+    Object.assign(insp.search, { query: '', results: null, error: null, loading: false });
+    $('hist-q').value = '';
+    renderHistory();
+  }
+
+  function searchMeta() {
+    const s = insp.search;
+    if (s.loading) return t('Searching…');
+    if (s.error) return noticeText(s.error);
+    if (!s.results) return '';
+    const n = s.results.length;
+    return n ? t(n === 1 ? '{n} commit found' : '{n} commits found', { n }) : t('Nothing found.');
+  }
+
+  // --- Commitdetails
+
+  async function openCommit(id) {
+    insp.commitId = id;
+    insp.commit = null;
+    insp.commitError = null;
+    insp.cfile = null;
+    insp.cdiff = null;
+    showPage('commit');
+    try {
+      const details = await invoke('commit_details', { path: state.repo, id });
+      if (insp.commitId !== id) return;
+      insp.commit = details;
+      const first = details.files[0];
+      if (first) await pickCommitFile(first);
+    } catch (e) {
+      insp.commitError = e;
+    }
+    renderCommit();
+  }
+
+  async function pickCommitFile(file) {
+    insp.cfile = file;
+    insp.cdiff = null;
+    renderCommit();
+    const id = insp.commitId;
+    try {
+      const diff = await invoke('commit_diff', { path: state.repo, id, file: file.path, oldPath: file.oldPath || null });
+      if (insp.commitId !== id || insp.cfile !== file) return;
+      insp.cdiff = diff;
+    } catch (e) {
+      insp.cdiff = { error: noticeText(e) };
+    }
+    renderCommit();
+  }
+
+  /// Naar de nieuwere (-1) of oudere (+1) commit in de lijst.
+  function stepCommit(delta) {
+    const list = historyList();
+    const index = list.findIndex((c) => c.id === insp.commitId);
+    const next = list[index + delta];
+    if (next) openCommit(next.id);
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      note(t('Copied.'), 'ok');
+    } catch (e) {
+      note(t('Could not copy.'), 'error');
+    }
+  }
+
+  function dateText(seconds) {
+    const locale = state.lang === 'nl' ? 'nl-NL' : 'en-GB';
+    return new Date(seconds * 1000).toLocaleString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function refBadges(item) {
+    const badges = [];
+    if (item.isHead) badges.push(h('span', { class: 'badge head', text: 'HEAD' }));
+    for (const b of item.branches || []) badges.push(h('span', { class: `badge${isRemote(b) ? ' remote' : ''}`, text: b }));
+    for (const tag of item.tags || []) badges.push(h('span', { class: 'badge tag', text: tag }));
+    return badges;
+  }
+
+  function renderCommit() {
+    if (state.page !== 'commit') return;
+    const list = historyList();
+    const index = list.findIndex((c) => c.id === insp.commitId);
+    $('cm-newer').disabled = index <= 0;
+    $('cm-older').disabled = index < 0 || index >= list.length - 1;
+    const body = $('cm-body');
+    if (insp.commitError) {
+      body.replaceChildren(h('p', { class: 'warn-text', text: noticeText(insp.commitError) }));
+      return;
+    }
+    const c = insp.commit;
+    if (!c) {
+      body.replaceChildren(h('p', { class: 'muted', text: t('Loading…') }));
+      return;
+    }
+    const totalAdd = c.files.reduce((n, f) => n + (f.added || 0), 0);
+    const totalDel = c.files.reduce((n, f) => n + (f.removed || 0), 0);
+    const meta = [
+      [t('Author'), `${c.author} <${c.email}>`],
+      [t('Date'), dateText(c.time)],
+    ];
+    if (c.committer && c.committer !== c.author) meta.push([t('Committed by'), `${c.committer} · ${dateText(c.commitTime)}`]);
+    const parentLinks = c.parents.length
+      ? c.parents.map((p) => h('button', { type: 'button', class: 'link mono', text: p.slice(0, 7), title: t('Open parent {id}', { id: p.slice(0, 7) }), onclick: () => openCommit(p) }))
+      : [h('span', { class: 'muted', text: t('none (first commit)') })];
+    const files = c.files.map((f) => {
+      const on = insp.cfile && insp.cfile.path === f.path;
+      return h('li', { class: `cm-file${on ? ' selected' : ''}` },
+        h('button', { type: 'button', class: 'cm-file-main', 'aria-pressed': String(!!on), onclick: () => pickCommitFile(f) },
+          h('span', { class: `cm-status ${f.status}`, title: t(STATUS_NAME[f.status]), text: STATUS_LETTER[f.status] }),
+          h('span', { class: 'col grow', style: 'gap:0' },
+            h('span', { class: 'mono path', text: f.path }),
+            f.oldPath ? h('span', { class: 'small muted mono', text: t('from {path}', { path: f.oldPath }) }) : null),
+          f.added == null ? h('span', { class: 'small muted', text: t('binary') })
+            : h('span', { class: 'small nums' }, h('span', { class: 'plus', text: `+${f.added}` }), ' ', h('span', { class: 'minus', text: `−${f.removed}` }))),
+        f.status === 'deleted' ? null : h('button', { type: 'button', class: 'btn icon ghost', 'aria-label': t('History and blame of {path}', { path: f.path }), title: t('History and blame'), onclick: () => openFile(f.path, 'commit') }, icon(ICONS.clock, 16)));
+    });
+    body.replaceChildren(
+      h('div', { class: 'col' },
+        h('h2', { class: 'cm-subject', text: c.subject }),
+        c.body ? h('p', { class: 'cm-message', text: c.body }) : null,
+        h('div', { class: 'row' }, refBadges(c))),
+      h('dl', { class: 'cm-meta' },
+        meta.map(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })]).flat(),
+        h('dt', { text: t('Commit id') }),
+        h('dd', { class: 'row tight' }, h('span', { class: 'mono', text: c.id }),
+          h('button', { type: 'button', class: 'btn icon ghost', 'aria-label': t('Copy commit id'), title: t('Copy'), onclick: () => copyText(c.id) }, icon(ICONS.copy, 14))),
+        h('dt', { text: t(c.parents.length > 1 ? 'Parents' : 'Parent') }),
+        h('dd', { class: 'row tight' }, parentLinks)),
+      h('div', { class: 'cm-body' },
+        h('div', { class: 'col cm-files' },
+          h('h3', { text: t(c.files.length === 1 ? '{n} file · +{a} −{d}' : '{n} files · +{a} −{d}', { n: c.files.length, a: totalAdd, d: totalDel }) }),
+          c.parents.length > 1 ? h('span', { class: 'small muted', text: t('Changes compared with the first parent: what this merge brought in.') }) : null,
+          files.length ? h('ul', { class: 'cm-filelist', 'aria-label': t('Changed files') }, files) : h('p', { class: 'muted', text: t('This commit changes no files.') })),
+        h('div', { class: 'col cm-diff' },
+          h('div', { class: 'preview-head' },
+            h('h3', { text: t('Changes') }),
+            h('span', { class: 'mono', text: insp.cfile ? insp.cfile.path : '' }),
+            insp.cfile && insp.cfile.status !== 'deleted' ? h('button', { type: 'button', class: 'link small', text: t('History and blame'), onclick: () => openFile(insp.cfile.path, 'commit') }) : null),
+          h('div', { class: 'preview mono', tabindex: '0', 'aria-label': t('Changes in the selected file') },
+            insp.cfile ? diffNodes(insp.cdiff) : [h('div', { class: 'empty muted', text: t('Select a file to see its changes.') })]))));
+  }
+
+  // --- Bestand: historie en blame
+
+  async function openFile(path, from) {
+    insp.file = path;
+    insp.fileFrom = from || 'history';
+    insp.fhist = null;
+    insp.fhistError = null;
+    insp.fsel = null;
+    insp.fdiff = null;
+    insp.blame = null;
+    insp.blameError = null;
+    showPage('file');
+    await loadFileTab();
+  }
+
+  async function loadFileTab() {
+    const path = insp.file;
+    if (insp.fileTab === 'history' && !insp.fhist && !insp.fhistError) {
+      try {
+        const rows = await invoke('file_history', { path: state.repo, file: path });
+        if (insp.file !== path) return;
+        insp.fhist = rows;
+        if (rows[0]) await pickFileCommit(rows[0]);
+      } catch (e) {
+        insp.fhistError = e;
+      }
+    }
+    if (insp.fileTab === 'blame' && !insp.blame && !insp.blameError) {
+      try {
+        const blame = await invoke('blame', { path: state.repo, file: path });
+        if (insp.file !== path) return;
+        insp.blame = blame;
+      } catch (e) {
+        insp.blameError = e;
+      }
+    }
+    renderFile();
+  }
+
+  async function pickFileCommit(row) {
+    insp.fsel = row;
+    insp.fdiff = null;
+    renderFile();
+    try {
+      const diff = await invoke('commit_diff', { path: state.repo, id: row.commit.id, file: row.path, oldPath: row.oldPath || null });
+      if (insp.fsel !== row) return;
+      insp.fdiff = diff;
+    } catch (e) {
+      insp.fdiff = { error: noticeText(e) };
+    }
+    renderFile();
+  }
+
+  function setFileTab(tab) {
+    insp.fileTab = tab;
+    renderFile();
+    loadFileTab();
+  }
+
+  /// Kleur van een blame-regel: hoe recenter de commit, hoe sterker.
+  function blameShades(commits) {
+    const times = [...new Set(commits.filter((c) => !c.uncommitted).map((c) => c.time))].sort((a, b) => b - a);
+    const shade = new Map();
+    for (const c of commits) {
+      if (c.uncommitted) {
+        shade.set(c.id, 100);
+        continue;
+      }
+      const rank = times.indexOf(c.time);
+      const share = times.length > 1 ? 1 - rank / (times.length - 1) : 1;
+      shade.set(c.id, Math.round(15 + share * 85));
+    }
+    return shade;
+  }
+
+  function renderFile() {
+    if (state.page !== 'file') return;
+    $('fl-path').textContent = insp.file || '';
+    $('fl-back-text').textContent = insp.fileFrom === 'commit' ? t('Commit details') : t('History');
+    for (const tab of ['history', 'blame']) {
+      const on = insp.fileTab === tab;
+      $(`fl-tab-${tab}`).setAttribute('aria-selected', String(on));
+      $(`fl-tab-${tab}`).className = `seg${on ? ' on' : ''}`;
+    }
+    const body = $('fl-body');
+    if (insp.fileTab === 'history') {
+      if (insp.fhistError) return body.replaceChildren(h('p', { class: 'warn-text', text: noticeText(insp.fhistError) }));
+      if (!insp.fhist) return body.replaceChildren(h('p', { class: 'muted', text: t('Loading…') }));
+      if (!insp.fhist.length) return body.replaceChildren(h('p', { class: 'muted', text: t('No commits change this file yet.') }));
+      const rows = insp.fhist.map((row) => {
+        const on = insp.fsel === row;
+        const counts = row.added == null ? [] : [' · ', h('span', { class: 'plus', text: `+${row.added}` }), ' ', h('span', { class: 'minus', text: `−${row.removed}` })];
+        return h('li', {},
+          h('button', { type: 'button', class: `fl-commit${on ? ' selected' : ''}`, 'aria-pressed': String(on), onclick: () => pickFileCommit(row) },
+            h('span', { class: 'fl-title', text: row.commit.subject }),
+            h('span', { class: 'small muted' }, h('span', { class: 'mono', text: row.commit.shortId }), ` · ${row.commit.author} · ${when(row.commit.time)}`, ...counts),
+            row.path !== insp.file ? h('span', { class: 'small muted mono', text: t('as {path}', { path: row.path }) }) : null));
+      });
+      const sel = insp.fsel;
+      return body.replaceChildren(h('div', { class: 'fl-split' },
+        h('ol', { class: 'fl-list', 'aria-label': t('Commits that changed this file') }, rows),
+        h('div', { class: 'col fl-diff' },
+          h('div', { class: 'preview-head' },
+            h('h3', { text: sel ? sel.commit.subject : '' }),
+            sel ? h('button', { type: 'button', class: 'link small', text: t('Open commit'), onclick: () => openCommit(sel.commit.id) }) : null),
+          h('div', { class: 'preview mono', tabindex: '0', 'aria-label': t('Changes in this commit') }, sel ? diffNodes(insp.fdiff) : []))));
+    }
+    if (insp.blameError) return body.replaceChildren(h('p', { class: 'warn-text', text: noticeText(insp.blameError) }));
+    if (!insp.blame) return body.replaceChildren(h('p', { class: 'muted', text: t('Loading…') }));
+    const blame = insp.blame;
+    const byId = new Map(blame.commits.map((c) => [c.id, c]));
+    const shade = blameShades(blame.commits);
+    const lines = blame.lines.map((line, i) => {
+      const c = byId.get(line.commit) || {};
+      const first = i === 0 || blame.lines[i - 1].commit !== line.commit;
+      const label = c.uncommitted ? t('Not committed yet') : `${c.shortId} · ${c.author} · ${when(c.time)}`;
+      const gutter = !first ? h('span', { class: 'bl-who' })
+        : c.uncommitted ? h('span', { class: 'bl-who muted', text: label })
+          : h('button', { type: 'button', class: 'bl-who', title: `${c.summary}`, onclick: () => openCommit(c.id) },
+            h('span', { class: 'mono', text: c.shortId }), h('span', { class: 'muted', text: ` ${c.author} · ${when(c.time)}` }));
+      return h('div', { class: `bl-line${first && i ? ' start' : ''}` },
+        h('span', { class: 'bl-age', style: `opacity:${(shade.get(line.commit) || 15) / 100}`, 'aria-hidden': 'true' }),
+        gutter,
+        h('span', { class: 'bl-num', text: String(line.line) }),
+        h('span', { class: 'bl-text', text: line.text || ' ' }));
+    });
+    body.replaceChildren(
+      h('p', { class: 'small muted', text: t('Per line, the commit that last changed it. The stronger the bar, the more recent. Click a commit to open it.') }),
+      h('div', { class: 'bl mono', tabindex: '0', 'aria-label': t('Blame of {path}', { path: insp.file }) }, lines),
+      blame.truncated ? h('p', { class: 'small muted', text: t('Only the first lines are shown.') }) : null);
+  }
+
+  function resetInspect() {
+    clearTimeout(insp.search.timer);
+    Object.assign(insp.search, { query: '', results: null, error: null, loading: false });
+    if ($('hist-q')) $('hist-q').value = '';
+    Object.assign(insp, { commit: null, commitId: null, file: null, fhist: null, blame: null });
+  }
+
   // ---------- Koppelen aan de pagina ----------
 
   $('repo-btn').addEventListener('click', () => openMenu('repo'));
@@ -2674,6 +3110,20 @@
   $('c-name').addEventListener('input', () => { cl.name = $('c-name').value; cl.nameTouched = true; renderClone(); });
   $('c-folder').addEventListener('click', cloneChooseFolder);
   $('clone-go').addEventListener('click', cloneGo);
+  $('hist-q').addEventListener('input', () => { insp.search.query = $('hist-q').value; searchSoon(); });
+  $('hist-q').addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && insp.search.query) { event.stopPropagation(); clearSearch(); }
+    if (event.key === 'Enter') { clearTimeout(insp.search.timer); runSearch(); }
+  });
+  $('hist-field').addEventListener('change', () => { insp.search.field = $('hist-field').value; runSearch(); });
+  $('hist-scope').addEventListener('change', () => { insp.search.allBranches = $('hist-scope').value === 'all'; runSearch(); });
+  $('hist-clear').addEventListener('click', clearSearch);
+  $('cm-back').addEventListener('click', () => showPage('history'));
+  $('cm-newer').addEventListener('click', () => stepCommit(-1));
+  $('cm-older').addEventListener('click', () => stepCommit(1));
+  $('fl-back').addEventListener('click', () => showPage(insp.fileFrom === 'commit' && insp.commitId ? 'commit' : 'history'));
+  $('fl-tab-history').addEventListener('click', () => setFileTab('history'));
+  $('fl-tab-blame').addEventListener('click', () => setFileTab('blame'));
   $('welcome-open').addEventListener('click', pickRepo);
   $('fetch-btn').addEventListener('click', fetchAll);
   $('pull-btn').addEventListener('click', pull);

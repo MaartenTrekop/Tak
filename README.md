@@ -74,6 +74,12 @@ cd app
 npx @tauri-apps/cli@2 build
 ```
 
+## Historie doorzoeken en commits bekijken
+
+- **Zoeken:** boven de historie staat een zoekbalk (Ctrl+F). Zoek in berichten, auteurs, bestandsnamen of alles tegelijk, in alle branches of alleen de huidige. Git zoekt in de hele historie, niet alleen in de 300 geladen commits; hoofdletters tellen niet en de tekst is letterlijk.
+- **Commitdetails:** een klik op een commit toont bericht, auteur, datum, hash (te kopiëren), ouders, branches en tags, de gewijzigde bestanden met +/− en de wijzigingen per bestand. Bij een merge zijn dat de wijzigingen ten opzichte van de eerste ouder.
+- **Bestand:** vanuit een commit open je de historie van een bestand (ook van voor een hernoeming) en blame: per regel de commit die hem het laatst veranderde.
+
 ## Pipelines (GitHub Actions)
 
 De pagina Pipelines toont de runs van GitHub Actions voor de open repository, met jobs en logs. Je kunt er een workflow starten (als die `workflow_dispatch` heeft), mislukte jobs opnieuw laten draaien en een run annuleren.
@@ -128,6 +134,7 @@ De profielen staan in `~/.config/tak/accounts` (of in het bestand uit `TAK_CONFI
 - `src/rules.rs`: de regels, hun opslag en de uitvoering met droogloop
 - `src/terminal.rs`: een programma in een pseudo-terminal (feature `terminal`)
 - `src/accounts.rs`: profielen en de koppeling van een repository aan een account
+- `src/git/inspect.rs`: commitdetails, zoeken, bestandshistorie en blame (alleen lezen)
 - `src/github.rs`: de client voor GitHub Actions (feature `github`); `app/src/pipelines.rs` bewaart het token en koppelt de client aan het scherm
 - `app/`: het programma met venster; een dunne laag Tauri-commando's bovenop de bibliotheek
 - `ui/`: het scherm (HTML, CSS en JavaScript zonder bouwstap)

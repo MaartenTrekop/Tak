@@ -28,6 +28,27 @@ impl Commit {
     }
 }
 
+/// Branches, tags en of HEAD hier staat, uit `%D`,
+/// bijvoorbeeld "HEAD -> main, tag: v1.0, origin/main".
+pub(super) fn decorations(d: &str) -> (Vec<String>, Vec<String>, bool) {
+    let (mut branches, mut tags, mut is_head) = (Vec::new(), Vec::new(), false);
+    for deco in d.split(", ").filter(|d| !d.is_empty()) {
+        if let Some(tag) = deco.strip_prefix("tag: ") {
+            tags.push(tag.to_string());
+        } else if let Some(branch) = deco.strip_prefix("HEAD -> ") {
+            is_head = true;
+            branches.push(branch.to_string());
+        } else if deco == "HEAD" {
+            is_head = true;
+        } else if deco == "grafted" {
+            // Markering van git voor de grens van een ondiepe kloon; geen branch.
+        } else if !deco.ends_with("/HEAD") {
+            branches.push(deco.to_string());
+        }
+    }
+    (branches, tags, is_head)
+}
+
 pub(super) fn parse(out: &str) -> Result<Vec<Commit>> {
     let mut commits = Vec::new();
     for record in out.split('\x1e') {
@@ -57,21 +78,10 @@ pub(super) fn parse(out: &str) -> Result<Vec<Commit>> {
             is_head: false,
             subject: f[5].to_string(),
         };
-        // %D geeft bijvoorbeeld: "HEAD -> main, tag: v1.0, origin/main"
-        for deco in f[4].split(", ").filter(|d| !d.is_empty()) {
-            if let Some(tag) = deco.strip_prefix("tag: ") {
-                commit.tags.push(tag.to_string());
-            } else if let Some(branch) = deco.strip_prefix("HEAD -> ") {
-                commit.is_head = true;
-                commit.branches.push(branch.to_string());
-            } else if deco == "HEAD" {
-                commit.is_head = true;
-            } else if deco == "grafted" {
-                // Markering van git voor de grens van een ondiepe kloon; geen branch.
-            } else if !deco.ends_with("/HEAD") {
-                commit.branches.push(deco.to_string());
-            }
-        }
+        let (branches, tags, is_head) = decorations(f[4]);
+        commit.branches = branches;
+        commit.tags = tags;
+        commit.is_head = is_head;
         commits.push(commit);
     }
     Ok(commits)

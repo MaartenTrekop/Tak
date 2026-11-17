@@ -155,6 +155,28 @@
         <button type="button" id="lazygit-btn" class="btn" data-t="Open in lazygit"></button>
         <button type="button" id="hist-toggle" class="btn icon" aria-expanded="true" aria-controls="commit-wrap"></button>
       </div>
+      <div id="hist-tools" class="col tight">
+        <div class="row">
+          <div class="searchbox grow">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
+            <input id="hist-q" type="search" autocomplete="off" spellcheck="false" data-t-aria="Search the history" data-t-ph="Search messages, authors or files">
+          </div>
+          <select id="hist-field" data-t-aria="Search in">
+            <option value="all" data-t="Everything"></option>
+            <option value="message" data-t="Message"></option>
+            <option value="author" data-t="Author"></option>
+            <option value="file" data-t="File"></option>
+          </select>
+          <select id="hist-scope" data-t-aria="Which branches">
+            <option value="all" data-t="All branches"></option>
+            <option value="head" data-t="Current branch only"></option>
+          </select>
+        </div>
+        <div class="row">
+          <span id="hist-found" class="small muted" role="status"></span>
+          <button type="button" id="hist-clear" class="link small" data-t="Clear search" hidden></button>
+        </div>
+      </div>
       <div id="commit-wrap" class="commit-wrap">
         <ol id="commit-list" class="commits"></ol>
       </div>
@@ -212,6 +234,32 @@
         <div id="term-lazygit" class="term-view"></div>
         <div id="term-shell" class="term-view" hidden></div>
       </div>
+    </section>
+    </div>
+
+    <div id="page-commit" class="page" hidden>
+    <section class="panel col" data-t-aria="Commit details">
+      <div class="panel-head">
+        <button type="button" id="cm-back" class="btn"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg><span data-t="History"></span></button>
+        <span class="grow"></span>
+        <button type="button" id="cm-newer" class="btn icon" data-t-aria="Newer commit" data-t-title="Newer commit"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"></path></svg></button>
+        <button type="button" id="cm-older" class="btn icon" data-t-aria="Older commit" data-t-title="Older commit"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button>
+      </div>
+      <div id="cm-body" class="col cm"></div>
+    </section>
+    </div>
+
+    <div id="page-file" class="page" hidden>
+    <section class="panel col" data-t-aria="File">
+      <div class="panel-head">
+        <button type="button" id="fl-back" class="btn"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg><span id="fl-back-text"></span></button>
+        <h2 id="fl-path" class="mono grow fl-path"></h2>
+        <div class="segs" role="tablist" data-t-aria="View">
+          <button type="button" id="fl-tab-history" role="tab" class="seg on" aria-selected="true" data-t="History"></button>
+          <button type="button" id="fl-tab-blame" role="tab" class="seg" aria-selected="false">Blame</button>
+        </div>
+      </div>
+      <div id="fl-body" class="col"></div>
     </section>
     </div>
 

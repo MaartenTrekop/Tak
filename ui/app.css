@@ -174,7 +174,8 @@ input.mono{font-family:ui-monospace,'Cascadia Mono',Consolas,monospace}
 .history.closed{flex:none;min-height:0;margin-top:auto}
 .commit-wrap{overflow-x:auto}
 .commits{list-style:none;margin:0;padding:0;min-width:620px}
-.commit{position:relative;display:flex;align-items:center;gap:12px;min-height:36px}
+.commit{position:relative;display:flex;align-items:center;gap:12px;min-height:36px;width:100%;padding:0;background:transparent;color:inherit;border:0;border-radius:0;text-align:left;font:inherit;cursor:pointer}
+.commit:focus-visible{outline-offset:-2px}
 /* De scheidingslijn ligt onder de graph, zodat de lijnen van de graph zonder gat doorlopen. */
 .commit::before{content:"";position:absolute;left:0;right:0;top:0;border-top:1px solid var(--rowline)}
 .commit .graph{flex:none;align-self:stretch;position:relative;overflow:hidden}
@@ -267,3 +268,52 @@ dialog::backdrop{background:rgba(0,0,0,0.5)}
 .clone-list{max-height:min(360px,40vh);overflow-y:auto;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
 .clone-list .item .col{gap:2px}
 #c-parent{overflow-wrap:anywhere}
+
+/* Zoeken in de historie */
+.searchbox{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;background:var(--bg);border:1px solid var(--line2);border-radius:8px}
+.searchbox svg{flex:none;color:var(--muted)}
+.searchbox input{flex:1;min-width:0;min-height:42px;padding:0;background:transparent;border:0;color:var(--text);font:inherit}
+.searchbox input:focus-visible{outline:none}
+.searchbox:focus-within{outline:2px solid var(--text);outline-offset:2px}
+#hist-tools select{width:auto;min-width:140px}
+
+/* Commitdetails */
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.row.tight{gap:4px}
+.plus{color:var(--ok)}.minus{color:var(--warn)}
+.nums{font-variant-numeric:tabular-nums;white-space:nowrap}
+.cm{gap:16px}
+.cm-subject{margin:0;font-size:18px;font-weight:650;letter-spacing:-0.01em;overflow-wrap:anywhere}
+.cm-message{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cm-meta{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;align-items:center;font-size:12px}
+.cm-meta dt{color:var(--muted)}
+.cm-meta dd{margin:0;overflow-wrap:anywhere}
+.cm-meta .mono{overflow-wrap:anywhere}
+.cm-body{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.cm-files{flex:1 1 260px;min-width:0}
+.cm-files h3,.cm-diff h3,.fl-diff h3{margin:0;font-size:14px}
+.cm-diff,.fl-diff{flex:2 1 420px;min-width:0}
+.cm-filelist{list-style:none;margin:0;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;gap:2px;max-height:480px;overflow-y:auto}
+.cm-file{display:flex;align-items:center;border:1px solid transparent;border-radius:8px}
+.cm-file.selected{background:var(--raised);border-color:var(--line)}
+.cm-file-main{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 4px 4px 12px;background:transparent;border:0;border-radius:8px;color:var(--text);text-align:left;font:inherit}
+.cm-file .path{font-size:12px;overflow-wrap:anywhere}
+.cm-file.selected .path{font-weight:650}
+.cm-status{flex:none;width:16px;font-weight:700;color:var(--blue)}
+.cm-status.added{color:var(--ok)}.cm-status.deleted{color:var(--warn)}.cm-status.renamed,.cm-status.copied{color:var(--violet)}
+
+/* Bestand: historie en blame */
+.fl-path{margin:0;font-size:16px;overflow-wrap:anywhere}
+.fl-split{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.fl-list{flex:1 1 280px;min-width:0;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:560px;overflow-y:auto}
+.fl-commit{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:52px;padding:6px 12px;background:transparent;color:var(--text);border:1px solid transparent;border-radius:8px;text-align:left;font:inherit}
+.fl-commit.selected{background:var(--raised);border-color:var(--line)}
+.fl-commit.selected .fl-title{font-weight:650}
+.bl{overflow:auto;max-height:640px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-size:12px;line-height:1.7}
+.bl-line{display:flex;align-items:stretch;min-width:max-content}
+.bl-line.start{border-top:1px solid var(--rowline)}
+.bl-age{flex:none;width:4px;background:var(--blue)}
+.bl-who{flex:none;width:260px;box-sizing:border-box;padding:0 12px;display:flex;gap:4px;overflow:hidden;white-space:nowrap;background:transparent;border:0;color:var(--text);text-align:left;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:12px}
+button.bl-who:hover{text-decoration:underline}
+.bl-num{flex:none;width:44px;padding-right:12px;text-align:right;color:var(--muted)}
+.bl-text{white-space:pre;padding-right:12px}

@@ -91,6 +91,38 @@ async function invoke(command, args) {
     case 'rule_run': return ruleSteps(args.apply);
     case 'pipelines_info': return { ...plInfo };
     case 'account_has_token': return !!clTokens[args.account];
+    case 'history_search': return args.query === 'niets' ? [] : [
+      commit('d', `gevonden: ${args.query} in ${args.field}`, { joins: [], parentLanes: [] }),
+      commit('e', 'tweede treffer', { joins: [], parentLanes: [], author: 'Sanne' }),
+    ];
+    case 'commit_details': return {
+      id: args.id, shortId: args.id.slice(0, 7), parents: args.id.startsWith('a') ? ['b'.repeat(40)] : ['c'.repeat(40), 'f'.repeat(40)],
+      author: 'Maarten', email: 'm@example.invalid', time: 1800000000, committer: 'Maarten', commitTime: 1800000000,
+      subject: '<b>status</b> tonen', body: 'Langere uitleg.\nTweede regel.', branches: ['feature/x'], tags: ['v1.0'], isHead: true,
+      files: [
+        { status: 'modified', path: 'src/a.rs', oldPath: null, added: 2, removed: 1 },
+        { status: 'renamed', path: 'src/lib/b.rs', oldPath: 'src/b.rs', added: 1, removed: 0 },
+        { status: 'added', path: 'logo.png', oldPath: null, added: null, removed: null },
+        { status: 'deleted', path: 'oud.rs', oldPath: null, added: 0, removed: 4 },
+      ],
+    };
+    case 'commit_diff': return { lines: [{ kind: 'hunk', text: '@@ -1 +1 @@' }, { kind: 'added', text: `nieuw in ${args.file} <i>x</i>` }], added: 1, removed: 0, binary: args.file.endsWith('.png'), truncated: false };
+    case 'file_history': return [
+      { commit: commit('a', 'status tonen', { joins: [], parentLanes: [] }), path: args.file, oldPath: 'src/b.rs', added: 1, removed: 0 },
+      { commit: commit('c', 'eerste opzet', { joins: [], parentLanes: [], author: 'Daan' }), path: 'src/b.rs', oldPath: null, added: 4, removed: 0 },
+    ];
+    case 'blame': return {
+      lines: [
+        { commit: 'c'.repeat(40), line: 1, text: 'fn b() {}' }, { commit: 'c'.repeat(40), line: 2, text: 'fn c() {}' },
+        { commit: 'a'.repeat(40), line: 3, text: 'fn <b>f</b>() {}' }, { commit: '0'.repeat(40), line: 4, text: 'nog niet' },
+      ],
+      commits: [
+        { id: 'c'.repeat(40), shortId: 'ccccccc', author: 'Daan', time: 1700000000, summary: 'eerste opzet', uncommitted: false },
+        { id: 'a'.repeat(40), shortId: 'aaaaaaa', author: 'Maarten', time: 1800000000, summary: 'status tonen', uncommitted: false },
+        { id: '0'.repeat(40), shortId: '0000000', author: 'Not Committed Yet', time: 1800000100, summary: '', uncommitted: true },
+      ],
+      truncated: false,
+    };
     case 'account_repos': return [
       { fullName: 'maarten/recept-api', name: 'recept-api', owner: 'maarten', description: 'C# API voor recepten', private: true, fork: false, archived: false, pushedAt: '2026-11-16T10:00:00Z' },
       { fullName: 'maarten/ReelStopper', name: 'ReelStopper', owner: 'maarten', description: '<b>Android</b>', private: false, fork: false, archived: false, pushedAt: '2026-11-10T10:00:00Z' },
@@ -887,6 +919,127 @@ await tick(); await tick();
 assert.match($('clone-body').textContent, /works for GitHub accounts/);
 assert.equal($('clone-go').disabled, true);
 $('clone-close').click();
+
+// 39. Zoeken in de historie: pas vanaf twee tekens, met veld en branches, en wissen.
+current = snapshot();
+window.dispatchEvent(new window.Event('focus'));
+await tick(); await tick();
+$('nav-history').click();
+if ($('hist-toggle').getAttribute('aria-expanded') === 'false') $('hist-toggle').click();
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+let searches = calls.filter((c) => c.command === 'history_search').length;
+$('hist-q').value = 's';
+$('hist-q').dispatchEvent(new window.Event('input'));
+await wait(350);
+assert.equal(calls.filter((c) => c.command === 'history_search').length, searches, 'één teken zoekt nog niet');
+$('hist-field').value = 'author';
+$('hist-field').dispatchEvent(new window.Event('change'));
+$('hist-q').value = 'sanne';
+$('hist-q').dispatchEvent(new window.Event('input'));
+await wait(350); await tick();
+assert.deepEqual(plain(last('history_search').args), { path: '/werk/klantportaal', query: 'sanne', field: 'author', allBranches: true });
+assert.equal($('commit-list').querySelectorAll('.commit').length, 2);
+assert.match($('commit-list').textContent, /gevonden: sanne in author/);
+assert.equal($('hist-found').textContent, '2 commits found');
+assert.equal($('hist-clear').hidden, false);
+$('hist-scope').value = 'head';
+$('hist-scope').dispatchEvent(new window.Event('change'));
+await tick(); await tick();
+assert.equal(last('history_search').args.allBranches, false);
+$('hist-q').value = 'niets';
+$('hist-q').dispatchEvent(new window.Event('keydown', { key: 'Enter' }));
+$('hist-q').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter' }));
+$('hist-q').dispatchEvent(new window.Event('input'));
+await wait(350); await tick();
+assert.equal($('commit-list').textContent, 'No commit matches this search.');
+assert.equal($('hist-found').textContent, 'Nothing found.');
+$('hist-clear').click();
+assert.equal($('hist-q').value, '');
+assert.equal($('commit-list').querySelectorAll('.commit').length, 3, 'terug naar de geladen historie');
+// Ctrl+F zet de focus in het zoekveld.
+$('nav-rules').click();
+document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true }));
+assert.equal($('page-history').hidden, false);
+assert.equal(document.activeElement, $('hist-q'));
+
+// 40. Een commit openen: bericht, auteur, ouders, bestanden en de diff van het eerste bestand.
+$('commit-list').querySelector('.commit').click();
+await tick(); await tick(); await tick();
+assert.equal($('page-commit').hidden, false);
+assert.ok($('nav-history').className.includes('on'), 'de historie blijft in het menu gekozen');
+assert.equal(last('commit_details').args.id, 'a'.repeat(40));
+const cm = $('cm-body');
+assert.equal(cm.querySelector('.cm-subject').textContent, '<b>status</b> tonen');
+assert.equal(cm.querySelectorAll('b').length, 0, 'tekst uit de repository is geen HTML');
+assert.match(cm.textContent, /Langere uitleg\.\nTweede regel\./);
+assert.match(cm.textContent, /Maarten <m@example\.invalid>/);
+assert.match(cm.textContent, /4 files · \+3 −5/);
+assert.deepEqual(plain(last('commit_diff').args), { path: '/werk/klantportaal', id: 'a'.repeat(40), file: 'src/a.rs', oldPath: null });
+assert.match(cm.querySelector('.preview').textContent, /nieuw in src\/a\.rs <i>x<\/i>/);
+assert.equal(cm.querySelectorAll('.preview i').length, 0);
+// Een hernoemd bestand stuurt het oude pad mee; een binair bestand heeft geen voorbeeld.
+const cmFile = (path) => [...cm.querySelectorAll('.cm-file-main')].find((b) => b.textContent.includes(path));
+cmFile('src/lib/b.rs').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('commit_diff').args), { path: '/werk/klantportaal', id: 'a'.repeat(40), file: 'src/lib/b.rs', oldPath: 'src/b.rs' });
+assert.match($('cm-body').textContent, /from src\/b\.rs/);
+cmFile('logo.png').click();
+await tick(); await tick();
+assert.match($('cm-body').querySelector('.preview').textContent, /Binary file/);
+// Een verwijderd bestand heeft geen historie-knop.
+const deletedRow = [...$('cm-body').querySelectorAll('.cm-file')].find((li) => li.textContent.includes('oud.rs'));
+assert.equal(deletedRow.querySelectorAll('button').length, 1);
+// Hash kopiëren.
+let copied = null;
+Object.defineProperty(window.navigator, 'clipboard', { value: { writeText: async (text) => { copied = text; } }, configurable: true });
+[...$('cm-body').querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Copy commit id').click();
+await tick();
+assert.equal(copied, 'a'.repeat(40));
+// Naar de oudere commit in de lijst, en naar een ouder.
+assert.equal($('cm-newer').disabled, true);
+$('cm-older').click();
+await tick(); await tick(); await tick();
+assert.equal(last('commit_details').args.id, 'b'.repeat(40));
+assert.match($('cm-body').textContent, /Parents/);
+[...$('cm-body').querySelectorAll('.cm-meta .link')][0].click();
+await tick(); await tick(); await tick();
+assert.equal(last('commit_details').args.id, 'c'.repeat(40));
+
+// 41. Historie en blame van een bestand, en terug.
+$('commit-list').querySelector('.commit').click();
+await tick(); await tick(); await tick();
+const histBtn = [...$('cm-body').querySelectorAll('.cm-file button')].find((b) => b.getAttribute('aria-label') === 'History and blame of src/lib/b.rs');
+histBtn.click();
+await tick(); await tick(); await tick();
+assert.equal($('page-file').hidden, false);
+assert.equal($('fl-path').textContent, 'src/lib/b.rs');
+assert.equal($('fl-back-text').textContent, 'Commit details');
+assert.deepEqual(plain(last('file_history').args), { path: '/werk/klantportaal', file: 'src/lib/b.rs' });
+const flRows = [...$('fl-body').querySelectorAll('.fl-commit')];
+assert.equal(flRows.length, 2);
+assert.match(flRows[1].textContent, /eerste opzet.*Daan.*\+4.*as src\/b\.rs/);
+assert.deepEqual(plain(last('commit_diff').args), { path: '/werk/klantportaal', id: 'a'.repeat(40), file: 'src/lib/b.rs', oldPath: 'src/b.rs' });
+flRows[1].click();
+await tick(); await tick();
+assert.deepEqual(plain(last('commit_diff').args), { path: '/werk/klantportaal', id: 'c'.repeat(40), file: 'src/b.rs', oldPath: null });
+$('fl-tab-blame').click();
+await tick(); await tick(); await tick();
+assert.equal($('fl-tab-blame').getAttribute('aria-selected'), 'true');
+const blLines = [...$('fl-body').querySelectorAll('.bl-line')];
+assert.equal(blLines.length, 4);
+// De commit staat alleen bij de eerste regel van een blok; nieuwere commits krijgen een sterkere streep.
+assert.match(blLines[0].querySelector('.bl-who').textContent, /ccccccc Daan/);
+assert.equal(blLines[1].querySelector('.bl-who').textContent, '');
+assert.ok(Number(blLines[2].querySelector('.bl-age').style.opacity) > Number(blLines[0].querySelector('.bl-age').style.opacity));
+assert.equal(blLines[3].querySelector('.bl-who').textContent, 'Not committed yet');
+assert.equal(blLines[3].querySelector('button'), null, 'niet gecommitte regels zijn niet klikbaar');
+assert.equal($('fl-body').querySelectorAll('.bl-text b').length, 0);
+blLines[2].querySelector('button.bl-who').click();
+await tick(); await tick(); await tick();
+assert.equal($('page-commit').hidden, false);
+assert.equal(last('commit_details').args.id, 'a'.repeat(40));
+$('cm-back').click();
+assert.equal($('page-history').hidden, false);
 
 console.log(`rooktest geslaagd: ${calls.length} commando's nagebootst`);
 window.close();

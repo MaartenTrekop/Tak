@@ -7,12 +7,16 @@
 mod branches;
 mod diff;
 pub mod graph;
+mod inspect;
 mod log;
 mod status;
 mod write;
 
 pub use branches::{Branch, BranchKind, Tracking};
 pub use diff::{DiffLine, FileDiff, LineKind};
+pub use inspect::{
+    Blame, BlameCommit, BlameLine, CommitDetails, FileChange, FileCommit, FileStatus, SearchField,
+};
 pub use log::Commit;
 pub use status::{Change, ChangeKind, Status};
 pub use write::PullOutcome;
@@ -56,6 +60,12 @@ pub enum Refusal {
     CloneTarget(String),
     /// Het adres om te klonen is geen https- of ssh-adres.
     CloneUrl,
+    /// Geen geldige commit-id.
+    BadCommit(String),
+    /// Geen pad binnen de werkmap.
+    BadPath(String),
+    /// Een lege of te lange zoekopdracht.
+    BadQuery,
 }
 
 impl Refusal {
@@ -71,6 +81,9 @@ impl Refusal {
             Refusal::CloneName(_) => "clone_name",
             Refusal::CloneTarget(_) => "clone_target",
             Refusal::CloneUrl => "clone_url",
+            Refusal::BadCommit(_) => "bad_commit",
+            Refusal::BadPath(_) => "bad_path",
+            Refusal::BadQuery => "bad_query",
         }
     }
 }
@@ -90,6 +103,9 @@ impl fmt::Display for Refusal {
             Refusal::CloneName(name) => write!(f, "not a usable folder name: {name}"),
             Refusal::CloneTarget(path) => write!(f, "something already exists at {path}"),
             Refusal::CloneUrl => write!(f, "only https and ssh addresses can be cloned"),
+            Refusal::BadCommit(rev) => write!(f, "not a commit id: {rev}"),
+            Refusal::BadPath(path) => write!(f, "not a path inside the working tree: {path}"),
+            Refusal::BadQuery => write!(f, "the search text is empty or too long"),
         }
     }
 }
@@ -110,7 +126,9 @@ impl GitError {
         match self {
             GitError::Refused(Refusal::UnknownBranch(name))
             | GitError::Refused(Refusal::CloneName(name))
-            | GitError::Refused(Refusal::CloneTarget(name)) => Some(name.clone()),
+            | GitError::Refused(Refusal::CloneTarget(name))
+            | GitError::Refused(Refusal::BadCommit(name))
+            | GitError::Refused(Refusal::BadPath(name)) => Some(name.clone()),
             _ => None,
         }
     }
