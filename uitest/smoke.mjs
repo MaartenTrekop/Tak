@@ -612,12 +612,11 @@ toets('?', {}, $('commit-msg'));
 assert.equal($('keys-dialog').hasAttribute('open'), false);
 toets('?');
 assert.equal($('keys-dialog').hasAttribute('open'), true);
-const koppen = [...$('keys-table').querySelectorAll('thead th')].map((th) => th.textContent);
-assert.deepEqual(koppen, ['Action', 'Windows', 'macOS', 'Linux · this computer']);
+// Alleen de toetsen van dit systeem (jsdom geeft zich uit als Linux).
+assert.equal($('keys-table').querySelectorAll('thead').length, 0);
 const ophaalRij = [...$('keys-table').querySelectorAll('tbody tr')].find((tr) => tr.textContent.startsWith('Fetch all remotes'));
-const cellen = [...ophaalRij.querySelectorAll('td')].map((td) => td.textContent);
-assert.deepEqual(cellen, ['Ctrl+Shift+F', '⌘⇧F', 'Ctrl+Shift+F']);
-assert.equal(ophaalRij.querySelectorAll('td.here').length, 1);
+assert.deepEqual([...ophaalRij.querySelectorAll('td')].map((td) => td.textContent), ['Ctrl+Shift+F']);
+assert.equal($('keys-table').textContent.includes('⌘'), false);
 const pijlRij = [...$('keys-table').querySelectorAll('tbody tr')].find((tr) => tr.textContent.startsWith('Choose a branch'));
 assert.equal(pijlRij.querySelector('td').textContent, '↑ / ↓');
 $('keys-close').click();

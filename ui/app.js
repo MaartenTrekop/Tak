@@ -115,8 +115,6 @@
     'Enter checks out the highlighted branch. Fetch to see branches that were pushed recently.': 'Enter checkt de gemarkeerde branch uit. Haal op om pas gepushte branches te zien.',
     'Resize the branch list': 'Breedte van de branchlijst aanpassen',
     'Keyboard shortcuts': 'Sneltoetsen',
-    'Action': 'Actie',
-    'this computer': 'deze computer',
     'Everywhere': 'Overal',
     'Fetch all remotes': 'Alle remotes ophalen',
     'Pull the current branch': 'Huidige branch pullen',
@@ -1015,34 +1013,27 @@
     { action: 'Narrowest or widest', ...PC('Home', 'End') },
     { action: 'Back to the standard width', mouse: 'double-click' },
   ];
-  const SYSTEMS = [['windows', 'Windows'], ['mac', 'macOS'], ['linux', 'Linux']];
-
   /// De toetsen van een sneltoets als tekst, voor een knop of tooltip.
   function keyText(id, system = PLATFORM) {
     const keys = SHORTCUTS.find((s) => s.id === id)[system === 'mac' ? 'mac' : 'pc'];
     return system === 'mac' ? keys.join('') : keys.join('+');
   }
 
-  function keyCell(row, system) {
+  /// De toetsen van dit systeem; Tak herkent zelf of het Windows, macOS of Linux is.
+  function keyCell(row) {
     if (row.mouse) return h('td', { class: 'muted', text: t(row.mouse) });
-    const keys = row[system === 'mac' ? 'mac' : 'pc'];
+    const mac = PLATFORM === 'mac';
+    const keys = row[mac ? 'mac' : 'pc'];
     // Pijltjes zijn twee losse toetsen, geen combinatie.
     const apart = keys.length === 2 && !['Ctrl', 'Shift', '⌘', '⇧'].includes(keys[0]);
-    return h('td', {}, keys.map((k, i) => [i ? h('span', { class: 'muted', text: apart ? ' / ' : system === 'mac' ? '' : '+' }) : null, h('kbd', { class: 'key', text: k })]).flat());
+    return h('td', {}, keys.map((k, i) => [i ? h('span', { class: 'muted', text: apart ? ' / ' : mac ? '' : '+' }) : null, h('kbd', { class: 'key', text: k })]).flat());
   }
 
   function renderKeys() {
-    const head = h('tr', {}, h('th', { scope: 'col', text: t('Action') }),
-      SYSTEMS.map(([id, name]) => h('th', { scope: 'col', class: id === PLATFORM ? 'here' : null, text: id === PLATFORM ? `${name} · ${t('this computer')}` : name })));
     const rows = SHORTCUTS.map((row) => (row.section
-      ? h('tr', { class: 'keys-section' }, h('th', { scope: 'colgroup', colspan: 4, text: t(row.section) }))
-      : h('tr', {}, h('th', { scope: 'row', text: t(row.action) }),
-        SYSTEMS.map(([id]) => {
-          const cell = keyCell(row, id);
-          if (id === PLATFORM) cell.className = `${cell.className} here`.trim();
-          return cell;
-        }))));
-    $('keys-table').replaceChildren(h('thead', {}, head), h('tbody', {}, rows));
+      ? h('tr', { class: 'keys-section' }, h('th', { scope: 'colgroup', colspan: 2, text: t(row.section) }))
+      : h('tr', {}, h('th', { scope: 'row', text: t(row.action) }), keyCell(row))));
+    $('keys-table').replaceChildren(h('tbody', {}, rows));
   }
 
   function openKeys() {
