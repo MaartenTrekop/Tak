@@ -314,6 +314,35 @@
     </section>
     </div>
 
+    <div id="page-cleanup" class="page" hidden>
+    <section class="panel rb-head" data-t-aria="Clean up commits">
+      <div class="col tight grow">
+        <h2 id="rb-title"></h2>
+        <span id="rb-sub" class="small muted"></span>
+      </div>
+      <button type="button" id="rb-cancel" class="btn" data-t="Cancel"></button>
+      <button type="button" id="rb-reset" class="btn" data-t="Back to how it was"></button>
+      <button type="button" id="rb-go" class="btn primary"></button>
+    </section>
+    <div class="rb-wrap">
+      <section class="panel col rb-plan" data-t-aria="Commits">
+        <div class="col tight">
+          <h3 data-t="What happens to each commit"></h3>
+          <span class="small muted" data-t="Squash and Fixup add a commit to the commit below it (the older one). Drag a commit, use the arrows, or Alt+↑/↓ to change the order."></span>
+        </div>
+        <ol id="rb-list" class="rb-list" data-t-aria="Commits, newest on top"></ol>
+        <span id="rb-base" class="small muted"></span>
+      </section>
+      <section class="panel col rb-side" data-t-aria="Result" aria-live="polite">
+        <h3 data-t="Result"></h3>
+        <ol id="rb-result" class="rb-result" data-t-aria="Commits after rewriting"></ol>
+        <div id="rb-msg" class="col"></div>
+        <h3 data-t="Checks"></h3>
+        <div id="rb-checks"></div>
+      </section>
+    </div>
+    </div>
+
     <div id="page-pipelines" class="page" hidden>
     <section class="panel col" id="pl-setup" hidden></section>
     <section class="panel col" id="pl-runs" data-t-aria="Pipelines" hidden>

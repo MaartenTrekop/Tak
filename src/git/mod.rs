@@ -5,6 +5,7 @@
 //! betrouwbaar te parsen is.
 
 mod branches;
+mod cleanup;
 mod diff;
 pub mod graph;
 mod inspect;
@@ -15,6 +16,10 @@ mod status;
 mod write;
 
 pub use branches::{Branch, BranchKind, Tracking};
+pub use cleanup::{
+    CleanupAction, CleanupCommit, CleanupInfo, CleanupPreview, CleanupResult, CleanupStep,
+    ResultCommit,
+};
 pub use diff::{DiffLine, FileDiff, LineKind};
 pub use inspect::{
     Blame, BlameCommit, BlameLine, CommitDetails, FileChange, FileCommit, FileStatus, SearchField,
@@ -100,6 +105,16 @@ pub enum Refusal {
     ConflictChoices,
     /// De upstream is veranderd sinds de controle; eerst opnieuw kijken.
     LeaseChanged,
+    /// Er zit een mergecommit tussen de commits die opgeschoond worden.
+    MergeInRange,
+    /// De eerste commit van de repository kan niet meegenomen worden.
+    RootCommit,
+    /// De branch is veranderd sinds het plan gemaakt werd.
+    PlanStale,
+    /// Het plan klopt niet: samenvoegen zonder commit eronder, of commits die ontbreken.
+    BadPlan,
+    /// Er zijn lokale wijzigingen; eerst committen of opzijzetten.
+    LocalChanges,
 }
 
 impl Refusal {
@@ -132,6 +147,11 @@ impl Refusal {
             Refusal::NothingToSave => "nothing_to_save",
             Refusal::ConflictChoices => "conflict_choices",
             Refusal::LeaseChanged => "lease_changed",
+            Refusal::MergeInRange => "merge_in_range",
+            Refusal::RootCommit => "root_commit",
+            Refusal::PlanStale => "plan_stale",
+            Refusal::BadPlan => "bad_plan",
+            Refusal::LocalChanges => "local_changes",
         }
     }
 }
@@ -182,6 +202,17 @@ impl fmt::Display for Refusal {
                 f,
                 "the branch on the remote changed since the check; look again"
             ),
+            Refusal::MergeInRange => write!(f, "there is a merge commit among these commits"),
+            Refusal::RootCommit => {
+                write!(f, "the first commit of the repository cannot be included")
+            }
+            Refusal::PlanStale => {
+                write!(f, "the branch changed since the plan was made; look again")
+            }
+            Refusal::BadPlan => write!(f, "the plan does not match the commits"),
+            Refusal::LocalChanges => {
+                write!(f, "there are local changes; commit or stash them first")
+            }
         }
     }
 }
@@ -474,8 +505,19 @@ pub(crate) fn absent_on(code: i32, result: Result<String>) -> Result<Option<Stri
 /// Voert git uit in een repository en stuurt `input` naar de standaardinvoer,
 /// bijvoorbeeld een patch voor `git apply`.
 pub(crate) fn run_input(dir: &Path, args: &[&str], input: &[u8]) -> Result<String> {
+    run_env_input(dir, args, &[], input)
+}
+
+/// Als `run_input`, met extra omgevingsvariabelen (bijvoorbeeld de auteur voor commit-tree).
+pub(crate) fn run_env_input(
+    dir: &Path,
+    args: &[&str],
+    env: &[(&str, &str)],
+    input: &[u8],
+) -> Result<String> {
     use std::io::Write;
     let mut command = Command::new("git");
+    command.envs(env.iter().copied());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

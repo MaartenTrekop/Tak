@@ -93,6 +93,15 @@ npx @tauri-apps/cli@2 build
 - **Mergen en rebasen** met een controle vooraf. Bij conflicten opent de pagina Conflicten: kies per blok jouw versie, de binnenkomende of allebei, pas het resultaat met de hand aan, of kies een hele kant per bestand. Daarna Afronden, of Afbreken om alles terug te zetten.
 - **Repository verwijderen:** het prullenbakje bij een repository in het repositorymenu. Alleen uit de lijst halen, of de hele map naar de prullenbak, met eerst een overzicht van wat niet gepusht is.
 
+## Commits opschonen (interactieve rebase)
+
+- Start via de rechtermuisknop op een commit ("Clean up from here…"), de commitpagina, of het ⋯-menu van de huidige branch ("Clean up commits…"; begint bij de oudste commit die nog niet gepusht is).
+- Per commit: houden, bericht aanpassen, samenvoegen (squash), fixup of weglaten. Verplaatsen met slepen, de pijlknoppen of Alt+↑/↓. Nieuwste staat bovenaan, zoals in de historie.
+- Commits met "fixup! …" of "squash! …" staan meteen bij hun commit. Zo'n commit maak je met de rechtermuisknop op een commit → "Fixup for this commit" (gebruikt de gestagede wijzigingen).
+- Tak speelt alles eerst na zonder iets te veranderen en toont het resultaat: verwachte conflicten, of de bestanden aan het eind gelijk blijven en of gepushte commits herschreven worden.
+- Zonder conflicten zet Tak de branch in één stap op het resultaat; "Undo" in de melding zet het terug. Met conflicten loopt een gewone rebase en neemt de pagina Conflicten het over. Git opent nooit een editor.
+- Mergecommits in het bereik en de allereerste commit van de repository kunnen niet mee.
+
 ## Pipelines (GitHub Actions)
 
 De pagina Pipelines toont de runs van GitHub Actions voor de open repository, met jobs en logs. Je kunt er een workflow starten (als die `workflow_dispatch` heeft), mislukte jobs opnieuw laten draaien en een run annuleren.

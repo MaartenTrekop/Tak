@@ -19,6 +19,7 @@ use tak::terminal::{self, Terminal, TerminalError};
 use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 
+mod cleanup;
 mod inspect;
 mod manage;
 mod pipelines;
@@ -793,6 +794,12 @@ fn main() {
             manage::reset_check,
             manage::reset,
             manage::pick_check,
+            cleanup::cleanup_default,
+            cleanup::cleanup_info,
+            cleanup::cleanup_preview,
+            cleanup::cleanup_apply,
+            cleanup::cleanup_undo,
+            cleanup::commit_fixup,
             manage::cherry_pick,
             manage::revert,
             manage::merge_check,

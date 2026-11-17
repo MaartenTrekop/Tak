@@ -64,6 +64,15 @@ const handlers = {};
 let pushState = { ahead: 2, behind: 0, needsForce: false, overwritten: [], expected: null };
 let remotes = [{ name: 'origin', url: 'https://example.invalid/klantportaal.git' }];
 let nextConflicts = [];
+const cleanupInfo = {
+  branch: 'feature/x', base: '0'.repeat(40), tip: 'f'.repeat(40), dirty: false,
+  commits: [
+    { id: 'f'.repeat(40), shortId: 'fffffff', subject: 'fixup! A toevoegen', message: 'fixup! A toevoegen', author: 'Test', time: 4, pushed: false, fixupOf: 'd'.repeat(40), squash: false },
+    { id: 'e'.repeat(40), shortId: 'eeeeeee', subject: 'WIP', message: 'WIP', author: 'Test', time: 3, pushed: false, fixupOf: null, squash: false },
+    { id: '1'.repeat(40), shortId: '1111111', subject: 'B toevoegen', message: 'B toevoegen', author: 'Test', time: 2, pushed: false, fixupOf: null, squash: false },
+    { id: 'd'.repeat(40), shortId: 'ddddddd', subject: 'A toevoegen', message: 'A toevoegen', author: 'Test', time: 1, pushed: true, fixupOf: null, squash: false },
+  ],
+};
 
 async function invoke(command, args) {
   calls.push({ command, args });
@@ -167,6 +176,21 @@ async function invoke(command, args) {
         { kind: 'text', text: 'eind\n', ours: '', base: null, theirs: '', oursLabel: '', theirsLabel: '' },
       ],
     };
+    case 'cleanup_default': return 'd'.repeat(40);
+    case 'cleanup_info': return cleanupInfo;
+    case 'cleanup_preview': {
+      const groups = [];
+      for (const st of args.steps) {
+        if (st.action === 'drop') continue;
+        if ((st.action === 'squash' || st.action === 'fixup') && groups.length) groups[groups.length - 1].ids.push(st.id);
+        else groups.push({ ids: [st.id], subject: (st.message || cleanupInfo.commits.find((c) => c.id === st.id).subject).split('\n')[0], message: st.message || 'bericht' });
+      }
+      const original = [...cleanupInfo.commits].reverse().map((c) => c.id);
+      const changed = args.steps.some((st, i) => st.id !== original[i] || st.action !== 'pick');
+      return { result: groups.reverse(), conflictAt: null, conflictFiles: [], sameFiles: !args.steps.some((st) => st.action === 'drop'), changed, rewritesPushed: false };
+    }
+    case 'cleanup_apply': return { conflicts: [], oldTip: 'f'.repeat(40), newTip: 'e'.repeat(40) };
+    case 'commit_fixup': return 'abc1234';
     case 'repo_remove_check': return { changes: 2, unpushed: [{ branch: 'feature/x', count: 2 }], stashes: 1 };
     default: return null;
   }
@@ -1333,6 +1357,66 @@ assert.equal(plainMenu.defaultPrevented, true, 'geen menu van de webview');
 const textMenu = new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true });
 $('commit-msg').dispatchEvent(textMenu);
 assert.equal(textMenu.defaultPrevented, false, 'in een tekstveld blijft knippen en plakken');
+
+// 55. Commits opschonen: fixups staan meteen goed, keuzes, verplaatsen, herschrijven en ongedaan maken.
+bm = await menuFor('feature/x');
+menuItem(bm, 'Clean up commits').click();
+await tick(); await wait(80);
+assert.equal(last('cleanup_info').args.from, 'd'.repeat(40), 'begint bij de oudste ongepushte');
+assert.equal($('page-cleanup').hidden, false);
+assert.equal($('nav-history').getAttribute('aria-current'), 'page');
+assert.equal($('rb-title').textContent, 'Clean up commits on feature/x');
+const rbRows = () => [...$('rb-list').querySelectorAll('.rb-row')];
+const rbShort = () => rbRows().map((r) => r.querySelector('.mono').textContent);
+assert.deepEqual(rbShort(), ['eeeeeee', '1111111', 'fffffff', 'ddddddd'], 'fixup staat boven zijn commit');
+assert.match(rbRows()[2].className, /fixup/);
+assert.match(rbRows()[2].textContent, /Joins ddddddd “A toevoegen”; this message is dropped/);
+const firstSteps = plain(last('cleanup_preview').args.steps);
+assert.deepEqual(firstSteps.map((x) => [x.id[0], x.action]), [['d', 'pick'], ['f', 'fixup'], ['1', 'pick'], ['e', 'pick']], 'van oud naar nieuw');
+assert.equal($('rb-go').textContent, 'Rewrite (4 → 3 commits)');
+assert.match($('rb-checks').textContent, /No conflicts expected/);
+// Squash en fixup kunnen niet op de onderste commit.
+const lowestActs = [...rbRows()[3].querySelectorAll('.rb-acts .seg')];
+assert.equal(lowestActs.find((b) => b.textContent === 'Squash').disabled, true);
+// WIP weglaten, B een nieuw bericht geven.
+[...rbRows()[0].querySelectorAll('.rb-acts .seg')].find((b) => b.textContent === 'Drop').click();
+[...rbRows()[1].querySelectorAll('.rb-acts .seg')].find((b) => b.textContent === 'Edit message').click();
+const msgBox = rbRows()[1].querySelector('textarea');
+msgBox.value = 'B toevoegen\n\nmet uitleg';
+msgBox.dispatchEvent(new window.Event('input'));
+await wait(500);
+const st2 = plain(last('cleanup_preview').args.steps);
+assert.deepEqual(st2.find((x) => x.id[0] === '1'), { id: '1'.repeat(40), action: 'reword', message: 'B toevoegen\n\nmet uitleg' });
+assert.equal(st2.find((x) => x.id[0] === 'e').action, 'drop');
+assert.match($('rb-checks').textContent, /The files end up different from now/);
+// Verplaatsen met Alt+↓ op de greep.
+rbRows()[1].querySelector('.rb-handle').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }));
+assert.deepEqual(rbShort(), ['eeeeeee', 'fffffff', '1111111', 'ddddddd']);
+assert.equal(document.activeElement, rbRows()[2].querySelector('.rb-handle'), 'focus gaat mee');
+// Terug zoals het was, dan opnieuw de fixup en herschrijven.
+$('rb-reset').click();
+await wait(300);
+assert.deepEqual(rbShort(), ['fffffff', 'eeeeeee', '1111111', 'ddddddd']);
+assert.equal($('rb-go').disabled, true, 'niets veranderd');
+[...rbRows()[1].querySelectorAll('.rb-acts .seg')].find((b) => b.textContent === 'Squash').click();
+await wait(300);
+assert.equal($('rb-go').disabled, false);
+assert.ok($('rb-msg').querySelector('textarea'), 'bericht van de samengevoegde commit');
+$('rb-go').click();
+await tick(); await tick();
+assert.equal(last('cleanup_apply').args.base, '0'.repeat(40));
+assert.equal($('page-history').hidden, false);
+assert.match($('toast-text').textContent, /Commits cleaned up: 4 → 3/);
+$('toast-action').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('cleanup_undo').args), { path: '/werk/klantportaal', oldTip: 'f'.repeat(40), newTip: 'e'.repeat(40) });
+// Fixup voor een commit, vanuit het rechtermuismenu.
+rightClick(document.querySelector('.commit'));
+assert.ok(ctxItem('Clean up from here…'));
+ctxItem('Fixup for this commit').click();
+await tick(); await tick();
+assert.equal(last('commit_fixup').args.id, 'a'.repeat(40));
+assert.match($('toast-text').textContent, /Fixup commit abc1234 made/);
 
 // 52. Een repository verwijderen: uit de lijst, of de map naar de prullenbak.
 $('repo-btn').click();

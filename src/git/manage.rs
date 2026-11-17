@@ -230,7 +230,7 @@ impl Repo {
         Some((remote.trim().to_string(), name))
     }
 
-    fn current_branch(&self) -> Result<String> {
+    pub(super) fn current_branch(&self) -> Result<String> {
         self.status()?
             .branch
             .ok_or_else(|| refused(Refusal::DetachedHead))
@@ -693,7 +693,7 @@ impl Repo {
 
     // ------------------------------------------------------------- Cherry-pick en revert
 
-    fn parents_of(&self, rev: &str) -> Result<Vec<String>> {
+    pub(super) fn parents_of(&self, rev: &str) -> Result<Vec<String>> {
         Ok(self
             .run(&["show", "-s", "--format=%P", rev, "--"])?
             .split_whitespace()
@@ -737,7 +737,7 @@ impl Repo {
         }
     }
 
-    fn no_operation(&self) -> Result<()> {
+    pub(super) fn no_operation(&self) -> Result<()> {
         if self.operation()?.is_some() {
             return Err(refused(Refusal::OperationInProgress));
         }
@@ -745,7 +745,7 @@ impl Repo {
     }
 
     /// Voert een actie uit die kan stoppen op conflicten.
-    fn with_conflicts(&self, args: &[&str]) -> Result<Outcome> {
+    pub(super) fn with_conflicts(&self, args: &[&str]) -> Result<Outcome> {
         match self.run(args) {
             Ok(_) => Ok(Outcome::Done),
             Err(e) => {
@@ -838,7 +838,7 @@ impl Repo {
         self.with_conflicts(&["-c", "core.editor=true", "rebase", onto])
     }
 
-    fn git_dir(&self) -> Result<std::path::PathBuf> {
+    pub(super) fn git_dir(&self) -> Result<std::path::PathBuf> {
         Ok(std::path::PathBuf::from(
             self.run(&["rev-parse", "--absolute-git-dir"])?.trim(),
         ))
@@ -895,7 +895,7 @@ impl Repo {
         }))
     }
 
-    fn conflicted_files(&self) -> Result<Vec<String>> {
+    pub(super) fn conflicted_files(&self) -> Result<Vec<String>> {
         Ok(self
             .status()?
             .changes

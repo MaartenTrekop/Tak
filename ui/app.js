@@ -567,6 +567,11 @@
     conflict_choices: 'Choose a version for every conflict first.',
     lease_changed: 'Someone else pushed to this branch in the meantime. Nothing was overwritten. Fetch, look at their work and try again.',
     trash_failed: 'The folder could not be moved to the Recycle Bin: {arg}',
+    merge_in_range: 'There is a merge commit among these commits. Cleaning up across merges is not possible yet.',
+    root_commit: 'The very first commit of the repository cannot be included. Start from the commit after it.',
+    plan_stale: 'The branch changed in the meantime. Open Clean up commits again.',
+    bad_plan: 'The plan does not match the commits on the branch. Open Clean up commits again.',
+    local_changes: 'You have local changes. Commit or put them aside first.',
   });
   Object.assign(NOTICES.nl, {
     bad_branch_name: 'Dit is geen geldige branchnaam: {arg}',
@@ -584,9 +589,75 @@
     conflict_choices: 'Kies eerst voor elk conflict een versie.',
     lease_changed: 'Iemand anders heeft intussen naar deze branch gepusht. Er is niets overschreven. Haal op, bekijk hun werk en probeer het opnieuw.',
     trash_failed: 'De map kon niet naar de prullenbak: {arg}',
+    merge_in_range: 'Er zit een mergecommit tussen deze commits. Opschonen over merges heen kan nog niet.',
+    root_commit: 'De allereerste commit van de repository kan niet mee. Begin bij de commit erna.',
+    plan_stale: 'De branch is intussen veranderd. Open Commits opschonen opnieuw.',
+    bad_plan: 'Het plan klopt niet met de commits op de branch. Open Commits opschonen opnieuw.',
+    local_changes: 'Je hebt lokale wijzigingen. Commit ze of zet ze eerst opzij.',
   });
   Object.assign(NL, {
     'Remove {name}…': '{name} verwijderen…',
+    "Clean up from here…": "Vanaf hier opschonen…",
+    "Fixup for this commit": "Fixup voor deze commit",
+    "Clean up commits…": "Commits opschonen…",
+    "There is nothing to clean up: every commit on this branch is already on its upstream or main.": "Er is niets op te schonen: elke commit op deze branch staat al op de upstream of op main.",
+    "Rewriting": "Herschrijven",
+    "Commits cleaned up: {n} → {m}.": "Commits opgeschoond: {n} → {m}.",
+    "Everything is back as it was.": "Alles staat weer zoals het was.",
+    "Move {id} with Alt+Up or Alt+Down": "{id} verplaatsen met Alt+omhoog of Alt+omlaag",
+    "Drag to move, or Alt+↑/↓": "Slepen om te verplaatsen, of Alt+↑/↓",
+    "pushed": "gepusht",
+    "Move up: {subject}": "Omhoog: {subject}",
+    "Move down: {subject}": "Omlaag: {subject}",
+    "What happens to {id}": "Wat er met {id} gebeurt",
+    "The lowest commit has no commit below it to join": "De onderste commit heeft geen commit eronder om bij te voegen",
+    "New message": "Nieuw bericht",
+    "Joins {id} “{subject}”; this message is dropped.": "Gaat op in {id} “{subject}”; dit bericht vervalt.",
+    "Joins {id} “{subject}”; the messages are combined.": "Gaat op in {id} “{subject}”; de berichten worden samengevoegd.",
+    "Clean up commits on {branch}": "Commits opschonen op {branch}",
+    "newest on top, as in the history": "nieuwste bovenaan, zoals in de historie",
+    "fixup commits are already placed on their commit": "fixup-commits staan al bij hun commit",
+    "Rewrite ({n} → {m} commits)": "Herschrijven ({n} → {m} commits)",
+    "Rewrite": "Herschrijven",
+    "The commit below {id} “{subject}” and everything older stays as it is.": "De commit onder {id} “{subject}” en alles wat ouder is, blijft zoals het is.",
+    "Working out the result…": "Resultaat uitrekenen…",
+    "together with {ids}": "samen met {ids}",
+    "Message of the combined commit ({ids})": "Bericht van de samengevoegde commit ({ids})",
+    "Commit or put them aside first.": "Commit ze of zet ze eerst opzij.",
+    "A conflict is expected at {id} “{subject}”": "Een conflict verwacht bij {id} “{subject}”",
+    "Tak stops there and you resolve it on the Conflicts page.": "Tak stopt daar en je lost het op op de pagina Conflicten.",
+    "Tak played the rewrite through first without changing anything.": "Tak heeft het herschrijven eerst nagespeeld zonder iets te veranderen.",
+    "The files end up exactly as they are now": "De bestanden aan het eind zijn precies gelijk aan nu",
+    "Only the commits themselves change.": "Alleen de commits zelf veranderen.",
+    "The files end up different from now": "De bestanden aan het eind verschillen van nu",
+    "Because commits are dropped.": "Omdat er commits weggelaten worden.",
+    "Pushed commits are rewritten": "Gepushte commits worden herschreven",
+    "The next push then needs a force push with lease, which Tak asks you to confirm.": "De volgende push wordt dan een force push met lease, die Tak eerst aan je vraagt.",
+    "Only commits that are not pushed change": "Alleen commits die nog niet gepusht zijn veranderen",
+    "Can be undone": "Ongedaan te maken",
+    "Right after rewriting, Undo in the message puts the old version back.": "Direct na het herschrijven zet \"Ongedaan maken\" in de melding de oude versie terug.",
+    "Fixup commit {id} made for {target}. Clean up commits to fold it in.": "Fixup-commit {id} gemaakt voor {target}. Schoon de commits op om hem erin te verwerken.",
+    "1 commit": "1 commit",
+    "{n} commits": "{n} commits",
+    "Clean up commits": "Commits opschonen",
+    "Back to how it was": "Alles terug zoals het was",
+    "Commits": "Commits",
+    "What happens to each commit": "Wat er met elke commit gebeurt",
+    "Squash and Fixup add a commit to the commit below it (the older one). Drag a commit, use the arrows, or Alt+↑/↓ to change the order.": "Samenvoegen en Fixup voegen een commit bij de commit eronder (de oudere). Sleep een commit, gebruik de pijlen of Alt+↑/↓ om de volgorde te veranderen.",
+    "Commits, newest on top": "Commits, nieuwste bovenaan",
+    "Commits after rewriting": "Commits na het herschrijven",
+    "Move a commit while cleaning up commits": "Een commit verplaatsen bij het opschonen",
+    "Keep": "Houden",
+    "The commit stays as it is": "De commit blijft zoals hij is",
+    "Edit message": "Bericht aanpassen",
+    "Only the message changes": "Alleen het bericht verandert",
+    "Squash": "Samenvoegen",
+    "Adds the change and the message to the commit below": "Voegt de wijziging en het bericht bij de commit eronder",
+    "Fixup": "Fixup",
+    "Adds the change to the commit below; this message is dropped": "Voegt de wijziging bij de commit eronder; dit bericht vervalt",
+    "Drop": "Weglaten",
+    "The commit and its change disappear": "De commit en zijn wijziging verdwijnen",
+    "Checks": "Controle",
     'Branch from here…': 'Branch vanaf hier…',
     'Cherry-pick…': 'Cherry-pick…',
     'Revert…': 'Revert…',
@@ -992,6 +1063,7 @@
     more: ['c:5,12,1', 'c:12,12,1', 'c:19,12,1'],
     plus: ['M12 5v14', 'M5 12h14'],
     stash: ['M4 8h16v12H4z', 'M2 4h20v4H2z', 'M10 12h4'],
+    grip: ['c:9,6,1', 'c:15,6,1', 'c:9,12,1', 'c:15,12,1', 'c:9,18,1', 'c:15,18,1'],
   };
 
   const KIND = {
@@ -1583,6 +1655,7 @@
     { id: 'pull', action: 'Pull the current branch', ...PC('Ctrl', 'Shift', 'P') },
     { id: 'branch', action: 'New branch', ...PC('Ctrl', 'B') },
     { id: 'stash', action: 'Put changes aside', ...PC('Ctrl', 'Shift', 'S') },
+    { action: 'Move a commit while cleaning up commits', pc: ['Alt', '↑ / ↓'], mac: ['⌥', '↑ / ↓'] },
     { id: 'help', action: 'Show keyboard shortcuts', ...PC('?') },
     { id: 'back', action: 'Back to the previous page', pc: ['Alt', '←'], mac: ['⌘', '['] },
     { id: 'forward', action: 'Forward again', pc: ['Alt', '→'], mac: ['⌘', ']'] },
@@ -1942,10 +2015,11 @@
     $('page-commit').hidden = state.page !== 'commit';
     $('page-file').hidden = state.page !== 'file';
     $('page-conflicts').hidden = state.page !== 'conflicts';
+    $('page-cleanup').hidden = state.page !== 'cleanup';
     $('remotes-open').disabled = !state.snap;
     for (const page of ['history', 'rules', 'terminal', 'pipelines']) {
       // Commitdetails, bestand en conflicten horen bij de historie.
-      const on = state.page === page || (page === 'history' && ['commit', 'file', 'conflicts'].includes(state.page));
+      const on = state.page === page || (page === 'history' && ['commit', 'file', 'conflicts', 'cleanup'].includes(state.page));
       $(`nav-${page}`).className = `nav-item${on ? ' on' : ''}`;
       if (on) $(`nav-${page}`).setAttribute('aria-current', 'page');
       else $(`nav-${page}`).removeAttribute('aria-current');
@@ -1958,6 +2032,7 @@
     renderFile();
     renderOpBanner();
     renderConflicts();
+    renderCleanup();
     $('welcome-clone').disabled = !!state.busy;
   }
 
@@ -2111,6 +2186,7 @@
       else if (place.page === 'file') openFile(place.file, place.from);
       else if (place.page === 'terminal') showTerminal(place.tab);
       else if (place.page === 'pipelines') showPipelines();
+      else if (place.page === 'cleanup') showPage(rb.info ? 'cleanup' : 'history');
       else showPage(place.page);
     } finally {
       nav.restoring = false;
@@ -2192,6 +2268,9 @@
       [t('Cherry-pick…'), () => pickDialog(commit, false), '', !state.snap.branch],
       [t('Revert…'), () => pickDialog(commit, true), '', !state.snap.branch],
       [t('Reset to here…'), () => resetDialog(commit), '', !state.snap.branch],
+      null,
+      [t('Clean up from here…'), () => openCleanup(c.id), '', !state.snap.branch],
+      [t('Fixup for this commit'), () => fixupFor(commit), '', !state.snap.branch || !stagedCount()],
     ];
   }
 
@@ -4008,6 +4087,7 @@
       items.push([t('Rebase {cur} onto {other}…', { cur, other: short }), () => mergeOrRebase(b.name, 'rebase')]);
     }
     items.push(null);
+    if (isCurrent) items.push([t('Clean up commits…'), () => openCleanup()]);
     if (!b.remote) items.push([t('Rename…'), () => renameBranch(b)]);
     if (!b.remote && !b.upstream && state.snap.hasRemote) items.push([t('Push to the remote'), () => act(t('Pushing'), async () => {
       const upstream = await invoke('branch_publish', { path: state.repo, name: b.name });
@@ -4346,6 +4426,7 @@
       button(t('Cherry-pick'), () => pickDialog(commit, false)),
       button(t('Revert'), () => pickDialog(commit, true)),
       button(t('Reset to here…'), () => resetDialog(commit)),
+      button(t('Clean up from here…'), () => openCleanup(c.id)),
     ];
   }
 
@@ -4730,6 +4811,291 @@
   }
 
 
+  // ---------- Commits opschonen (interactieve rebase) ----------
+  // Het plan staat nieuwste eerst, zoals de historie. Naar git gaat het van oud naar nieuw.
+  // Elke wijziging in het plan speelt Tak (kort daarna) na; pas "Herschrijven" verandert iets.
+
+  const rb = { info: null, plan: [], preview: null, error: null, loading: false, groupMsg: {}, timer: null, seq: 0, drag: null };
+
+  const RB_ACTIONS = [
+    ['pick', 'Keep', 'The commit stays as it is'],
+    ['reword', 'Edit message', 'Only the message changes'],
+    ['squash', 'Squash', 'Adds the change and the message to the commit below'],
+    ['fixup', 'Fixup', 'Adds the change to the commit below; this message is dropped'],
+    ['drop', 'Drop', 'The commit and its change disappear'],
+  ];
+
+  function rbCommit(id) {
+    return rb.info && rb.info.commits.find((c) => c.id === id);
+  }
+
+  /// Zet fixup!- en squash!-commits direct boven hun commit, met de juiste keuze.
+  function rbInitialPlan(info) {
+    const oldest = [...info.commits].reverse();
+    const ids = new Set(oldest.map((c) => c.id));
+    const rows = oldest.filter((c) => !(c.fixupOf && ids.has(c.fixupOf))).map((c) => ({ id: c.id, action: 'pick', message: null }));
+    for (const c of oldest) {
+      if (!(c.fixupOf && ids.has(c.fixupOf))) continue;
+      let at = rows.findIndex((r) => r.id === c.fixupOf);
+      while (at + 1 < rows.length && rows[at + 1].after === c.fixupOf) at++;
+      rows.splice(at + 1, 0, { id: c.id, action: c.squash ? 'squash' : 'fixup', message: null, after: c.fixupOf });
+    }
+    return rows.map(({ id, action, message }) => ({ id, action, message })).reverse();
+  }
+
+  /// Samenvoegen kan alleen als er een commit onder staat die blijft.
+  function rbNormalize() {
+    let kept = false;
+    for (let i = rb.plan.length - 1; i >= 0; i--) {
+      const r = rb.plan[i];
+      if (!kept && (r.action === 'squash' || r.action === 'fixup')) r.action = 'pick';
+      if (r.action !== 'drop') kept = true;
+    }
+  }
+
+  function rbSteps() {
+    // Groepen van oud naar nieuw: het bericht van een groep hoort bij de eerste commit.
+    const steps = [...rb.plan].reverse().map((r) => ({ id: r.id, action: r.action, message: r.action === 'reword' ? (r.message ?? rbCommit(r.id).message) : null }));
+    let head = null;
+    for (const s of steps) {
+      if (s.action === 'pick' || s.action === 'reword') head = s;
+      else if ((s.action === 'squash' || s.action === 'fixup') && head && rb.groupMsg[head.id] != null) head.message = rb.groupMsg[head.id];
+    }
+    return steps;
+  }
+
+  async function openCleanup(from) {
+    if (!state.snap) return;
+    if (!state.snap.branch) return note(t('HEAD is detached. Switch to a branch first.'), 'error');
+    let start = from;
+    if (!start) {
+      try {
+        start = await invoke('cleanup_default', { path: state.repo });
+      } catch (e) {
+        return note(noticeText(e), 'error');
+      }
+      if (!start) return note(t('There is nothing to clean up: every commit on this branch is already on its upstream or main.'), 'info');
+    }
+    let info;
+    try {
+      info = await invoke('cleanup_info', { path: state.repo, from: start });
+    } catch (e) {
+      return note(noticeText(e), 'error');
+    }
+    rb.info = info;
+    rb.plan = rbInitialPlan(info);
+    rb.groupMsg = {};
+    rb.preview = null;
+    rb.error = null;
+    showPage('cleanup');
+    rbSchedule(0);
+  }
+
+  function rbChanged() {
+    rbNormalize();
+    rb.preview = null;
+    renderCleanup();
+    rbSchedule(250);
+  }
+
+  function rbSchedule(ms) {
+    clearTimeout(rb.timer);
+    rb.timer = setTimeout(rbPreview, ms);
+  }
+
+  async function rbPreview() {
+    if (!rb.info) return;
+    const seq = ++rb.seq;
+    rb.loading = true;
+    renderCleanup();
+    try {
+      const preview = await invoke('cleanup_preview', { path: state.repo, base: rb.info.base, tip: rb.info.tip, steps: rbSteps() });
+      if (seq !== rb.seq) return;
+      rb.preview = preview;
+      rb.error = null;
+    } catch (e) {
+      if (seq !== rb.seq) return;
+      rb.preview = null;
+      rb.error = e;
+    }
+    rb.loading = false;
+    renderCleanup();
+  }
+
+  function rbMove(i, d) {
+    const j = i + d;
+    if (j < 0 || j >= rb.plan.length) return;
+    const [r] = rb.plan.splice(i, 1);
+    rb.plan.splice(j, 0, r);
+    rbChanged();
+    const row = $('rb-list').children[j];
+    if (row) row.querySelector('.rb-handle').focus();
+  }
+
+  function rbGroups() {
+    // Van oud naar nieuw: welke commit gaat waarin op.
+    const into = {};
+    let head = null;
+    for (const r of [...rb.plan].reverse()) {
+      if (r.action === 'drop') continue;
+      if ((r.action === 'squash' || r.action === 'fixup') && head) into[r.id] = head;
+      else head = r.id;
+    }
+    return into;
+  }
+
+  async function rbApply() {
+    const info = rb.info;
+    const before = info.commits.length;
+    const after = rb.preview ? rb.preview.result.length : 0;
+    let res = null;
+    await act(t('Rewriting'), async () => {
+      res = await invoke('cleanup_apply', { path: state.repo, base: info.base, tip: info.tip, steps: rbSteps() });
+      rb.info = null;
+      await refresh();
+    });
+    if (!res) return;
+    if (res.conflicts.length) {
+      afterOutcome({ conflicts: res.conflicts });
+      return;
+    }
+    showPage('history');
+    const { oldTip, newTip } = res;
+    noteAction(t('Commits cleaned up: {n} → {m}.', { n: before, m: after }), t('Undo'), () => act(t('Restoring'), async () => {
+      await invoke('cleanup_undo', { path: state.repo, oldTip, newTip });
+      await refresh();
+      note(t('Everything is back as it was.'), 'ok');
+    }));
+  }
+
+  function subjectLine(message) {
+    return (message || '').split('\n')[0];
+  }
+
+  function rbRow(r, i, into) {
+    const c = rbCommit(r.id);
+    const lowest = i === rb.plan.length - 1;
+    const target = into[r.id] && rbCommit(into[r.id]);
+    const li = h('li', {
+      class: `rb-row ${r.action}`, draggable: 'true',
+      ondragstart: (e) => { rb.drag = i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.shortId); },
+      ondragover: (e) => { if (rb.drag !== null) { e.preventDefault(); li.classList.add('over'); } },
+      ondragleave: () => li.classList.remove('over'),
+      ondrop: (e) => {
+        e.preventDefault();
+        const from = rb.drag;
+        rb.drag = null;
+        if (from === null || from === i) return renderCleanup();
+        const [m] = rb.plan.splice(from, 1);
+        rb.plan.splice(i, 0, m);
+        return rbChanged();
+      },
+      ondragend: () => { rb.drag = null; renderCleanup(); },
+    },
+    h('div', { class: 'row rb-top' },
+      h('button', {
+        type: 'button', class: 'rb-handle', 'aria-label': t('Move {id} with Alt+Up or Alt+Down', { id: c.shortId }), title: t('Drag to move, or Alt+↑/↓'),
+        onkeydown: (e) => {
+          if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); e.stopPropagation(); rbMove(i, e.key === 'ArrowUp' ? -1 : 1); }
+        },
+      }, icon(ICONS.grip, 16)),
+      h('span', { class: 'mono small muted', text: c.shortId }),
+      h('span', { class: 'grow rb-subject', text: r.action === 'reword' && r.message != null ? subjectLine(r.message) : c.subject }),
+      c.pushed ? h('span', { class: 'small muted', text: t('pushed') }) : null,
+      h('button', { type: 'button', class: 'btn icon ghost rb-up', 'aria-label': t('Move up: {subject}', { subject: c.subject }), disabled: i === 0, onclick: () => rbMove(i, -1) }, icon(ICONS.up, 14)),
+      h('button', { type: 'button', class: 'btn icon ghost rb-down', 'aria-label': t('Move down: {subject}', { subject: c.subject }), disabled: lowest, onclick: () => rbMove(i, 1) }, icon(ICONS.down, 14))),
+    h('div', { class: 'segs rb-acts', role: 'group', 'aria-label': t('What happens to {id}', { id: c.shortId }) },
+      RB_ACTIONS.map(([id, label, hint]) => {
+        const off = (id === 'squash' || id === 'fixup') && lowest;
+        return h('button', {
+          type: 'button', class: `seg${r.action === id ? ' on' : ''}${id === 'drop' ? ' drop' : ''}`, 'aria-pressed': String(r.action === id), disabled: off,
+          title: off ? t('The lowest commit has no commit below it to join') : t(hint), text: t(label),
+          onclick: () => { r.action = id; if (id === 'reword' && r.message == null) r.message = c.message; rbChanged(); },
+        });
+      })),
+    r.action === 'reword' ? rbMessageField(t('New message'), r.message ?? c.message, (v) => { r.message = v; rb.preview = null; rbSchedule(400); }) : null,
+    target ? h('span', { class: 'small muted', text: r.action === 'fixup'
+      ? t('Joins {id} “{subject}”; this message is dropped.', { id: target.shortId, subject: target.subject })
+      : t('Joins {id} “{subject}”; the messages are combined.', { id: target.shortId, subject: target.subject }) }) : null);
+    return li;
+  }
+
+  function rbMessageField(label, value, onInput) {
+    const area = h('textarea', { class: 'rb-message', rows: Math.min(6, Math.max(2, value.split('\n').length)), 'aria-label': label, oninput: (e) => onInput(e.target.value) });
+    area.value = value;
+    return h('div', { class: 'field' }, h('span', { class: 'small muted', 'aria-hidden': 'true', text: label }), area);
+  }
+
+  function renderCleanup() {
+    if (state.page !== 'cleanup' || !rb.info) return;
+    const info = rb.info;
+    const pv = rb.preview;
+    const oldest = info.commits[info.commits.length - 1];
+    $('rb-title').textContent = t('Clean up commits on {branch}', { branch: info.branch });
+    const fixups = info.commits.filter((c) => c.fixupOf).length;
+    $('rb-sub').textContent = [
+      t(info.commits.length === 1 ? '1 commit' : '{n} commits', { n: info.commits.length }),
+      t('newest on top, as in the history'),
+      fixups ? t('fixup commits are already placed on their commit') : null,
+    ].filter(Boolean).join(' · ');
+    const changed = !!(pv && pv.changed);
+    $('rb-reset').disabled = !!state.busy;
+    $('rb-cancel').disabled = !!state.busy;
+    $('rb-go').disabled = !!state.busy || !pv || !changed || info.dirty || rb.loading;
+    $('rb-go').textContent = changed ? t('Rewrite ({n} → {m} commits)', { n: info.commits.length, m: pv.result.length }) : t('Rewrite');
+    $('rb-base').textContent = t('The commit below {id} “{subject}” and everything older stays as it is.', { id: oldest.shortId, subject: oldest.subject });
+
+    const into = rbGroups();
+    // Een focus op een tekstvak niet kwijtraken door opnieuw te tekenen.
+    const typingIn = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('rb-message');
+    if (!typingIn) $('rb-list').replaceChildren(...rb.plan.map((r, i) => rbRow(r, i, into)));
+
+    if (!pv) {
+      $('rb-result').replaceChildren(h('li', { class: 'muted small', text: rb.error ? noticeText(rb.error) : t('Working out the result…') }));
+    } else {
+      $('rb-result').replaceChildren(...pv.result.map((r) => h('li', { class: 'rb-res' },
+        h('span', { text: r.subject }),
+        h('span', { class: 'small muted', text: r.ids.length > 1
+          ? t('together with {ids}', { ids: r.ids.slice(1).map((id) => rbCommit(id).shortId).join(', ') })
+          : rbCommit(r.ids[0]).shortId }))));
+    }
+    if (!typingIn) {
+      const isSquash = (id) => (rb.plan.find((x) => x.id === id) || {}).action === 'squash';
+      const squashed = pv ? pv.result.filter((r) => r.ids.slice(1).some(isSquash)) : [];
+      $('rb-msg').replaceChildren(...squashed.map((r) => {
+        const head = r.ids[0];
+        const label = t('Message of the combined commit ({ids})', { ids: r.ids.map((id) => rbCommit(id).shortId).join(' + ') });
+        return rbMessageField(label, rb.groupMsg[head] ?? r.message, (v) => { rb.groupMsg[head] = v; rbSchedule(600); });
+      }));
+    }
+
+    const items = [info.dirty ? ['bad', t('You have local changes'), t('Commit or put them aside first.')] : ['ok', t('The working tree is clean')]];
+    if (!pv) items.push(['wait', rb.error ? noticeText(rb.error) : t('Checking…')]);
+    else {
+      if (pv.conflictAt) {
+        const c = rbCommit(pv.conflictAt);
+        items.push(['warn', t('A conflict is expected at {id} “{subject}”', { id: c.shortId, subject: c.subject }), `${pv.conflictFiles.join(', ')} — ${t('Tak stops there and you resolve it on the Conflicts page.')}`]);
+      } else items.push(['ok', t('No conflicts expected'), t('Tak played the rewrite through first without changing anything.')]);
+      items.push(pv.sameFiles
+        ? ['ok', t('The files end up exactly as they are now'), t('Only the commits themselves change.')]
+        : ['warn', t('The files end up different from now'), t('Because commits are dropped.')]);
+      items.push(pv.rewritesPushed
+        ? ['warn', t('Pushed commits are rewritten'), t('The next push then needs a force push with lease, which Tak asks you to confirm.')]
+        : ['ok', t('Only commits that are not pushed change')]);
+      if (!pv.conflictAt) items.push(['ok', t('Can be undone'), t('Right after rewriting, Undo in the message puts the old version back.')]);
+    }
+    $('rb-checks').replaceChildren(checks(items));
+  }
+
+  /// Gestagede wijzigingen als fixup voor een oudere commit committen.
+  function fixupFor(c) {
+    return act(t('Committing'), async () => {
+      const id = await invoke('commit_fixup', { path: state.repo, id: c.id });
+      await refresh();
+      note(t('Fixup commit {id} made for {target}. Clean up commits to fold it in.', { id, target: c.shortId }), 'ok');
+    });
+  }
+
   // ---------- Koppelen aan de pagina ----------
 
   $('repo-btn').addEventListener('click', () => openMenu('repo'));
@@ -4780,6 +5146,9 @@
   $('cf-back').addEventListener('click', () => showPage('history'));
   $('cf-finish').addEventListener('click', finishOperation);
   $('cf-abort').addEventListener('click', abortOperation);
+  $('rb-cancel').addEventListener('click', () => { rb.info = null; showPage('history'); });
+  $('rb-reset').addEventListener('click', () => { rb.plan = rb.info.commits.map((c) => ({ id: c.id, action: 'pick', message: null })); rb.groupMsg = {}; rbChanged(); });
+  $('rb-go').addEventListener('click', rbApply);
   $('all-check').addEventListener('change', toggleAll);
   $('commit-msg').addEventListener('input', renderCommitButton);
   $('push-after').addEventListener('change', () => {
