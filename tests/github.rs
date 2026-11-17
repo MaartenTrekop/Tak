@@ -299,6 +299,39 @@ fn invoer_van_een_workflow_en_de_lijst() {
     assert_eq!(seen.lock().unwrap().len(), 2);
 }
 
+#[test]
+fn repositories_over_meerdere_paginas() {
+    let (base, seen) = server(|req| {
+        let page: usize = req
+            .path
+            .rsplit("page=")
+            .next()
+            .and_then(|p| p.parse().ok())
+            .unwrap_or(0);
+        let count = if page == 1 { 100 } else { 3 };
+        let items: Vec<String> = (0..count)
+            .map(|i| {
+                let name = if page == 2 && i == 0 { "../kwaad".to_string() } else { format!("repo-{page}-{i}") };
+                format!(r#"{{"full_name":"maarten/{name}","name":"{name}","owner":{{"login":"maarten"}},"description":null,"private":{},"fork":false,"archived":false,"pushed_at":"2026-11-17T10:00:00Z"}}"#, i == 1)
+            })
+            .collect();
+        (200, vec![], format!("[{}]", items.join(",")))
+    });
+    let repos = Client::with_base(&base, "tok").repos().unwrap();
+    // 100 + 3, min de naam die geen geldige repository is.
+    assert_eq!(repos.len(), 102);
+    assert_eq!(repos[0].full_name, "maarten/repo-1-0");
+    assert_eq!(repos[0].description, "");
+    assert!(repos[1].private);
+    assert!(repos.iter().all(|r| !r.full_name.contains("..")));
+    let seen = seen.lock().unwrap();
+    assert_eq!(seen.len(), 2);
+    assert_eq!(
+        seen[0].path,
+        "/user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member&page=1"
+    );
+}
+
 /// Base64 met een regeleinde om de 60 tekens, zoals GitHub het geeft.
 fn base64(s: &str) -> String {
     const T: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";

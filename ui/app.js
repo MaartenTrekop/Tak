@@ -446,6 +446,49 @@
     '{n} failed run': '{n} mislukte run',
     '{n} failed runs': '{n} mislukte runs',
   });
+  Object.assign(NOTICES.en, {
+    clone_name: 'This folder name cannot be used: {arg}. Use letters, digits, dots, dashes and underscores.',
+    clone_target: 'Something already exists at {arg}. Choose another name or folder.',
+    clone_url: 'Only https and ssh addresses can be cloned.',
+    clone_parent: 'Choose an existing folder to clone into.',
+    clone_github_only: 'Listing repositories works for GitHub accounts.',
+  });
+  Object.assign(NOTICES.nl, {
+    clone_name: 'Deze mapnaam kan niet: {arg}. Gebruik letters, cijfers, punten, streepjes en liggende streepjes.',
+    clone_target: 'Op {arg} staat al iets. Kies een andere naam of map.',
+    clone_url: 'Alleen https- en ssh-adressen kunnen gekloond worden.',
+    clone_parent: 'Kies een bestaande map om in te klonen.',
+    clone_github_only: 'Repositories opvragen werkt voor GitHub-accounts.',
+  });
+  Object.assign(NL, {
+    'Clone…': 'Klonen…',
+    'Clone a repository': 'Repository klonen',
+    'Account': 'Account',
+    'Name or description': 'Naam of omschrijving',
+    'Add an account first via "Manage accounts".': 'Voeg eerst een account toe via "Accounts beheren".',
+    'Listing repositories works for GitHub accounts. For {provider}, clone with git in the terminal for now.': 'Repositories opvragen werkt voor GitHub-accounts. Kloon voor {provider} voorlopig met git in de terminal.',
+    'Loading repositories…': 'Repositories laden…',
+    'To list the repositories of {account}, Tak needs a GitHub token for it. It is the same token as for Pipelines; Tak keeps it in the secret store of this computer.': 'Om de repositories van {account} te tonen heeft Tak er een GitHub-token voor nodig. Het is hetzelfde token als voor Pipelines; Tak bewaart het in de geheimenopslag van deze computer.',
+    'Give it at least read access to Metadata. For Pipelines too: Actions read and write, Contents read.': 'Geef het minstens leesrecht op Metadata. Voor Pipelines ook: Actions lezen en schrijven, Contents lezen.',
+    '{n} of {m} repositories': '{n} van {m} repositories',
+    'Repositories': 'Repositories',
+    'private': 'privé',
+    'public': 'openbaar',
+    'fork': 'fork',
+    'archived': 'gearchiveerd',
+    'No repository matches.': 'Geen repository gevonden.',
+    'Folder': 'Map',
+    'No folder chosen': 'Geen map gekozen',
+    'Choose folder…': 'Map kiezen…',
+    'Folder name': 'Mapnaam',
+    'Clones into {path}': 'Wordt gekloond naar {path}',
+    'Over SSH with the key of {account}.': 'Via SSH met de sleutel van {account}.',
+    'Over HTTPS with the credential manager of Git.': 'Via HTTPS met de credential manager van Git.',
+    'Clone': 'Klonen',
+    'Cloning {name}': '{name} klonen',
+    '{repo} is cloned and linked to {account}.': '{repo} is gekloond en gekoppeld aan {account}.',
+    '{repo} is cloned and linked to {account}. Note: {warnings}': '{repo} is gekloond en gekoppeld aan {account}. Let op: {warnings}',
+  });
   const FIELDS_NL = { name: 'naam', email: 'e-mail', 'key path': 'sleutelpad', username: 'gebruikersnaam' };
 
   const state = {
@@ -1418,6 +1461,8 @@
     renderRules();
     renderPipelines();
     renderNavBadges();
+    renderClone();
+    $('welcome-clone').disabled = !!state.busy;
   }
 
   // ---------- Terminal ----------
@@ -2439,12 +2484,196 @@
     Object.assign(pl, { info: null, runs: [], runId: null, jobs: [], jobId: null, logs: {}, error: null, loaded: 0, form: null, confirmRemove: false, failed: 0, limited: false });
   }
 
+  // ---------- Klonen ----------
+  // Een repository van een account klonen. Voor GitHub haalt Tak de lijst op met het
+  // token van dat account (hetzelfde token als voor Pipelines). Klonen gaat via SSH als
+  // het account een sleutel heeft, anders via HTTPS; de kloon wordt meteen aan het account
+  // gekoppeld.
+
+  const cl = {
+    accounts: [],
+    account: null,
+    hasToken: false,
+    repos: null,
+    error: null,
+    loading: false,
+    query: '',
+    selected: null,
+    name: '',
+    nameTouched: false,
+    parent: prefs.get('tak.cloneParent', null),
+  };
+
+  const clAccount = () => cl.accounts.find((a) => a.id === cl.account) || null;
+
+  async function openClone() {
+    closeMenu();
+    try {
+      cl.accounts = await invoke('list_accounts');
+    } catch (e) {
+      note(noticeText(e), 'error');
+      return;
+    }
+    const linked = state.snap && state.snap.accountId;
+    const github = cl.accounts.filter((a) => a.provider === 'github');
+    const pick = cl.accounts.find((a) => a.id === linked && a.provider === 'github') || github[0] || cl.accounts[0] || null;
+    cl.account = pick ? pick.id : null;
+    Object.assign(cl, { query: '', selected: null, name: '', nameTouched: false });
+    $('c-search').value = '';
+    $('c-name').value = '';
+    $('clone-note').textContent = '';
+    $('clone-dialog').showModal();
+    await loadCloneAccount();
+  }
+
+  async function loadCloneAccount() {
+    Object.assign(cl, { repos: null, error: null, hasToken: false, selected: cl.nameTouched ? cl.selected : null });
+    const account = clAccount();
+    renderClone();
+    if (!account || account.provider !== 'github') return;
+    cl.loading = true;
+    renderClone();
+    try {
+      cl.hasToken = await invoke('account_has_token', { account: account.id });
+      if (cl.hasToken) cl.repos = await invoke('account_repos', { account: account.id });
+    } catch (e) {
+      cl.error = e;
+    }
+    cl.loading = false;
+    renderClone();
+  }
+
+  async function cloneSaveToken(event) {
+    event.preventDefault();
+    const input = $('c-token');
+    const token = input.value;
+    const account = cl.account;
+    if (!token.trim() || !account) return;
+    await act(t('Checking the token'), async () => {
+      try {
+        const login = await invoke('pipelines_token_save', { account, token });
+        note(t('Token saved for {account}. GitHub knows it as {login}.', { account, login }), 'ok');
+      } finally {
+        input.value = '';
+      }
+    });
+    await loadCloneAccount();
+  }
+
+  function cloneMatches() {
+    const words = cl.query.toLowerCase().split(/\s+/).filter(Boolean);
+    return (cl.repos || []).filter((r) => words.every((w) => `${r.fullName} ${r.description}`.toLowerCase().includes(w)));
+  }
+
+  function pickCloneRepo(repo) {
+    cl.selected = repo.fullName;
+    if (!cl.nameTouched) {
+      cl.name = repo.name;
+      $('c-name').value = repo.name;
+    }
+    renderClone();
+  }
+
+  function renderClone() {
+    const dialog = $('clone-dialog');
+    if (!dialog.hasAttribute('open')) return;
+    const account = clAccount();
+    const select = $('c-account');
+    const options = cl.accounts.map((a) => h('option', { value: a.id, text: `${a.id} · ${providerName(a.provider)}`, selected: a.id === cl.account || null }));
+    select.replaceChildren(...options);
+    select.value = cl.account || '';
+    select.disabled = !cl.accounts.length;
+
+    const body = $('clone-body');
+    const searchable = account && account.provider === 'github' && cl.hasToken;
+    $('c-search').disabled = !searchable;
+    let content;
+    if (!cl.accounts.length) {
+      content = h('p', { class: 'muted', text: t('Add an account first via "Manage accounts".') });
+    } else if (account.provider !== 'github') {
+      content = h('p', { class: 'muted', text: t('Listing repositories works for GitHub accounts. For {provider}, clone with git in the terminal for now.', { provider: providerName(account.provider) }) });
+    } else if (cl.loading) {
+      content = h('p', { class: 'muted', text: t('Loading repositories…') });
+    } else if (cl.error) {
+      content = h('p', { class: 'warn-text', text: noticeText(cl.error) });
+    } else if (!cl.hasToken) {
+      content = h('div', { class: 'col' },
+        h('p', { class: 'muted', text: t('To list the repositories of {account}, Tak needs a GitHub token for it. It is the same token as for Pipelines; Tak keeps it in the secret store of this computer.', { account: account.id }) }),
+        h('p', { class: 'small muted', text: t('Give it at least read access to Metadata. For Pipelines too: Actions read and write, Contents read.') }),
+        h('form', { id: 'c-token-form', class: 'row', onsubmit: cloneSaveToken },
+          h('label', { for: 'c-token', class: 'sr', text: t('GitHub token') }),
+          h('input', { id: 'c-token', type: 'password', class: 'mono grow', autocomplete: 'off', spellcheck: 'false', placeholder: 'github_pat_…' }),
+          h('button', { type: 'submit', class: 'btn primary', disabled: !!state.busy, text: t('Save token') }),
+          h('button', { type: 'button', class: 'link', text: t('Open GitHub'), onclick: () => openGithub('https://github.com/settings/personal-access-tokens/new') })));
+    } else {
+      const hits = cloneMatches();
+      const shown = hits.slice(0, 200);
+      content = h('div', { class: 'col' },
+        h('span', { class: 'small muted', role: 'status', text: t('{n} of {m} repositories', { n: hits.length, m: cl.repos.length }) }),
+        h('div', { class: 'menu-list clone-list', role: 'listbox', 'aria-label': t('Repositories') },
+          shown.length ? shown.map((r) => {
+            const on = r.fullName === cl.selected;
+            const meta = [r.private ? t('private') : t('public'), r.fork ? t('fork') : null, r.archived ? t('archived') : null, r.pushedAt ? when(Date.parse(r.pushedAt) / 1000) : null].filter(Boolean).join(' · ');
+            return h('button', { type: 'button', role: 'option', class: `item${on ? ' current' : ''}`, 'aria-selected': String(on), onclick: () => pickCloneRepo(r) },
+              h('span', { class: 'col' },
+                h('span', { class: 'mono strong', text: r.fullName }),
+                r.description ? h('span', { class: 'small', text: r.description }) : null,
+                h('span', { class: 'small muted', text: meta })),
+              on ? icon(ICONS.check, 16) : null);
+          }) : [h('div', { class: 'empty', text: t('No repository matches.') })]));
+    }
+    body.replaceChildren(content);
+
+    $('c-parent').textContent = cl.parent || t('No folder chosen');
+    $('c-parent').classList.toggle('muted', !cl.parent);
+    const target = cl.parent && cl.name ? `${cl.parent.replace(/[\\/]+$/, '')}${cl.parent.includes('\\') ? '\\' : '/'}${cl.name}` : '';
+    $('c-target').textContent = target ? t('Clones into {path}', { path: target }) : '';
+    $('c-how').textContent = account && account.provider === 'github'
+      ? (account.sshKey ? t('Over SSH with the key of {account}.', { account: account.id }) : t('Over HTTPS with the credential manager of Git.'))
+      : '';
+    $('clone-go').disabled = !!state.busy || !searchable || !cl.selected || !cl.parent || !cl.name.trim();
+  }
+
+  async function cloneChooseFolder() {
+    const folder = await invoke('pick_folder');
+    if (!folder) return;
+    cl.parent = folder;
+    prefs.set('tak.cloneParent', folder);
+    renderClone();
+  }
+
+  async function cloneGo() {
+    const account = cl.account;
+    const fullName = cl.selected;
+    const name = cl.name.trim();
+    if (!account || !fullName || !cl.parent || !name) return;
+    let result = null;
+    await act(t('Cloning {name}', { name: fullName }), async () => {
+      result = await invoke('clone_repo', { account, fullName, parent: cl.parent, name });
+    });
+    if (!result) return;
+    $('clone-dialog').close();
+    await openRepo(result.path);
+    const warnings = (result.warnings || []).map(noticeText).join(' ');
+    note(warnings
+      ? t('{repo} is cloned and linked to {account}. Note: {warnings}', { repo: fullName, account, warnings })
+      : t('{repo} is cloned and linked to {account}.', { repo: fullName, account }), warnings ? 'info' : 'ok');
+  }
+
   // ---------- Koppelen aan de pagina ----------
 
   $('repo-btn').addEventListener('click', () => openMenu('repo'));
   $('acc-btn').addEventListener('click', () => openMenu('acc'));
   $('backdrop').addEventListener('click', closeMenu);
   $('open-folder').addEventListener('click', pickRepo);
+  $('clone-open').addEventListener('click', openClone);
+  $('welcome-clone').addEventListener('click', openClone);
+  $('clone-close').addEventListener('click', () => $('clone-dialog').close());
+  $('c-account').addEventListener('change', () => { cl.account = $('c-account').value; loadCloneAccount(); });
+  $('c-search').addEventListener('input', () => { cl.query = $('c-search').value; renderClone(); });
+  $('c-name').addEventListener('input', () => { cl.name = $('c-name').value; cl.nameTouched = true; renderClone(); });
+  $('c-folder').addEventListener('click', cloneChooseFolder);
+  $('clone-go').addEventListener('click', cloneGo);
   $('welcome-open').addEventListener('click', pickRepo);
   $('fetch-btn').addEventListener('click', fetchAll);
   $('pull-btn').addEventListener('click', pull);

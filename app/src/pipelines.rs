@@ -9,9 +9,10 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
+use tak::accounts::{clone_as, Provider};
 use tak::github::{self, ApiError, Client, InputKind, LogKind, RepoRef};
 
-use super::{notice, open, CmdResult, Notice};
+use super::{notice, open, store, CmdResult, Notice};
 
 /// Naam waaronder Tak zijn geheimen in de opslag van het systeem bewaart.
 const SERVICE: &str = "nl.tak.gitclient";
@@ -416,6 +417,97 @@ pub fn pipelines_cancel(
     Ok(client.cancel(&repo, run)?)
 }
 
+/// Heeft dit account een token in de geheimenopslag?
+#[tauri::command(async)]
+pub fn account_has_token(account: String) -> CmdResult<bool> {
+    Ok(read_token(&account)?.is_some())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteRepoDto {
+    full_name: String,
+    name: String,
+    owner: String,
+    description: String,
+    private: bool,
+    fork: bool,
+    archived: bool,
+    pushed_at: String,
+}
+
+/// De repositories die het token van een GitHub-account kan zien.
+#[tauri::command(async)]
+pub fn account_repos(
+    clients: tauri::State<'_, Clients>,
+    account: String,
+) -> CmdResult<Vec<RemoteRepoDto>> {
+    let profile = store()?.get(&account)?;
+    if profile.provider != Provider::GitHub {
+        return Err(notice(
+            "clone_github_only",
+            "listing repositories works for GitHub accounts",
+        ));
+    }
+    Ok(clients
+        .get(&account)?
+        .repos()?
+        .into_iter()
+        .map(|r| RemoteRepoDto {
+            full_name: r.full_name,
+            name: r.name,
+            owner: r.owner,
+            description: r.description,
+            private: r.private,
+            fork: r.fork,
+            archived: r.archived,
+            pushed_at: r.pushed_at,
+        })
+        .collect())
+}
+
+#[derive(Serialize)]
+pub struct CloneDto {
+    path: String,
+    warnings: Vec<Notice>,
+}
+
+/// Het adres om te klonen: via SSH als het account een sleutel heeft, anders via HTTPS.
+fn clone_url(full_name: &str, ssh: bool) -> CmdResult<String> {
+    let repo = github::repo_from_remote(&format!("https://github.com/{full_name}"))
+        .ok_or_else(|| notice("clone_url", "only https and ssh addresses can be cloned"))?;
+    Ok(if ssh {
+        format!("git@github.com:{repo}.git")
+    } else {
+        format!("https://github.com/{repo}.git")
+    })
+}
+
+/// Kloont een repository van een account naar `parent/name`, koppelt hem aan het
+/// account en geeft het pad terug om te openen.
+#[tauri::command(async)]
+pub fn clone_repo(
+    account: String,
+    full_name: String,
+    parent: String,
+    name: String,
+) -> CmdResult<CloneDto> {
+    let profile = store()?.get(&account)?;
+    let parent = std::path::PathBuf::from(parent);
+    if !parent.is_absolute() || !parent.is_dir() {
+        return Err(notice(
+            "clone_parent",
+            "choose an existing folder to clone into",
+        ));
+    }
+    let url = clone_url(&full_name, profile.ssh_key.is_some())?;
+    let (repo, warnings) = clone_as(&profile, &url, &parent, &name)?;
+    Ok(CloneDto {
+        path: repo.root().display().to_string(),
+        warnings: warnings.iter().map(Notice::from).collect(),
+    })
+}
+
 /// Opent een pagina van GitHub in de standaardbrowser. Alleen adressen op github.com,
 /// zodat het scherm niet zomaar iets kan laten openen.
 #[tauri::command(async)]
@@ -450,6 +542,21 @@ mod tests {
         assert!(matches!(read_token(&account), Ok(Some(t)) if t == "ghp_test_123"));
         entry(&account).ok().unwrap().delete_credential().unwrap();
         assert!(matches!(read_token(&account), Ok(None)));
+    }
+
+    #[test]
+    fn kloonadres_per_account() {
+        assert_eq!(
+            clone_url("o/r", true).ok().unwrap(),
+            "git@github.com:o/r.git"
+        );
+        assert_eq!(
+            clone_url("o/r", false).ok().unwrap(),
+            "https://github.com/o/r.git"
+        );
+        for bad in ["o", "o/r/x", "../r", "o/r --upload-pack=x", ""] {
+            assert!(clone_url(bad, false).is_err(), "{bad}");
+        }
     }
 
     #[test]

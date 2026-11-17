@@ -222,6 +222,23 @@ pub struct Input {
     pub kind: InputKind,
 }
 
+/// Een repository die het token kan zien, om te klonen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RemoteRepo {
+    /// `eigenaar/naam`
+    pub full_name: String,
+    pub name: String,
+    pub owner: String,
+    pub description: String,
+    pub private: bool,
+    pub fork: bool,
+    pub archived: bool,
+    pub pushed_at: String,
+}
+
+/// Hoeveel pagina's van 100 repositories de lijst maximaal ophaalt.
+const REPO_PAGES: u32 = 5;
+
 /// Soort regel in een log.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LogKind {
@@ -359,6 +376,44 @@ impl Client {
     pub fn login(&self) -> Result<String> {
         let user = self.get_json("/user")?;
         str_field(&user, "login").ok_or_else(|| ApiError::Parse("no login".into()))
+    }
+
+    /// De repositories die het token kan zien (eigen, samenwerking en organisatie),
+    /// laatst gepusht eerst. Hooguit 500.
+    pub fn repos(&self) -> Result<Vec<RemoteRepo>> {
+        let mut all = Vec::new();
+        for page in 1..=REPO_PAGES {
+            let value = self.get_json(&format!(
+                "/user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member&page={page}"
+            ))?;
+            let items = value
+                .as_array()
+                .ok_or_else(|| ApiError::Parse("no list of repositories".into()))?;
+            for r in items {
+                let full_name = str_field(r, "full_name").unwrap_or_default();
+                // Alleen namen die ook als remote kloppen; zo komt er niets vreemds in een adres.
+                if repo_from_remote(&format!("https://github.com/{full_name}")).is_none() {
+                    continue;
+                }
+                all.push(RemoteRepo {
+                    name: str_field(r, "name").unwrap_or_default(),
+                    owner: r
+                        .get("owner")
+                        .and_then(|o| str_field(o, "login"))
+                        .unwrap_or_default(),
+                    full_name,
+                    description: str_field(r, "description").unwrap_or_default(),
+                    private: r.get("private").and_then(Value::as_bool).unwrap_or(false),
+                    fork: r.get("fork").and_then(Value::as_bool).unwrap_or(false),
+                    archived: r.get("archived").and_then(Value::as_bool).unwrap_or(false),
+                    pushed_at: str_field(r, "pushed_at").unwrap_or_default(),
+                });
+            }
+            if items.len() < 100 {
+                break;
+            }
+        }
+        Ok(all)
     }
 
     /// De laatste runs, nieuwste eerst; met `branch` alleen die van een branch.

@@ -302,6 +302,28 @@ impl Account {
     }
 }
 
+/// Kloont met de sleutel en de HTTPS-gebruikersnaam van `account` en koppelt de
+/// nieuwe repository meteen aan dat account. Geeft de repository en eventuele
+/// waarschuwingen over het account terug.
+pub fn clone_as(
+    account: &Account,
+    url: &str,
+    parent: &Path,
+    name: &str,
+) -> Result<(Repo, Vec<Warning>)> {
+    account.validate()?;
+    let mut config = Vec::new();
+    if let Some(command) = account.ssh_command() {
+        config.push(format!("core.sshCommand={command}"));
+    }
+    if let Some(user) = &account.username {
+        config.push(format!("credential.username={user}"));
+    }
+    let repo = crate::git::clone(url, parent, name, &config)?;
+    let warnings = repo.apply_account(account)?;
+    Ok((repo, warnings))
+}
+
 /// git voert `core.sshCommand` uit via een shell, dus het pad moet als één woord gequote zijn.
 fn shell_quote(text: &str) -> String {
     format!("'{}'", text.replace('\'', r"'\''"))

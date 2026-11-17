@@ -50,6 +50,12 @@ pub enum Refusal {
     NothingStaged,
     UnresolvedConflicts,
     UnknownBranch(String),
+    /// De mapnaam voor een kloon is leeg of bevat tekens die niet mogen.
+    CloneName(String),
+    /// Op de plek van de kloon staat al iets.
+    CloneTarget(String),
+    /// Het adres om te klonen is geen https- of ssh-adres.
+    CloneUrl,
 }
 
 impl Refusal {
@@ -62,6 +68,9 @@ impl Refusal {
             Refusal::NothingStaged => "nothing_staged",
             Refusal::UnresolvedConflicts => "unresolved_conflicts",
             Refusal::UnknownBranch(_) => "unknown_branch",
+            Refusal::CloneName(_) => "clone_name",
+            Refusal::CloneTarget(_) => "clone_target",
+            Refusal::CloneUrl => "clone_url",
         }
     }
 }
@@ -78,6 +87,9 @@ impl fmt::Display for Refusal {
                 write!(f, "there are unresolved conflicts; resolve them first")
             }
             Refusal::UnknownBranch(name) => write!(f, "branch does not exist: {name}"),
+            Refusal::CloneName(name) => write!(f, "not a usable folder name: {name}"),
+            Refusal::CloneTarget(path) => write!(f, "something already exists at {path}"),
+            Refusal::CloneUrl => write!(f, "only https and ssh addresses can be cloned"),
         }
     }
 }
@@ -96,7 +108,9 @@ impl GitError {
     /// Het veranderlijke deel van de melding, bijvoorbeeld de naam van de branch.
     pub fn arg(&self) -> Option<String> {
         match self {
-            GitError::Refused(Refusal::UnknownBranch(name)) => Some(name.clone()),
+            GitError::Refused(Refusal::UnknownBranch(name))
+            | GitError::Refused(Refusal::CloneName(name))
+            | GitError::Refused(Refusal::CloneTarget(name)) => Some(name.clone()),
             _ => None,
         }
     }
@@ -282,6 +296,62 @@ impl Repo {
     }
 }
 
+/// Kloont `url` naar de map `name` in `parent` en opent het resultaat.
+/// `config` zijn extra instellingen voor het klonen zelf, zoals `core.sshCommand=…`.
+/// Alleen https- en ssh-adressen; de mapnaam is één eenvoudig woord en mag nog niet bestaan.
+pub fn clone(url: &str, parent: &Path, name: &str, config: &[String]) -> Result<Repo> {
+    if !clone_url_allowed(url) {
+        return Err(GitError::Refused(Refusal::CloneUrl));
+    }
+    clone_to(url, parent, name, config)
+}
+
+fn clone_url_allowed(url: &str) -> bool {
+    if url.starts_with('-') || url.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return false;
+    }
+    if url.starts_with("https://") || url.starts_with("ssh://") {
+        return true;
+    }
+    // scp-vorm: gebruiker@host:pad (zonder schema, met een @ vóór de dubbele punt)
+    match url.split_once(':') {
+        Some((left, path)) => left.contains('@') && !left.contains('/') && !path.is_empty(),
+        None => false,
+    }
+}
+
+/// Een mapnaam die op elk systeem werkt: letters, cijfers, punt, streepje en liggend streepje,
+/// niet beginnend met een punt of streepje en niet eindigend op een punt.
+fn clone_name_allowed(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 100
+        && !name.starts_with(['.', '-'])
+        && !name.ends_with('.')
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+}
+
+fn clone_to(url: &str, parent: &Path, name: &str, config: &[String]) -> Result<Repo> {
+    if !clone_name_allowed(name) {
+        return Err(GitError::Refused(Refusal::CloneName(name.to_string())));
+    }
+    let target = parent.join(name);
+    if target.exists() {
+        return Err(GitError::Refused(Refusal::CloneTarget(
+            target.display().to_string(),
+        )));
+    }
+    let mut args: Vec<&str> = Vec::new();
+    for setting in config {
+        args.push("-c");
+        args.push(setting);
+    }
+    args.extend(["clone", "--quiet", "--", url, name]);
+    run_in(parent, &args)?;
+    Repo::open(&target)
+}
+
 fn run_in(dir: &Path, args: &[&str]) -> Result<String> {
     run(Some(dir), args)
 }
@@ -334,4 +404,96 @@ fn run(dir: Option<&Path>, args: &[&str]) -> Result<String> {
         });
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+#[cfg(test)]
+mod clone_tests {
+    use super::*;
+
+    fn temp(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("tak-clone-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn alleen_https_en_ssh() {
+        for ok in [
+            "https://github.com/o/r.git",
+            "ssh://git@github.com/o/r.git",
+            "git@github.com:o/r.git",
+            "git@ssh.dev.azure.com:v3/org/proj/repo",
+        ] {
+            assert!(clone_url_allowed(ok), "{ok}");
+        }
+        for bad in [
+            "",
+            "file:///etc",
+            "/tmp/repo",
+            "C:/repo",
+            "ext::sh -c touch% /tmp/x",
+            "-uhttps://x",
+            "https://github.com/o/r .git",
+            "http://github.com/o/r",
+            "github.com:o/r",
+        ] {
+            assert!(!clone_url_allowed(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn veilige_mapnamen() {
+        for ok in ["git-client-rust", "Repo_2", "a.b"] {
+            assert!(clone_name_allowed(ok), "{ok}");
+        }
+        for bad in [
+            "", ".", "..", ".git", "-x", "a/b", "a\\b", "a b", "con.", "é",
+        ] {
+            assert!(!clone_name_allowed(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn kloont_en_weigert_een_bestaande_map() {
+        let dir = temp("echt");
+        let source = dir.join("bron");
+        std::fs::create_dir_all(&source).unwrap();
+        run_in(&source, &["init", "--quiet", "-b", "main"]).unwrap();
+        std::fs::write(source.join("a.txt"), "hallo").unwrap();
+        run_in(&source, &["add", "a.txt"]).unwrap();
+        run_in(
+            &source,
+            &[
+                "-c",
+                "user.name=T",
+                "-c",
+                "user.email=t@example.invalid",
+                "commit",
+                "--quiet",
+                "-m",
+                "eerste",
+            ],
+        )
+        .unwrap();
+        let url = source.to_str().unwrap();
+        // Een lokaal pad mag niet via de openbare functie.
+        assert!(matches!(
+            clone(url, &dir, "kopie", &[]),
+            Err(GitError::Refused(Refusal::CloneUrl))
+        ));
+        let repo = clone_to(url, &dir, "kopie", &["core.autocrlf=false".to_string()]).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(repo.root().join("a.txt")).unwrap(),
+            "hallo"
+        );
+        let again = clone_to(url, &dir, "kopie", &[]).unwrap_err();
+        assert_eq!(again.code(), "clone_target");
+        assert!(again.arg().unwrap().ends_with("kopie"));
+        assert_eq!(
+            clone_to(url, &dir, "../uit", &[]).unwrap_err().code(),
+            "clone_name"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

@@ -33,7 +33,8 @@
         <div class="menu-title" data-t="Recently opened"></div>
         <div id="recent-list" class="menu-list"></div>
         <div class="menu-foot">
-          <button type="button" id="open-folder" class="btn grow" data-t="Open folder…"></button>
+          <button type="button" id="clone-open" class="btn grow" data-t="Clone…"></button>
+        <button type="button" id="open-folder" class="btn grow" data-t="Open folder…"></button>
         </div>
       </div>
     </div>
@@ -71,7 +72,10 @@
   <div class="panel welcome-card">
     <h2 data-t="Open a repository"></h2>
     <p class="muted" data-t="Choose the folder of a git repository. Tak only reads; nothing changes until you do something yourself."></p>
-    <button type="button" id="welcome-open" class="btn primary" data-t="Open folder…"></button>
+    <div class="row">
+      <button type="button" id="welcome-open" class="btn primary" data-t="Open folder…"></button>
+      <button type="button" id="welcome-clone" class="btn" data-t="Clone…"></button>
+    </div>
     <div id="welcome-recent" class="menu-list"></div>
   </div>
 </section>
@@ -290,6 +294,31 @@
   </div>
   <div class="keys-wrap"><table id="keys-table" class="keys"></table></div>
   <p class="small muted" data-t="On the Terminal page, keys go to lazygit or the shell, so these shortcuts do not work there."></p>
+</dialog>
+
+<dialog id="clone-dialog" aria-labelledby="clone-title">
+  <div class="dialog-head">
+    <h2 id="clone-title" data-t="Clone a repository"></h2>
+    <button type="button" id="clone-close" class="btn icon" data-t-aria="Close"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></button>
+  </div>
+  <div class="fields">
+    <div class="field"><label for="c-account" data-t="Account"></label><select id="c-account"></select></div>
+    <div class="field"><label for="c-search" data-t="Search"></label><input id="c-search" type="text" autocomplete="off" spellcheck="false" data-t-ph="Name or description"></div>
+  </div>
+  <div id="clone-body" class="col"></div>
+  <div class="fields">
+    <div class="field wide">
+      <span class="small strong" data-t="Folder"></span>
+      <div class="row"><span id="c-parent" class="mono grow"></span><button type="button" id="c-folder" class="btn" data-t="Choose folder…"></button></div>
+    </div>
+    <div class="field"><label for="c-name" data-t="Folder name"></label><input id="c-name" type="text" class="mono" autocomplete="off" spellcheck="false"></div>
+  </div>
+  <span id="c-target" class="small muted"></span>
+  <span id="c-how" class="small muted"></span>
+  <div class="row">
+    <button type="button" id="clone-go" class="btn primary" data-t="Clone"></button>
+    <span id="clone-note" class="small" role="status"></span>
+  </div>
 </dialog>
 
 <dialog id="settings-dialog" aria-labelledby="settings-title">

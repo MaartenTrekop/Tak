@@ -56,6 +56,9 @@ let plRuns = [];
 let plJobs = [];
 let plInputs = null;
 let plSavedToken = null;
+// Nagebootst klonen.
+let clTokens = { prive: false };
+let clFolder = '/werk/projecten';
 const handlers = {};
 
 async function invoke(command, args) {
@@ -66,7 +69,7 @@ async function invoke(command, args) {
     throw error;
   }
   switch (command) {
-    case 'pick_folder': return '/werk/klantportaal';
+    case 'pick_folder': return clFolder;
     case 'snapshot': return current;
     case 'commit': return { shortId: 'abc1234', pushed: args.push, pushError: null };
     case 'pull': return { outcome: 'diverged', commits: 0, ahead: 2, behind: 1 };
@@ -87,7 +90,14 @@ async function invoke(command, args) {
     case 'rule_remove': rules = rules.filter((r) => r.id !== args.id); return null;
     case 'rule_run': return ruleSteps(args.apply);
     case 'pipelines_info': return { ...plInfo };
-    case 'pipelines_token_save': plSavedToken = args.token; plInfo = { ...plInfo, hasToken: true }; return 'maarten';
+    case 'account_has_token': return !!clTokens[args.account];
+    case 'account_repos': return [
+      { fullName: 'maarten/recept-api', name: 'recept-api', owner: 'maarten', description: 'C# API voor recepten', private: true, fork: false, archived: false, pushedAt: '2026-11-16T10:00:00Z' },
+      { fullName: 'maarten/ReelStopper', name: 'ReelStopper', owner: 'maarten', description: '<b>Android</b>', private: false, fork: false, archived: false, pushedAt: '2026-11-10T10:00:00Z' },
+      { fullName: 'topicus/oud', name: 'oud', owner: 'topicus', description: '', private: false, fork: true, archived: true, pushedAt: '2025-01-01T10:00:00Z' },
+    ];
+    case 'clone_repo': return { path: `${args.parent}/${args.name}`, warnings: [] };
+    case 'pipelines_token_save': plSavedToken = args.token; plInfo = { ...plInfo, hasToken: true }; clTokens[args.account] = true; return 'maarten';
     case 'pipelines_token_remove': plInfo = { ...plInfo, hasToken: false }; return null;
     case 'pipelines_runs': return plRuns.filter((r) => !args.branch || r.branch === args.branch);
     case 'pipelines_jobs': return plJobs;
@@ -818,6 +828,65 @@ assert.deepEqual(plain(last('pipelines_token_remove').args), { account: 'werk' }
 assert.equal($('pl-setup').hidden, false);
 assert.equal($('nav-pipelines-badge').hidden, true);
 $('nav-history').click();
+
+// 38. Klonen: het venster kiest het GitHub-account, vraagt eerst een token en toont dan de repositories.
+const openCalls = calls.filter((c) => c.command === 'pick_folder').length;
+$('repo-btn').click();
+$('clone-open').click();
+await tick(); await tick(); await tick();
+assert.equal($('clone-dialog').hasAttribute('open'), true);
+assert.equal($('c-account').value, 'prive', 'het GitHub-account, niet het Azure-account');
+assert.match($('clone-body').textContent, /needs a GitHub token/);
+assert.equal($('clone-go').disabled, true);
+$('c-token').value = 'github_pat_x';
+$('c-token-form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+await tick(); await tick(); await tick(); await tick();
+assert.deepEqual(plain(last('pipelines_token_save').args), { account: 'prive', token: 'github_pat_x' });
+assert.deepEqual(plain(last('account_repos').args), { account: 'prive' });
+assert.match($('clone-body').textContent, /3 of 3 repositories/);
+assert.equal($('clone-body').querySelectorAll('b').length, 0, 'omschrijvingen zijn tekst');
+// Zoeken op naam of omschrijving.
+$('c-search').value = 'recepten';
+$('c-search').dispatchEvent(new window.Event('input'));
+assert.match($('clone-body').textContent, /1 of 3 repositories/);
+const repoItem = $('clone-body').querySelector('.item');
+assert.match(repoItem.textContent, /maarten\/recept-api.*private/);
+repoItem.click();
+assert.equal($('c-name').value, 'recept-api');
+assert.equal($('clone-go').disabled, true, 'nog geen map gekozen');
+$('c-folder').click();
+await tick(); await tick();
+assert.equal(calls.filter((c) => c.command === 'pick_folder').length, openCalls + 1);
+assert.equal($('c-parent').textContent, '/werk/projecten');
+assert.equal($('c-target').textContent, 'Clones into /werk/projecten/recept-api');
+assert.equal($('c-how').textContent, 'Over HTTPS with the credential manager of Git.');
+assert.equal($('clone-go').disabled, false);
+// Een andere mapnaam blijft staan als je een andere repository kiest.
+$('c-name').value = 'recepten-api';
+$('c-name').dispatchEvent(new window.Event('input'));
+$('clone-go').click();
+await tick(); await tick(); await tick(); await tick();
+assert.deepEqual(plain(last('clone_repo').args), { account: 'prive', fullName: 'maarten/recept-api', parent: '/werk/projecten', name: 'recepten-api' });
+assert.equal($('clone-dialog').hasAttribute('open'), false);
+assert.equal(last('snapshot').args.path, '/werk/projecten/recepten-api');
+assert.match($('toast-text').textContent, /maarten\/recept-api is cloned and linked to prive/);
+// Een fout bij klonen laat het venster open met de melding.
+$('repo-btn').click();
+$('clone-open').click();
+await tick(); await tick(); await tick();
+$('clone-body').querySelector('.item').click();
+failNext = { command: 'clone_repo', error: { code: 'clone_target', message: 'x', arg: '/werk/projecten/recept-api' } };
+$('clone-go').click();
+await tick(); await tick();
+assert.equal($('clone-dialog').hasAttribute('open'), true);
+assert.match($('toast-text').textContent, /Something already exists at \/werk\/projecten\/recept-api/);
+// Een Azure-account: uitleg in plaats van een lijst.
+$('c-account').value = 'werk';
+$('c-account').dispatchEvent(new window.Event('change'));
+await tick(); await tick();
+assert.match($('clone-body').textContent, /works for GitHub accounts/);
+assert.equal($('clone-go').disabled, true);
+$('clone-close').click();
 
 console.log(`rooktest geslaagd: ${calls.length} commando's nagebootst`);
 window.close();

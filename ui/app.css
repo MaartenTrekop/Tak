@@ -262,3 +262,8 @@ dialog::backdrop{background:rgba(0,0,0,0.5)}
 .pl-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .pl-steps li{display:flex;align-items:center;gap:12px}
 @media (prefers-reduced-motion:reduce){.pl-dot.running{box-shadow:none}}
+
+/* Klonen */
+.clone-list{max-height:min(360px,40vh);overflow-y:auto;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.clone-list .item .col{gap:2px}
+#c-parent{overflow-wrap:anywhere}

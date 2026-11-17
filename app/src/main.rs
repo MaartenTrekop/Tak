@@ -746,7 +746,10 @@ fn main() {
             pipelines::pipelines_dispatch,
             pipelines::pipelines_rerun,
             pipelines::pipelines_cancel,
-            pipelines::open_github
+            pipelines::open_github,
+            pipelines::account_has_token,
+            pipelines::account_repos,
+            pipelines::clone_repo
         ])
         .run(tauri::generate_context!())
         .expect("Tak could not start");
