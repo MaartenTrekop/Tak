@@ -1,0 +1,161 @@
+name: Release
+
+# Maakt een GitHub-release met de installer en de losse programma's.
+# Start bij een tag zoals v0.1.0, of met de hand via "Run workflow" met het versienummer.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      versie:
+        description: "Versie zonder v, bijvoorbeeld 0.1.0 (moet gelijk zijn aan Cargo.toml)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  VERSIE_INVOER: ${{ inputs.versie }}
+
+jobs:
+  aanmaken:
+    name: Concept-release aanmaken
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.versie.outputs.tag }}
+      versie: ${{ steps.versie.outputs.versie }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Versie bepalen en controleren
+        id: versie
+        shell: bash
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            versie="${GITHUB_REF_NAME#v}"
+          else
+            versie="$VERSIE_INVOER"
+          fi
+          if ! [[ "$versie" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$versie' is geen versienummer zoals 0.1.0"; exit 1
+          fi
+          for bestand in Cargo.toml app/Cargo.toml; do
+            in_bestand=$(grep -m1 '^version' "$bestand" | cut -d'"' -f2)
+            if [ "$in_bestand" != "$versie" ]; then
+              echo "::error::$bestand heeft versie $in_bestand, de release is $versie"; exit 1
+            fi
+          done
+          if ! grep -q "\"version\": \"$versie\"" app/tauri.conf.json; then
+            echo "::error::app/tauri.conf.json heeft een andere versie dan $versie"; exit 1
+          fi
+          echo "versie=$versie" >> "$GITHUB_OUTPUT"
+          echo "tag=v$versie" >> "$GITHUB_OUTPUT"
+      - name: Concept aanmaken
+        shell: bash
+        env:
+          TAG: ${{ steps.versie.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::Release $TAG bestaat al"; exit 1
+          fi
+          notities="release-notes/$TAG.md"
+          if [ -f "$notities" ]; then
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Tak $TAG" --notes-file "$notities"
+          else
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Tak $TAG" --generate-notes
+          fi
+
+  venster:
+    name: Venster en installer (windows)
+    needs: aanmaken
+    runs-on: windows-latest
+    env:
+      TAG: ${{ needs.aanmaken.outputs.tag }}
+      VERSIE: ${{ needs.aanmaken.outputs.versie }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Bouwen
+        working-directory: app
+        run: npx --yes @tauri-apps/cli@2 build -- --locked
+      - name: Programma starten
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath target\release\tak-gui.exe -PassThru
+          Start-Sleep -Seconds 10
+          if ($p.HasExited) {
+            Write-Error "tak-gui.exe is afgesloten met code $($p.ExitCode)"
+            exit 1
+          }
+          Stop-Process -Id $p.Id
+      - name: Aan de release hangen
+        shell: bash
+        run: |
+          mkdir uit
+          cp target/release/bundle/nsis/*.exe "uit/Tak-$VERSIE-windows-setup.exe"
+          cp target/release/tak-gui.exe "uit/Tak-$VERSIE-windows-portable.exe"
+          gh release upload "$TAG" uit/*
+
+  cli:
+    name: Opdrachtregel (${{ matrix.naam }})
+    needs: aanmaken
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            naam: linux-x86_64
+            bestand: tak
+            uit: ""
+          - os: windows-latest
+            naam: windows-x86_64
+            bestand: tak.exe
+            uit: ".exe"
+          - os: macos-latest
+            naam: macos-arm64
+            bestand: tak
+            uit: ""
+    runs-on: ${{ matrix.os }}
+    env:
+      TAG: ${{ needs.aanmaken.outputs.tag }}
+      VERSIE: ${{ needs.aanmaken.outputs.versie }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Git instellen voor de tests
+        run: git config --global core.autocrlf false
+      - name: Tests
+        run: cargo test --all-features --locked
+      - name: Bouwen
+        run: cargo build --release --locked
+      - name: Programma starten
+        shell: bash
+        run: ./target/release/${{ matrix.bestand }} status .
+      - name: Aan de release hangen
+        shell: bash
+        run: |
+          doel="tak-$VERSIE-${{ matrix.naam }}${{ matrix.uit }}"
+          cp "target/release/${{ matrix.bestand }}" "$doel"
+          gh release upload "$TAG" "$doel"
+
+  publiceren:
+    name: Controlegetallen en publiceren
+    needs: [aanmaken, venster, cli]
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.aanmaken.outputs.tag }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Controlegetallen toevoegen
+        shell: bash
+        run: |
+          mkdir uit && cd uit
+          gh release download "$TAG"
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt
+      - name: Publiceren
+        run: gh release edit "$TAG" --draft=false --latest

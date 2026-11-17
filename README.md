@@ -56,6 +56,12 @@ Stap 7: afwerking.
 
 Nog niet: rebasen als regel (daar is een force-push voor nodig), ondertekenen van het programma, en inloggen bij GitHub of Azure DevOps voor pull requests.
 
+## Downloaden
+
+De laatste versie staat op de [releases-pagina](https://github.com/MaartenTrekop/git-client-rust/releases/latest). Voor Windows is `Tak-<versie>-windows-setup.exe` de installer.
+
+Een nieuwe release maken: zet de versie in `Cargo.toml`, `app/Cargo.toml` en `app/tauri.conf.json`, schrijf `release-notes/v<versie>.md` en push een tag `v<versie>` (of start de workflow "Release" met de hand). De workflow bouwt alles, hangt de bestanden met controlegetallen aan de release en publiceert die pas als alle builds geslaagd zijn.
+
 ## Programma met venster
 
 GitHub Actions bouwt bij elke push `tak-gui.exe` voor Windows (artifact `tak-venster-windows`) en een installatieprogramma (artifact `tak-installer-windows`).
