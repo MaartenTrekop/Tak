@@ -103,6 +103,10 @@ npx @tauri-apps/cli@2 build
 - Zonder accounts werkt Tak zoals eerst, met één lijst.
 - Per account kies je een map waar je repositories al staan (repositorymenu → "Choose folder…"). Tak zoekt daarin tot twee niveaus diep naar repositories en toont ze in het repositorymenu en op het beginscherm, met zoeken. Klonen gaat standaard naar die map.
 
+## Extra onderdelen aan of uit
+
+In Settings → "Extra features" zet je Terminal, Pipelines en Regels aan of uit. Staat een onderdeel uit, dan verdwijnt het uit het menu (bij Terminal ook de knop "Open in lazygit"). Pipelines vraagt GitHub dan niets meer, en regels draaien niet meer na het ophalen; ze blijven wel bewaard. Standaard staat alles aan.
+
 ## Ticketnummer in het commitbericht
 
 Heet de branch bijvoorbeeld `HYP-482-status-filter` of `feature/hypotheken/HYP-482-status-filter`, dan staat `HYP-482` als voorbeeld in het commitveld. Druk in het lege veld op Tab en Tak zet `HYP-482 ` erin; daarna typ je de rest. Met tekst in het veld werkt Tab gewoon. Namen als `release-2026` tellen niet als ticket.

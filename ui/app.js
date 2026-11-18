@@ -602,6 +602,11 @@
   });
   Object.assign(NL, {
     'Remove {name}…': '{name} verwijderen…',
+    "Extra features": "Extra onderdelen",
+    "Turn off what you do not use. It disappears from the menu; nothing in your repositories changes.": "Zet uit wat je niet gebruikt. Het verdwijnt uit het menu; in je repositories verandert niets.",
+    "lazygit and a shell inside Tak, and the Open in lazygit button.": "lazygit en een shell in Tak, en de knop Openen in lazygit.",
+    "Watch and start GitHub Actions. When off, Tak does not contact GitHub for runs.": "GitHub Actions volgen en starten. Staat het uit, dan vraagt Tak GitHub niet naar runs.",
+    "Automatic branch rules. When off, rules no longer run after fetching; they stay saved.": "Automatische regels voor branches. Staat het uit, dan draaien regels niet meer na het ophalen; ze blijven bewaard.",
     "Repositories of {id} are in {folder}.": "De repositories van {id} staan in {folder}.",
     "Tak shows the repositories in {folder}.": "Tak toont de repositories in {folder}.",
     "Folder of {id}": "Map van {id}",
@@ -977,6 +982,8 @@
     histClosed: false,
     busy: null, // omschrijving van de actie die loopt
     recent: prefs.get('tak.recent', []),
+    // Extra onderdelen die je in Settings aan of uit zet; standaard staan ze aan.
+    features: { terminal: true, pipelines: true, rules: true, ...prefs.get('tak.features', {}) },
     account: prefs.get('tak.account', null), // het actieve account: elk account heeft zijn eigen werkplek
     accounts: [],
     light: prefs.get('tak.theme', 'dark') === 'light',
@@ -1225,7 +1232,7 @@
       state.recent = [snap.root, ...state.recent.filter((p) => p !== snap.root)].slice(0, 8);
       prefs.set('tak.repo', snap.root);
       if (opts.restore && opts.restore.branch && snap.branches.some((b) => b.name === opts.restore.branch)) state.selected = opts.restore.branch;
-      if (opts.restore && opts.restore.page === 'rules') state.page = 'rules';
+      if (opts.restore && opts.restore.page === 'rules' && feat('rules')) state.page = 'rules';
       applySnapshot(snap);
       startNav();
       wsSave();
@@ -1234,7 +1241,7 @@
       if (linkedTo) note(t('{name} is now linked to account {id}.', { name: snap.name, id: linkedTo }), 'info');
       else if (switchedTo && !opts.restore) note(t('{name} belongs to account {id}; switched to it.', { name: snap.name, id: switchedTo }), 'info');
     }).then(() => {
-      if (opts.restore && opts.restore.page === 'pipelines' && state.snap) showPipelines();
+      if (opts.restore && opts.restore.page === 'pipelines' && state.snap && feat('pipelines')) showPipelines();
     });
   }
 
@@ -2294,6 +2301,7 @@
     if (state.menu === 'repo' && !(typingFound && document.activeElement.id === 'menu-found-q')) $('repo-found').replaceChildren(...foundNodes('menu').filter(Boolean));
     renderHeader();
     renderMenus();
+    renderFeatures();
     renderBranches();
     renderFind();
     $('find-open').disabled = !state.snap;
@@ -2420,7 +2428,7 @@
   }
 
   function showTerminal(tab) {
-    if (!state.repo) return;
+    if (!state.repo || !feat('terminal')) return;
     state.page = 'terminal';
     state.term.tab = tab;
     track();
@@ -2429,7 +2437,34 @@
   }
 
   /// Wisselt van pagina. Wie de terminal verlaat, ziet daarna wat daar veranderd is.
+  const feat = (name) => state.features[name] !== false;
+  const FEATURE_PAGES = { terminal: 'terminal', pipelines: 'pipelines', rules: 'rules' };
+
+  /// Zet een extra onderdeel aan of uit en ruimt op wat erbij hoort.
+  function setFeature(name, on) {
+    state.features = { ...state.features, [name]: on };
+    prefs.set('tak.features', state.features);
+    if (!on) {
+      if (name === 'terminal') closeTerminals();
+      if (name === 'pipelines') { clearTimeout(pl.timer); pl.failed = 0; }
+      if (state.page === FEATURE_PAGES[name]) showPage('history');
+    } else if (name === 'pipelines' && state.repo) plCheckQuietly();
+    renderAll();
+  }
+
+  function renderFeatures() {
+    $('nav-terminal').hidden = !feat('terminal');
+    $('nav-pipelines').hidden = !feat('pipelines');
+    $('nav-rules').hidden = !feat('rules');
+    $('lazygit-btn').hidden = !feat('terminal');
+    if (!feat('terminal')) $('rule-lazygit').hidden = true;
+    if (!feat('pipelines')) $('nav-pipelines-badge').hidden = true;
+    if (!feat('rules')) $('nav-rules-badge').hidden = true;
+    for (const name of ['terminal', 'pipelines', 'rules']) $(`s-feat-${name}`).checked = feat(name);
+  }
+
   function showPage(page) {
+    if (Object.values(FEATURE_PAGES).includes(page) && !feat(page)) page = 'history';
     const leavingTerminal = state.page === 'terminal' && page !== 'terminal';
     if (page !== 'pipelines') clearTimeout(pl.timer);
     state.page = page;
@@ -2766,6 +2801,7 @@
 
   /// Voert na het ophalen de regels uit die daarop wachten.
   async function runFetchRules() {
+    if (!feat('rules')) return { count: 0, changed: 0, blocked: 0 };
     const due = state.rules.filter((r) => r.enabled && r.trigger === 'after-fetch');
     const total = { count: due.length, changed: 0, blocked: 0 };
     for (const rule of due) {
@@ -2862,7 +2898,7 @@
     const result = rule && state.results[rule.id];
     $('rule-result').hidden = !result;
     if (!result) return;
-    $('rule-lazygit').hidden = !result.steps.some((x) => x.code === 'conflict');
+    $('rule-lazygit').hidden = !feat('terminal') || !result.steps.some((x) => x.code === 'conflict');
     $('rule-result-kind').textContent = `${t(result.applied ? 'Result' : 'Check (nothing was changed)')}${result.at ? ` · ${t('last run {time}', { time: when(result.at) })}` : ''}`;
     $('rule-result-title').textContent = rule.name;
     $('rule-steps').replaceChildren(...(result.steps.length ? result.steps.map((step) => {
@@ -3537,6 +3573,7 @@
   }
 
   async function showPipelines() {
+    if (!feat('pipelines')) return showPage('history');
     showPage('pipelines');
     await plLoadInfo();
     renderPipelines();
@@ -3546,6 +3583,7 @@
 
   /// Een stille controle voor het getal in het menu: bij openen en na ophalen.
   async function plCheckQuietly() {
+    if (!feat('pipelines')) return;
     await plLoadInfo();
     if (!pl.info || !pl.info.hasToken || !pl.info.repo) {
       pl.failed = 0;
@@ -5580,6 +5618,9 @@
     else plSchedule();
   });
   $('rule-lazygit').addEventListener('click', () => showTerminal('lazygit'));
+  for (const name of ['terminal', 'pipelines', 'rules']) {
+    $(`s-feat-${name}`).addEventListener('change', (e) => setFeature(name, e.target.checked));
+  }
   $('s-autofetch').addEventListener('change', () => {
     state.autoFetch = Number($('s-autofetch').value) || 0;
     state.lastFetch = Date.now();

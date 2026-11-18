@@ -460,6 +460,13 @@
     <div class="field"><label for="s-theme" data-t="Theme"></label>
       <select id="s-theme"><option value="dark" data-t="Dark"></option><option value="light" data-t="Light"></option></select></div>
   </div>
+  <fieldset class="features">
+    <legend class="strong" data-t="Extra features"></legend>
+    <p class="small muted" data-t="Turn off what you do not use. It disappears from the menu; nothing in your repositories changes."></p>
+    <label class="check top"><input type="checkbox" id="s-feat-terminal"><span class="col tight"><span data-t="Terminal"></span><span class="small muted" data-t="lazygit and a shell inside Tak, and the Open in lazygit button."></span></span></label>
+    <label class="check top"><input type="checkbox" id="s-feat-pipelines"><span class="col tight"><span data-t="Pipelines"></span><span class="small muted" data-t="Watch and start GitHub Actions. When off, Tak does not contact GitHub for runs."></span></span></label>
+    <label class="check top"><input type="checkbox" id="s-feat-rules"><span class="col tight"><span data-t="Rules"></span><span class="small muted" data-t="Automatic branch rules. When off, rules no longer run after fetching; they stay saved."></span></span></label>
+  </fieldset>
   <p class="small muted" data-t="Changes apply immediately and are remembered on this computer."></p>
 </dialog>
 

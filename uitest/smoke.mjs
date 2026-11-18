@@ -1531,6 +1531,41 @@ current = snapshot();
 window.dispatchEvent(new window.Event('focus'));
 await tick(); await tick();
 
+// 59. Extra onderdelen aan en uit in Settings: Terminal, Pipelines en Regels.
+$('nav-pipelines').click();
+await tick(); await tick();
+assert.equal($('page-pipelines').hidden, false);
+$('settings-btn').click();
+await tick();
+assert.equal($('s-feat-pipelines').checked, true);
+$('s-feat-pipelines').click();
+await tick();
+assert.equal($('nav-pipelines').hidden, true, 'Pipelines weg uit het menu');
+assert.equal($('page-history').hidden, false, 'terug naar de historie');
+$('s-feat-terminal').click();
+$('s-feat-rules').click();
+await tick();
+assert.equal($('nav-terminal').hidden, true);
+assert.equal($('nav-rules').hidden, true);
+assert.equal($('lazygit-btn').hidden, true);
+$('settings-close').click();
+// Ophalen voert geen regels uit en kijkt niet bij GitHub.
+const featRunsBefore = calls.filter((c) => c.command === 'rule_run').length;
+const featPlBefore = calls.filter((c) => c.command === 'pipelines_info').length;
+$('fetch-btn').click();
+await tick(); await tick(); await tick();
+assert.equal(calls.filter((c) => c.command === 'rule_run').length, featRunsBefore);
+assert.equal(calls.filter((c) => c.command === 'pipelines_info').length, featPlBefore);
+// Weer aan.
+$('settings-btn').click();
+for (const name of ['terminal', 'pipelines', 'rules']) $(`s-feat-${name}`).click();
+await tick();
+assert.equal($('nav-terminal').hidden, false);
+assert.equal($('nav-pipelines').hidden, false);
+assert.equal($('nav-rules').hidden, false);
+$('settings-close').click();
+await tick();
+
 // 52. Een repository verwijderen: uit de lijst, of de map naar de prullenbak.
 $('repo-btn').click();
 document.querySelector('#recent-list .recent-remove').click();
