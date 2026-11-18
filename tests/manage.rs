@@ -4,7 +4,9 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use tak::git::{ConflictSegment, GitError, OperationKind, Outcome, Repo, ResetMode, Side};
+use tak::git::{
+    ConflictSegment, GitError, OperationKind, Outcome, Repo, ResetMode, Side, StashScope,
+};
 
 struct Temp(PathBuf);
 
@@ -298,7 +300,15 @@ fn opzijzetten_en_weggooien_met_kopie() {
     commit(&work, "a.txt", "een\n", "eerste");
     write(&work, "a.txt", "gewijzigd\n");
     write(&work, "nieuw.txt", "nieuw\n");
-    assert!(repo.stash_push("WIP: proef", true, false, false).unwrap());
+    assert!(repo
+        .stash_push(
+            "WIP: proef",
+            StashScope::All {
+                include_untracked: true,
+                keep_index: false
+            }
+        )
+        .unwrap());
     assert!(repo.status().unwrap().changes.is_empty());
     let list = repo.stashes().unwrap();
     assert_eq!(list.len(), 1);
@@ -308,7 +318,15 @@ fn opzijzetten_en_weggooien_met_kopie() {
         list[0].message
     );
     assert!(
-        !repo.stash_push("leeg", true, false, false).unwrap(),
+        !repo
+            .stash_push(
+                "leeg",
+                StashScope::All {
+                    include_untracked: true,
+                    keep_index: false
+                }
+            )
+            .unwrap(),
         "niets om op te slaan"
     );
     // Een verouderde verwijzing wordt geweigerd.
@@ -592,7 +610,14 @@ fn controle_voor_verwijderen() {
     git(&work, &["switch", "-q", "-c", "los"]);
     commit(&work, "b.txt", "b\n", "ook niet");
     write(&work, "c.txt", "c\n");
-    repo.stash_push("bewaar", true, false, false).unwrap();
+    repo.stash_push(
+        "bewaar",
+        StashScope::All {
+            include_untracked: true,
+            keep_index: false,
+        },
+    )
+    .unwrap();
     write(&work, "d.txt", "d\n");
     let check = repo.remove_check().unwrap();
     assert_eq!(check.changes, 1);
@@ -614,12 +639,12 @@ fn alleen_gestagede_wijzigingen_opzijzetten() {
     write(&work, "b.txt", "niet gestaged\n");
     assert!(
         !repo
-            .stash_push("niets gestaged", false, false, true)
+            .stash_push("niets gestaged", StashScope::Staged)
             .unwrap(),
         "zonder gestagede wijzigingen gebeurt er niets"
     );
     repo.stage(&["a.txt"]).unwrap();
-    assert!(repo.stash_push("alleen a", false, false, true).unwrap());
+    assert!(repo.stash_push("alleen a", StashScope::Staged).unwrap());
     assert_eq!(read(&work, "a.txt"), "een\n");
     assert_eq!(read(&work, "b.txt"), "niet gestaged\n");
     let changes = repo.status().unwrap().changes;

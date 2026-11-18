@@ -28,7 +28,7 @@ pub use inspect::{
 pub use log::Commit;
 pub use manage::{
     ConflictFile, ConflictSegment, DeleteCheck, MergeCheck, Operation, OperationKind, Outcome,
-    PushState, RemoveCheck, ResetCheck, ResetMode, Side, StashEntry,
+    PushState, RemoveCheck, ResetCheck, ResetMode, Side, StashEntry, StashScope,
 };
 pub use refs::TrialMerge;
 pub use status::{Change, ChangeKind, Status};
@@ -120,6 +120,45 @@ pub enum Refusal {
 }
 
 impl Refusal {
+    /// Het veranderlijke deel van de melding, bijvoorbeeld de naam van de branch.
+    /// Bewust zonder `_`: een nieuwe reden moet hier een keuze krijgen.
+    pub fn arg(&self) -> Option<String> {
+        match self {
+            Refusal::UnknownBranch(value)
+            | Refusal::CloneName(value)
+            | Refusal::CloneTarget(value)
+            | Refusal::BadCommit(value)
+            | Refusal::BadPath(value)
+            | Refusal::BadBranchName(value)
+            | Refusal::BranchExists(value)
+            | Refusal::CurrentBranch(value)
+            | Refusal::BadRemoteName(value)
+            | Refusal::RemoteExists(value)
+            | Refusal::UnknownRemote(value)
+            | Refusal::PartialNotPossible(value) => Some(value.clone()),
+            Refusal::NoRemote
+            | Refusal::DetachedHead
+            | Refusal::NoUpstream
+            | Refusal::EmptyMessage
+            | Refusal::NothingStaged
+            | Refusal::UnresolvedConflicts
+            | Refusal::CloneUrl
+            | Refusal::BadQuery
+            | Refusal::NoOperation
+            | Refusal::OperationInProgress
+            | Refusal::NothingSelected
+            | Refusal::StashMoved
+            | Refusal::NothingToSave
+            | Refusal::ConflictChoices
+            | Refusal::LeaseChanged
+            | Refusal::MergeInRange
+            | Refusal::RootCommit
+            | Refusal::PlanStale
+            | Refusal::BadPlan
+            | Refusal::LocalChanges => None,
+        }
+    }
+
     pub fn code(&self) -> &'static str {
         match self {
             Refusal::NoRemote => "no_remote",
@@ -233,19 +272,8 @@ impl GitError {
     /// Het veranderlijke deel van de melding, bijvoorbeeld de naam van de branch.
     pub fn arg(&self) -> Option<String> {
         match self {
-            GitError::Refused(Refusal::UnknownBranch(name))
-            | GitError::Refused(Refusal::CloneName(name))
-            | GitError::Refused(Refusal::CloneTarget(name))
-            | GitError::Refused(Refusal::BadCommit(name))
-            | GitError::Refused(Refusal::BadPath(name))
-            | GitError::Refused(Refusal::BadBranchName(name))
-            | GitError::Refused(Refusal::BranchExists(name))
-            | GitError::Refused(Refusal::CurrentBranch(name))
-            | GitError::Refused(Refusal::BadRemoteName(name))
-            | GitError::Refused(Refusal::RemoteExists(name))
-            | GitError::Refused(Refusal::UnknownRemote(name))
-            | GitError::Refused(Refusal::PartialNotPossible(name)) => Some(name.clone()),
-            _ => None,
+            GitError::Refused(reason) => reason.arg(),
+            GitError::Spawn(_) | GitError::Failed { .. } | GitError::Parse(_) => None,
         }
     }
 }

@@ -134,6 +134,19 @@ pub enum Side {
 }
 
 /// Een opzijgezette set wijzigingen.
+/// Wat [`Repo::stash_push`] opzijzet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StashScope {
+    /// Alle wijzigingen; de werkmap is daarna schoon. `keep_index` laat het gestagede
+    /// ook staan (en bewaart het toch).
+    All {
+        include_untracked: bool,
+        keep_index: bool,
+    },
+    /// Alleen wat gestaged is (`git stash push --staged`); de rest blijft staan.
+    Staged,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StashEntry {
     pub index: usize,
@@ -529,32 +542,31 @@ impl Repo {
         Ok(name)
     }
 
-    /// Zet wijzigingen opzij. Geeft `false` als er niets was. Met `staged_only`
-    /// gaat alleen wat gestaged is opzij (`git stash push --staged`); de rest blijft
-    /// staan en `include_untracked`/`keep_index` tellen dan niet.
-    pub fn stash_push(
-        &self,
-        message: &str,
-        include_untracked: bool,
-        keep_index: bool,
-        staged_only: bool,
-    ) -> Result<bool> {
-        if self.status()?.changes.iter().any(|c| c.conflicted) {
+    /// Zet wijzigingen opzij. Geeft `false` als er niets was.
+    pub fn stash_push(&self, message: &str, scope: StashScope) -> Result<bool> {
+        let changes = self.status()?.changes;
+        if changes.iter().any(|c| c.conflicted) {
             return Err(refused(Refusal::UnresolvedConflicts));
         }
         let before = self.stashes()?.len();
         let mut args = vec!["stash", "push", "--quiet"];
-        if staged_only {
-            if !self.status()?.changes.iter().any(|c| c.staged.is_some()) {
-                return Ok(false);
+        match scope {
+            StashScope::All {
+                include_untracked,
+                keep_index,
+            } => {
+                if include_untracked {
+                    args.push("--include-untracked");
+                }
+                if keep_index {
+                    args.push("--keep-index");
+                }
             }
-            args.push("--staged");
-        } else {
-            if include_untracked {
-                args.push("--include-untracked");
-            }
-            if keep_index {
-                args.push("--keep-index");
+            StashScope::Staged => {
+                if !changes.iter().any(|c| c.staged.is_some()) {
+                    return Ok(false);
+                }
+                args.push("--staged");
             }
         }
         let message = message.trim();
@@ -636,7 +648,13 @@ impl Repo {
         if self.status()?.changes.iter().any(|c| c.conflicted) {
             return Err(refused(Refusal::UnresolvedConflicts));
         }
-        if !self.stash_push("Discarded by Tak: everything", true, false, false)? {
+        if !self.stash_push(
+            "Discarded by Tak: everything",
+            StashScope::All {
+                include_untracked: true,
+                keep_index: false,
+            },
+        )? {
             return Err(refused(Refusal::NothingToSave));
         }
         Ok(())
@@ -693,9 +711,10 @@ impl Repo {
             let short: String = target.chars().take(7).collect();
             self.stash_push(
                 &format!("Saved by Tak before reset to {short}"),
-                true,
-                false,
-                false,
+                StashScope::All {
+                    include_untracked: true,
+                    keep_index: false,
+                },
             )?;
         }
         self.run(&["reset", "--quiet", flag, target])?;

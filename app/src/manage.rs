@@ -6,6 +6,7 @@
 use serde::Serialize;
 use tak::git::{
     Commit, ConflictSegment, Operation, OperationKind, Outcome, Repo, ResetMode, Side, StashEntry,
+    StashScope,
 };
 
 use super::{diff_dto, notice, open, CmdResult, CommitDto, DiffDto, Notice};
@@ -255,12 +256,15 @@ pub fn stash_push(
     keep_index: bool,
     staged_only: Option<bool>,
 ) -> CmdResult<bool> {
-    Ok(open(&path)?.stash_push(
-        &message,
-        include_untracked,
-        keep_index,
-        staged_only.unwrap_or(false),
-    )?)
+    let scope = if staged_only.unwrap_or(false) {
+        StashScope::Staged
+    } else {
+        StashScope::All {
+            include_untracked,
+            keep_index,
+        }
+    };
+    Ok(open(&path)?.stash_push(&message, scope)?)
 }
 
 #[tauri::command(async)]
