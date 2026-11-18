@@ -12,7 +12,9 @@ use std::sync::Mutex;
 
 use base64::Engine;
 use serde::{Deserialize, Serialize};
-use tak::accounts::{suggest, Account, AccountError, AccountStore, Provider, Warning};
+use tak::accounts::{
+    link_target, suggested_ids, Account, AccountError, AccountStore, Provider, Warning,
+};
 use tak::git::{graph, BranchKind, ChangeKind, GitError, LineKind, PullOutcome, Repo, Tracking};
 use tak::rules::{self, Action, Rule, RuleError, RuleStore, Trigger};
 use tak::terminal::{self, Terminal, TerminalError};
@@ -238,23 +240,58 @@ struct Snapshot {
 #[tauri::command(async)]
 fn snapshot(path: String) -> CmdResult<Snapshot> {
     let repo = open(&path)?;
+    let accounts = store()?.list().map_err(Notice::from)?;
+    build_snapshot(&repo, accounts)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Opened {
+    snapshot: Snapshot,
+    /// Het account waaraan de repository bij het openen gekoppeld is, als dat nodig was.
+    linked: Option<String>,
+}
+
+/// Opent een repository. Een repository hoort altijd bij een account: is hij nog niet
+/// (of aan een verdwenen account) gekoppeld, dan koppelt Tak hem eerst, zie
+/// [`link_target`]. `requested` is het account waar de gebruiker om vroeg, `active` het
+/// account dat nu in de bovenbalk staat.
+#[tauri::command(async)]
+fn open_repo(path: String, requested: Option<String>, active: Option<String>) -> CmdResult<Opened> {
+    let repo = open(&path)?;
+    let accounts = store()?.list().map_err(Notice::from)?;
+    let current = repo.account_id().map_err(Notice::from)?;
+    let remotes = repo.remote_urls().map_err(Notice::from)?;
+    let target = link_target(
+        &accounts,
+        current.as_deref(),
+        &remotes,
+        requested.as_deref(),
+        active.as_deref(),
+    );
+    let linked = match target {
+        Some(account) => {
+            repo.apply_account(account).map_err(Notice::from)?;
+            Some(account.id.clone())
+        }
+        None => None,
+    };
+    Ok(Opened {
+        snapshot: build_snapshot(&repo, accounts)?,
+        linked,
+    })
+}
+
+fn build_snapshot(repo: &Repo, accounts: Vec<Account>) -> CmdResult<Snapshot> {
     let status = repo.status().map_err(Notice::from)?;
     let branches = repo.branches().map_err(Notice::from)?;
     let commits = repo.log(HISTORY_LIMIT).map_err(Notice::from)?;
     let rows = graph::layout(&commits);
     let remotes = repo.remote_urls().map_err(Notice::from)?;
-    let accounts = store()?.list().map_err(Notice::from)?;
     let account_id = repo.account_id().map_err(Notice::from)?;
     let identity = repo.identity().map_err(Notice::from)?;
-    let suggested = if account_id.is_none() {
-        suggest(&accounts, &remotes)
-            .iter()
-            .map(|a| a.id.clone())
-            .collect()
-    } else {
-        Vec::new()
-    };
-    let (operation, stashes) = manage::extras(&repo)?;
+    let suggested = suggested_ids(&accounts, account_id.as_deref(), &remotes);
+    let (operation, stashes) = manage::extras(repo)?;
     let root = repo.root().display().to_string();
     let name = repo
         .root()
@@ -523,10 +560,7 @@ fn repo_account(path: String) -> CmdResult<RepoAccountDto> {
     let suggested = if account_id.is_none() {
         let accounts = store()?.list().map_err(Notice::from)?;
         let remotes = repo.remote_urls().map_err(Notice::from)?;
-        suggest(&accounts, &remotes)
-            .iter()
-            .map(|a| a.id.clone())
-            .collect()
+        suggested_ids(&accounts, None, &remotes)
     } else {
         Vec::new()
     };
@@ -535,11 +569,6 @@ fn repo_account(path: String) -> CmdResult<RepoAccountDto> {
         account_id,
         suggested,
     })
-}
-
-#[tauri::command(async)]
-fn clear_account(path: String) -> CmdResult<bool> {
-    open(&path)?.clear_account().map_err(Notice::from)
 }
 
 #[tauri::command(async)]
@@ -814,6 +843,7 @@ fn main() {
         .manage(pipelines::Clients::default())
         .invoke_handler(tauri::generate_handler![
             snapshot,
+            open_repo,
             pick_folder,
             stage,
             unstage,
@@ -827,7 +857,6 @@ fn main() {
             use_account,
             repo_account,
             scan_repos,
-            clear_account,
             list_accounts,
             save_account,
             remove_account,

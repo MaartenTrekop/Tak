@@ -76,6 +76,15 @@ const cleanupInfo = {
   ],
 };
 
+// Elke map is een eigen repository met zijn eigen koppeling.
+function mockSnapshot(path) {
+  if (path && cloned.has(path)) {
+    const name = path.slice(path.lastIndexOf('/') + 1);
+    return { ...current, root: path, name, accountId: links[path] ?? null, suggested: [] };
+  }
+  return links[current.root] && !current.accountId ? { ...current, accountId: links[current.root], suggested: [] } : current;
+}
+
 async function invoke(command, args) {
   calls.push({ command, args });
   if (failNext && failNext.command === command) {
@@ -86,13 +95,21 @@ async function invoke(command, args) {
   switch (command) {
     case 'pick_folder': return clFolder;
     case 'scan_repos': return Array.from({ length: 9 }, (_, i) => ({ name: i === 0 ? 'hypotheken-api' : `repo-${i}`, path: `${args.folder}/${i === 0 ? 'hypotheken-api' : `repo-${i}`}` }));
-    case 'snapshot': {
-      // Elke map is een eigen repository met zijn eigen koppeling.
-      if (args.path && cloned.has(args.path)) {
-        const name = args.path.slice(args.path.lastIndexOf('/') + 1);
-        return { ...current, root: args.path, name, accountId: links[args.path] ?? null, suggested: [] };
+    case 'snapshot': return mockSnapshot(args.path);
+    case 'open_repo': {
+      // Zoals link_target in Rust: gevraagd account, dan het enige dat bij de remote past,
+      // dan het actieve, anders het eerste.
+      let snap = mockSnapshot(args.path);
+      const ids = snap.accounts.map((a) => a.id);
+      let linked = null;
+      if (ids.length && !ids.includes(snap.accountId)) {
+        const known = (id) => (id && ids.includes(id) ? id : null);
+        linked = known(args.requested) || (snap.suggested.length === 1 ? snap.suggested[0] : null) || known(args.active) || ids[0];
+        links[snap.root] = linked;
+        if (snap.root === current.root) current = { ...current, accountId: linked, suggested: [] };
+        snap = mockSnapshot(snap.root);
       }
-      return links[current.root] && !current.accountId ? { ...current, accountId: links[current.root], suggested: [] } : current;
+      return { snapshot: snap, linked };
     }
     case 'commit': return { shortId: 'abc1234', pushed: args.push, pushError: null };
     case 'pull': return { outcome: 'diverged', commits: 0, ahead: 2, behind: 1 };
@@ -328,7 +345,8 @@ assert.equal(blok.querySelector('.pin').getAttribute('aria-pressed'), 'true');
 
 // 12. Een repository hoort altijd bij een account: bij het openen gekoppeld aan het account
 // dat bij de remote past. Het accountmenu wisselt van account en kan de repository verhuizen.
-assert.deepEqual(plain(calls.find((c) => c.command === 'use_account').args), { path: '/werk/klantportaal', id: 'prive' });
+assert.equal(links['/werk/klantportaal'], 'prive', 'bij het openen gekoppeld');
+assert.equal(calls.some((c) => c.command === 'use_account'), false, 'koppelen gebeurt in open_repo');
 assert.equal($('acc-label').textContent, 'prive · GitHub');
 $('acc-btn').click();
 assert.equal($('acc-menu').hidden, false);
@@ -970,7 +988,7 @@ $('clone-go').click();
 await tick(); await tick(); await tick(); await tick();
 assert.deepEqual(plain(last('clone_repo').args), { account: 'prive', fullName: 'maarten/recept-api', parent: '/werk/projecten', name: 'recepten-api' });
 assert.equal($('clone-dialog').hasAttribute('open'), false);
-assert.ok(calls.some((c) => c.command === 'snapshot' && c.args.path === '/werk/projecten/recepten-api'));
+assert.ok(calls.some((c) => c.command === 'open_repo' && c.args.path === '/werk/projecten/recepten-api'));
 assert.match($('toast-text').textContent, /maarten\/recept-api is cloned and linked to prive/);
 // Een fout bij klonen laat het venster open met de melding.
 $('repo-btn').click();
@@ -1470,7 +1488,7 @@ assert.match($('toast-text').textContent, /Fixup commit abc1234 made/);
 // 56. Wisselen van account opent waar je daar gebleven was.
 $('nav-rules').click();
 await tick();
-const wsSnapshotsBefore = calls.filter((c) => c.command === 'snapshot').length;
+const wsOpensBefore = calls.filter((c) => c.command === 'open_repo').length;
 $('acc-btn').click();
 [...$('acc-list').querySelectorAll('.item')].find((b) => b.textContent.includes('prive')).click();
 await tick(); await tick();
@@ -1484,8 +1502,8 @@ assert.match($('acc-list').textContent, /werk · Azure DevOps.*klantportaal/);
 [...$('acc-list').querySelectorAll('.item')].find((b) => b.textContent.includes('werk')).click();
 await tick(); await tick(); await tick();
 assert.equal($('work').hidden, false);
-assert.equal(calls.filter((c) => c.command === 'snapshot').length > wsSnapshotsBefore, true);
-assert.equal(last('snapshot').args.path, '/werk/klantportaal');
+assert.equal(calls.filter((c) => c.command === 'open_repo').length > wsOpensBefore, true);
+assert.equal(last('open_repo').args.path, '/werk/klantportaal');
 assert.equal($('page-rules').hidden, false, 'terug op de pagina waar je was');
 $('nav-history').click();
 await tick();
@@ -1511,7 +1529,7 @@ assert.equal($('repo-found').querySelectorAll('.found-list .item').length, 1);
 assert.equal(document.activeElement.id, 'menu-found-q', 'focus blijft in het zoekveld');
 $('repo-found').querySelector('.found-list .item').click();
 await tick(); await tick(); await tick();
-assert.ok(calls.some((c) => c.command === 'snapshot' && c.args.path === '/werk/projecten/hypotheken-api'));
+assert.ok(calls.some((c) => c.command === 'open_repo' && c.args.path === '/werk/projecten/hypotheken-api'));
 // Klonen kiest standaard die map.
 $('repo-btn').click();
 $('clone-open').click();

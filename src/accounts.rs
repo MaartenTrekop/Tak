@@ -557,6 +557,49 @@ pub fn suggest<'a>(accounts: &'a [Account], remotes: &[(String, String)]) -> Vec
     accounts.iter().filter(|a| a.provider == provider).collect()
 }
 
+/// De id's uit [`suggest`], maar alleen voor een repository die nog niet gekoppeld is.
+pub fn suggested_ids(
+    accounts: &[Account],
+    linked: Option<&str>,
+    remotes: &[(String, String)],
+) -> Vec<String> {
+    if linked.is_some() {
+        return Vec::new();
+    }
+    suggest(accounts, remotes)
+        .iter()
+        .map(|a| a.id.clone())
+        .collect()
+}
+
+/// Aan welk account een repository bij het openen gekoppeld moet worden. Een repository
+/// hoort altijd bij een account, dus `None` alleen als hij al aan een bestaand account
+/// hangt of als er geen accounts zijn.
+///
+/// Volgorde: het account waar de gebruiker om vroeg, dan het enige account dat bij de
+/// remote past, dan het actieve account, en anders het eerste account.
+pub fn link_target<'a>(
+    accounts: &'a [Account],
+    linked: Option<&str>,
+    remotes: &[(String, String)],
+    requested: Option<&str>,
+    active: Option<&str>,
+) -> Option<&'a Account> {
+    let find = |id: Option<&str>| id.and_then(|id| accounts.iter().find(|a| a.id == id));
+    if find(linked).is_some() {
+        return None;
+    }
+    let suggested = suggest(accounts, remotes);
+    let only_match = match suggested.as_slice() {
+        [one] => Some(*one),
+        _ => None,
+    };
+    find(requested)
+        .or(only_match)
+        .or_else(|| find(active))
+        .or_else(|| accounts.first())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

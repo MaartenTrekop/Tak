@@ -1197,16 +1197,11 @@
     let linkedTo = null;
     let switchedTo = null;
     return act(t('Opening repository'), async () => {
-      let snap = await invoke('snapshot', { path });
+      // Een repository hoort altijd bij een account; Rust koppelt hem zo nodig bij het openen.
+      const opened = await invoke('open_repo', { path, requested: opts.account || null, active: state.account || null });
+      const snap = opened.snapshot;
+      linkedTo = opened.linked;
       if (state.accounts.length) {
-        // Een repository hoort altijd bij een account. Nog niet gekoppeld: aan het account dat
-        // bij de remote past, anders aan het actieve account.
-        if (!snap.accountId || !state.accounts.some((a) => a.id === snap.accountId)) {
-          const target = opts.account || (snap.suggested.length === 1 && snap.suggested[0]) || state.account || state.accounts[0].id;
-          await invoke('use_account', { path: snap.root, id: target });
-          snap = await invoke('snapshot', { path: snap.root });
-          linkedTo = target;
-        }
         const owner = state.accounts.some((a) => a.id === snap.accountId) ? snap.accountId : linkedTo || state.account;
         if (owner !== state.account) {
           wsSave();

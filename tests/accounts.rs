@@ -3,7 +3,9 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use tak::accounts::{suggest, Account, AccountError, AccountStore, Provider, Warning};
+use tak::accounts::{
+    link_target, suggest, suggested_ids, Account, AccountError, AccountStore, Provider, Warning,
+};
 use tak::git::Repo;
 
 struct Temp {
@@ -210,4 +212,47 @@ fn waarschuwt_bij_ontbrekende_sleutel_en_bij_azure_zonder_rsa() {
     let mut p = prive();
     p.ssh_key = Some(key);
     assert!(p.warnings().is_empty());
+}
+
+#[test]
+fn koppelen_bij_openen_kiest_het_juiste_account() {
+    let accounts = vec![werk(), prive()];
+    let github = vec![(
+        "origin".to_string(),
+        "git@github.com:naam/repo.git".to_string(),
+    )];
+    let id = |a: Option<&Account>| a.map(|a| a.id.clone());
+    // Al gekoppeld aan een bestaand account: niets doen.
+    assert_eq!(
+        id(link_target(&accounts, Some("werk"), &github, None, None)),
+        None
+    );
+    // Gekoppeld aan een account dat niet meer bestaat: opnieuw kiezen.
+    assert_eq!(
+        id(link_target(&accounts, Some("weg"), &github, None, None)),
+        Some(prive().id)
+    );
+    // Gevraagd account gaat voor de remote.
+    assert_eq!(
+        id(link_target(&accounts, None, &github, Some("werk"), None)),
+        Some(werk().id)
+    );
+    // Zonder vraag: het enige account dat bij de remote past.
+    assert_eq!(
+        id(link_target(&accounts, None, &github, None, Some("werk"))),
+        Some(prive().id)
+    );
+    // Geen herkenbare remote: het actieve account, anders het eerste.
+    assert_eq!(
+        id(link_target(&accounts, None, &[], None, Some("prive"))),
+        Some(prive().id)
+    );
+    assert_eq!(
+        id(link_target(&accounts, None, &[], Some("onbekend"), None)),
+        Some(werk().id)
+    );
+    assert_eq!(id(link_target(&[], None, &github, None, None)), None);
+    // Voorstellen alleen voor een repository zonder koppeling.
+    assert_eq!(suggested_ids(&accounts, None, &github), vec![prive().id]);
+    assert!(suggested_ids(&accounts, Some("werk"), &github).is_empty());
 }
