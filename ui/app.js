@@ -54,7 +54,7 @@
     'Stage all': 'Alles stagen',
     'Commit message': 'Commitbericht',
     'What did you change?': 'Wat heb je veranderd?',
-    'Push right after the commit': 'Direct pushen na de commit',
+    'Push after commit': 'Push after commit',
     'History': 'Historie',
     'Pull': 'Pullen',
     'Push': 'Pushen',
