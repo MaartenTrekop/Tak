@@ -1,29 +1,38 @@
-# Overzetten van ui/ (vanilla JS) naar web/ (Angular)
+# Het scherm in Angular (web/)
 
-Branch `angular`. De gebruiker wil dit eerst op een aparte branch; niet samenvoegen zonder akkoord.
+Branch `angular`. Eerst testen en vergelijken; pas samenvoegen met main als de gebruiker dat zegt.
 
-Doel: hetzelfde gedrag, dezelfde id's, klassen en teksten als `ui/`, zodat de rooktest
-(`uitest/smoke.mjs`) ongewijzigd tegen de Angular-build kan draaien (`TAK_UI=web`).
+## Stand (18 november 2026)
 
-Afspraken:
-- Vertaling werkt precies als nu: Engelse tekst is de sleutel, `NL` vertaalt, `NOTICES` per code,
-  `{plek}` invullen, taal wisselt meteen. Geen Angular i18n, geen bibliotheek. Zie `core/i18n.ts`.
-- Geen lazy loading (één bundel), zodat de rooktest de build als één script kan laden.
-- Na elk DOM-event rendert de app meteen (`ApplicationRef.tick()` in een listener op document),
-  zodat code die direct na `click()` het scherm leest hetzelfde ziet als in de oude versie.
+- Alles uit `ui/app.js` is overgezet: dezelfde pagina's, vensters, menu's, sneltoetsen en teksten.
+- De rooktest (`uitest/smoke.mjs`, 321 nagebootste commando's) slaagt ongewijzigd tegen beide
+  schermen: `npm test` voor `ui/`, `TAK_UI=web npm test` voor `web/` (na `npm run build` in `web/`).
+- Schermafdrukken van beide versies met dezelfde nagebootste gegevens zijn gelijk.
+- Op deze branch bouwt Tauri `web/dist` als **"Tak (Angular)"** (eigen naam en id), zodat het naast
+  de gewone Tak te installeren is. Bij samenvoegen: naam, id en titel in `app/tauri.conf.json` terug
+  naar "Tak" / `nl.tak.gitclient`, en `ui/` weghalen.
+- `.github/workflows/testversie.yml` maakt bij elke push naar `angular` een voorlopige release
+  `angular-testversie` met de Windows-installer en het losse programma.
+
+## Opbouw
+
+- `core/`: de gedeelde stand (`store.ts`, signals), taal (`i18n.ts` + `text.ts`), de Rust-kant
+  (`tauri.ts`), voorkeuren, meldingen en menu's (`ui.ts`), openen en werkplekken (`workspace.ts`),
+  het dagelijkse werk (`work.ts`), pagina's en terug/vooruit (`nav.ts`), de map met repositories
+  (`found.ts`), en `sync-events.ts` (zie hieronder).
+- `top-bar/`, `sidebar/`: de bovenbalk en de branchlijst.
+- `pages/`: één map per pagina, met een component en zo nodig een service (historie, regels,
+  terminal, commit en bestand, conflicten, opschonen, pipelines).
+- `dialogs/`: de vensters. `dialogs.service.ts` + `act-dialog.ts` vormen het ene actievenster
+  (branch, merge, stash, reset…); `manage.service.ts` vult het.
+- `shared/`: iconen, diff-regels, de lijsten met repositories, sneltoetsen en kleine hulpfuncties.
+
+## Afspraken
+
+- Taal werkt precies als in `ui/`: de Engelse tekst is de sleutel, `NL` vertaalt, `NOTICES` per code,
+  `{plek}` invullen, en wisselen werkt meteen. Geen Angular i18n of bibliotheek.
+- Elke handeling tekent meteen bij (`SyncEvents`, een plugin voor Angular-events). Zo ziet code die
+  direct na een klik het scherm leest (focus, de rooktest) al het nieuwe scherm.
+- Eén bundel zonder lazy loading; de rooktest laadt `main.js` als gewoon script.
 - CSP: geen inline scripts of event-attributen (`inlineCritical` staat uit).
-
-## Stand per onderdeel van ui/app.js
-
-| Regels (oud) | Onderdeel | Nieuw | Stand |
-|---|---|---|---|
-| 1–110 | prefs, taal, state | core/prefs.ts, core/i18n.ts, core/store.ts | |
-| 108–200 | bouwstenen, iconen, when | shared/icon.ts, shared/format.ts | |
-| 200–310 | meldingen, act, openRepo | core/toast.ts, core/repo.ts | |
-| 311–410 | werkplekken | core/workspace.ts | |
-| 409–495 | map met repositories | core/found.ts, ui: found-list | |
-| 496–525 | ticketnummer | history/commit-box | |
-| 526–670 | acties (stage, commit, fetch, …), pins | core/repo.ts, sidebar | |
-| 669–780 | menu's, kop | top-bar | |
-| 780–940 | branchlijst | sidebar/branch-groups | |
-| 940–1000 | remote branch zoeken | dialogs/find | |
+- Een terminal op `window.Terminal` gaat voor op de meegebundelde xterm (de rooktest gebruikt dat).
