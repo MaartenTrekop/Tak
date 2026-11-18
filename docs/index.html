@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tak — a calm, safe git client</title>
+<meta name="description" content="Tak is a free desktop git client built in Rust on top of git itself. History and graph, commit cleanup, conflicts, multiple accounts and a safety net for everything you undo.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314171D'/%3E%3Cpath d='M22 14v36M22 40c0-10 20-8 20-20' stroke='%236AA5FF' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='14' r='5' fill='%2314171D' stroke='%236AA5FF' stroke-width='4'/%3E%3Ccircle cx='22' cy='50' r='5' fill='%2314171D' stroke='%236AA5FF' stroke-width='4'/%3E%3Ccircle cx='42' cy='20' r='5' fill='%2314171D' stroke='%236AA5FF' stroke-width='4'/%3E%3C/svg%3E">
+<style>
+/* Kleuren uit de app (ui/app.css): donker standaard, licht volgt het systeem. */
+:root{--bg:#0F1115;--side:#14171D;--panel:#171A21;--raised:#1F232D;--active:#2A3040;--line:#2C3140;--line2:#6B7488;--text:#E8EAF0;--muted:#A9AFBD;--ok:#5FD0A5;--warn:#FF9B85;--blue:#6AA5FF;--orange:#F2A65A;--violet:#B79CFF;--accent:#6AA5FF;--on-accent:#0F1115;--glow:rgba(106,165,255,.16);color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#F4F5F7;--side:#ECEEF2;--panel:#FFFFFF;--raised:#EEF0F4;--active:#DDE3F0;--line:#D3D7E0;--line2:#7B8496;--text:#15181E;--muted:#555C6B;--ok:#0E7A53;--warn:#B3361B;--blue:#1D5FD1;--orange:#A85800;--violet:#6B45C6;--accent:#1D5FD1;--on-accent:#FFFFFF;--glow:rgba(29,95,209,.10);color-scheme:light}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+code,.mono{font-family:ui-monospace,'Cascadia Mono','SF Mono',Menlo,Consolas,monospace;font-size:.88em}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+
+/* Bovenbalk */
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:24px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-weight:700;font-size:19px;letter-spacing:-.01em}
+.brand svg{width:30px;height:30px}
+nav{display:flex;gap:20px;margin-left:auto}
+nav a{color:var(--muted);text-decoration:none;font-size:15px}
+nav a:hover{color:var(--text)}
+.lang{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
+.lang:hover{color:var(--text);border-color:var(--line2)}
+@media (max-width:720px){nav{display:none}.lang{margin-left:auto}}
+
+/* Knoppen */
+.btn{display:inline-flex;align-items:center;gap:10px;padding:12px 20px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid transparent;font-size:15px;line-height:1.2}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{border-color:var(--line);color:var(--text)}
+.btn.ghost:hover{background:var(--raised)}
+.btn small{display:block;font-weight:400;opacity:.8;font-size:12px}
+
+/* Hero */
+.hero{padding:88px 0 40px;text-align:center;background:radial-gradient(60% 50% at 50% 0%,var(--glow),transparent 70%)}
+.eyebrow{display:inline-block;font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 12px;margin-bottom:22px}
+.eyebrow b{color:var(--ok);font-weight:600}
+h1{font-size:clamp(36px,6vw,60px);line-height:1.08;letter-spacing:-.03em;margin:0 auto 18px;max-width:14ch}
+.lead{font-size:clamp(17px,2.2vw,20px);color:var(--muted);max-width:620px;margin:0 auto 32px}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.under{margin-top:14px;font-size:13px;color:var(--muted)}
+
+/* Schermafdrukken */
+.shot{margin:56px auto 0;max-width:1120px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.shot img{display:block;width:100%;height:auto}
+.gallery{margin-top:24px}
+.gallery figcaption{padding:14px 18px;border-top:1px solid var(--line);color:var(--muted);font-size:15px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{font:inherit;font-size:15px;background:var(--panel);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 16px;cursor:pointer}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+/* Secties */
+section{padding:88px 0}
+.alt{background:var(--side);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+h2{font-size:clamp(28px,4vw,38px);letter-spacing:-.02em;line-height:1.15;margin:0 0 12px}
+.sub{color:var(--muted);max-width:640px;margin:0 0 44px;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px}
+.card h3{margin:14px 0 8px;font-size:18px;letter-spacing:-.01em}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.card ul{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:15px}
+.card li{margin:3px 0}
+.ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--raised);border:1px solid var(--line)}
+.ic svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+kbd{font-family:ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:12px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--bg);color:var(--text)}
+
+/* Veiligheid */
+.safe{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
+.list{display:flex;flex-direction:column;gap:18px}
+.item{display:flex;gap:14px}
+.item .chk{flex:none;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok);display:grid;place-items:center;font-weight:700;font-size:14px}
+.item h3{margin:0 0 2px;font-size:16px}
+.item p{margin:0;color:var(--muted);font-size:15px}
+@media (max-width:860px){.safe{grid-template-columns:1fr}}
+
+/* Downloads */
+.dl{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media (max-width:900px){.dl{grid-template-columns:1fr}}
+.os{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px;display:flex;flex-direction:column;gap:14px;position:relative}
+.os.me{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 12px 40px var(--glow)}
+.os .yours{position:absolute;top:-11px;right:18px;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;display:none}
+.os.me .yours{display:block}
+.os h3{margin:0;font-size:22px;display:flex;align-items:center;gap:10px}
+.os h3 svg{width:24px;height:24px;fill:var(--text)}
+.os .what{color:var(--muted);font-size:14px;margin:0}
+.files{display:flex;flex-direction:column;gap:8px}
+.file{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--text);background:var(--bg)}
+.file:hover{border-color:var(--accent)}
+.file.main{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.file .n{font-weight:600;font-size:15px}
+.file .d{font-size:12px;opacity:.75;display:block;font-weight:400}
+.file .arrow{font-size:18px}
+.note{font-size:13px;color:var(--muted);margin:0;padding:10px 12px;border-radius:8px;background:var(--raised)}
+.extras{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:26px}
+@media (max-width:900px){.extras{grid-template-columns:1fr}}
+.extras div{font-size:14px;color:var(--muted)}
+.extras h4{margin:0 0 4px;color:var(--text);font-size:15px}
+.version{display:inline-flex;gap:8px;align-items:center;font-size:14px;color:var(--muted);margin-bottom:28px}
+.version b{color:var(--text)}
+
+footer{padding:40px 0;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Tak">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#14171D"/><path d="M22 14v36M22 40c0-10 20-8 20-20" stroke="#6AA5FF" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="22" cy="14" r="5" fill="#14171D" stroke="#6AA5FF" stroke-width="4"/><circle cx="22" cy="50" r="5" fill="#14171D" stroke="#6AA5FF" stroke-width="4"/><circle cx="42" cy="20" r="5" fill="#14171D" stroke="#6AA5FF" stroke-width="4"/></svg>
+      Tak
+    </a>
+    <nav aria-label="Sections">
+      <a href="#screens" data-nl="In beeld">Screens</a>
+      <a href="#features" data-nl="Functies">Features</a>
+      <a href="#safety" data-nl="Veiligheid">Safety</a>
+      <a href="#download">Download</a>
+    </nav>
+    <button class="lang" id="lang" type="button" aria-label="Nederlands">NL</button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <span class="eyebrow" data-nl="<b>Gratis</b> · voor Windows, met opdrachtregel voor macOS en Linux"><b>Free</b> · for Windows, with a command line for macOS and Linux</span>
+      <h1 data-nl="Git, rustig en veilig.">Git, calm and safe.</h1>
+      <p class="lead" data-nl="Tak is een desktopclient gebouwd in Rust, bovenop git zelf. Historie, commits opschonen, conflicten en meerdere accounts in één venster — en alles wat je weggooit kun je terughalen.">Tak is a desktop client built in Rust, on top of git itself. History, commit cleanup, conflicts and multiple accounts in one window — and anything you throw away, you can get back.</p>
+      <div class="cta">
+        <a class="btn primary" id="heroDl" href="#download"><span><span id="heroLabel">Download Tak</span><small id="heroSub" data-nl="Kies je systeem">Choose your system</small></span></a>
+        <a class="btn ghost" href="#features" data-nl="Bekijk de functies">See the features</a>
+      </div>
+      <p class="under" id="heroVer"></p>
+
+      <figure class="shot">
+        <picture>
+          <source srcset="beelden/history-light.webp" media="(prefers-color-scheme: light)">
+          <img src="beelden/history.webp" width="1984" height="1240" alt="The Tak window: branches grouped by type and team on the left, local changes with a per-line preview, and the history with its commit graph." data-nl-alt="Het venster van Tak: branches per type en team links, lokale wijzigingen met een voorbeeld per regel, en de historie met de commitgraph.">
+        </picture>
+      </figure>
+    </div>
+  </section>
+
+  <section id="screens">
+    <div class="wrap">
+      <h2 data-nl="Zo ziet het eruit">See it in action</h2>
+      <p class="sub" data-nl="Echte schermen uit Tak, met voorbeeldgegevens.">Real screens from Tak, with sample data.</p>
+      <div class="tabs" role="tablist" aria-label="Screens">
+        <button role="tab" aria-selected="true" data-img="cleanup" data-nl="Commits opschonen">Clean up commits</button>
+        <button role="tab" aria-selected="false" data-img="conflicts" data-nl="Conflicten">Conflicts</button>
+        <button role="tab" aria-selected="false" data-img="commit" data-nl="Commitdetails">Commit details</button>
+        <button role="tab" aria-selected="false" data-img="pipelines">Pipelines</button>
+        <button role="tab" aria-selected="false" data-img="rules" data-nl="Regels">Rules</button>
+      </div>
+      <figure class="shot gallery">
+        <img id="gal-img" src="beelden/cleanup.webp" width="1984" height="1240" alt="">
+        <figcaption id="gal-cap"></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="features" class="alt">
+    <div class="wrap">
+      <h2 data-nl="Alles wat je dagelijks met git doet">Everything you do with git, every day</h2>
+      <p class="sub" data-nl="Zonder commando's te onthouden — en zonder dat Tak git opnieuw uitvindt. Elke actie gaat via de echte git op je computer.">Without memorising commands — and without Tak reinventing git. Every action runs through the real git on your computer.</p>
+      <div class="grid">
+        <article class="card">
+          <div class="ic"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M6 15c0-4 12-3 12-5"/></svg></div>
+          <h3 data-nl="Historie en graph">History and graph</h3>
+          <p data-nl="Branches gegroepeerd per type en team, met pins en vooruit/achter per branch. Zoek door de hele historie op bericht, auteur of bestand.">Branches grouped by type and team, with pins and ahead/behind for each one. Search the whole history by message, author or file.</p>
+          <ul>
+            <li data-nl="Commitdetails met diff, bestandshistorie en blame">Commit details with diff, file history and blame</li>
+            <li data-nl="Remote branch zoeken met <kbd>Ctrl</kbd>+<kbd>K</kbd>">Find a remote branch with <kbd>Ctrl</kbd>+<kbd>K</kbd></li>
+          </ul>
+        </article>
+        <article class="card">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h10M4 12h16M4 18h7"/><path d="M17 3l3 3-3 3"/></svg></div>
+          <h3 data-nl="Commits opschonen">Clean up commits</h3>
+          <p data-nl="Interactieve rebase zonder teksteditor: bericht aanpassen, samenvoegen, fixup, weglaten en verplaatsen door te slepen.">Interactive rebase without a text editor: reword, squash, fixup, drop and reorder by dragging.</p>
+          <ul>
+            <li data-nl="Eerst nagespeeld, dan in één stap — met Undo">Replayed first, then applied in one step — with Undo</li>
+            <li data-nl="&quot;Fixup for this commit&quot; en autosquash">“Fixup for this commit” and autosquash</li>
+          </ul>
+        </article>
+        <article class="card">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M6 4v6c0 4 6 4 6 8v2M18 4v6c0 4-6 4-6 8"/></svg></div>
+          <h3 data-nl="Mergen, rebasen en conflicten">Merge, rebase and conflicts</h3>
+          <p data-nl="Tak voorspelt conflicten vóór je begint. Lukt het niet vanzelf, dan kies je per blok: jouw kant, de inkomende of allebei.">Tak predicts conflicts before you start. When it doesn't resolve on its own, choose per block: yours, incoming or both.</p>
+          <ul>
+            <li data-nl="Cherry-pick, revert en reset met controle vooraf">Cherry-pick, revert and reset with a check first</li>
+            <li data-nl="Afbreken kan altijd">You can always abort</li>
+          </ul>
+        </article>
+        <article class="card">
+          <div class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="4" rx="1"/><path d="M4 13h16M4 17h10"/></svg></div>
+          <h3 data-nl="Precies stagen">Stage precisely</h3>
+          <p data-nl="Stage, unstage of gooi weg per regel of per blok, naast het voorbeeld van je wijzigingen. Zet alleen het gestagede deel opzij.">Stage, unstage or discard per line or per block, right next to the preview of your changes. Put only the staged part aside.</p>
+          <ul>
+            <li data-nl="Ticketnummer uit de branchnaam: <kbd>Tab</kbd> zet het in je bericht">Ticket number from the branch name: <kbd>Tab</kbd> puts it in your message</li>
+            <li data-nl="Amend en &quot;Push after commit&quot;">Amend and “Push after commit”</li>
+          </ul>
+        </article>
+        <article class="card">
+          <div class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.5c3 0 5.5 1.5 5.5 4.5"/></svg></div>
+          <h3 data-nl="Meerdere accounts">Multiple accounts</h3>
+          <p data-nl="Werk en privé naast elkaar. Elke repository hoort bij een account met eigen naam, e-mail en SSH-sleutel — nooit meer een commit met het verkeerde adres.">Work and personal side by side. Every repository belongs to an account with its own name, e-mail and SSH key — no more commits from the wrong address.</p>
+          <ul>
+            <li data-nl="Wisselen opent je laatste repository, pagina en branch">Switching opens your last repository, page and branch</li>
+            <li data-nl="Klonen uit de repositorylijst van je GitHub-account">Clone from your GitHub account's repository list</li>
+          </ul>
+        </article>
+        <article class="card">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/></svg></div>
+          <h3 data-nl="Regels">Rules</h3>
+          <p data-nl="Laat branches zichzelf bijhouden: vooruitzetten naar de upstream, de basisbranch erin mergen of opruimen na een merge. Ze draaien na het ophalen en stoppen bij twijfel.">Let branches keep themselves up to date: fast-forward to upstream, merge the base branch in, or clean up after a merge. They run after fetching and stop when in doubt.</p>
+          <ul>
+            <li data-nl="&quot;Check&quot; is een droogloop die niets wijzigt">“Check” is a dry run that changes nothing</li>
+          </ul>
+        </article>
+        <article class="card">
+          <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M10 9l5 3-5 3z"/></svg></div>
+          <h3>Pipelines</h3>
+          <p data-nl="Volg en start GitHub Actions zonder naar de browser te gaan. Tak ververst alleen als je kijkt.">Follow and start GitHub Actions without going to the browser. Tak only refreshes while you're looking.</p>
+        </article>
+        <article class="card">
+          <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg></div>
+          <h3>Terminal</h3>
+          <p data-nl="Een shell en lazygit in de map van je repository, op een eigen pagina. Voor die ene keer dat je toch zelf wilt typen.">A shell and lazygit in your repository's folder, on a page of their own. For when you'd rather type it yourself.</p>
+        </article>
+        <article class="card">
+          <div class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></div>
+          <h3 data-nl="Toetsenbord eerst">Keyboard first</h3>
+          <p data-nl="Sneltoetsen voor jouw systeem, met een overzicht onder <kbd>?</kbd>. Elk rechtermuismenu werkt ook met de menutoets, en terug/vooruit met je muisknoppen.">Shortcuts for your system, with an overview under <kbd>?</kbd>. Every context menu also opens with the menu key, and back/forward works with your mouse buttons.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="safety">
+    <div class="wrap safe">
+      <div>
+        <h2 data-nl="Gebouwd om niets kwijt te raken">Built so you lose nothing</h2>
+        <p class="sub" style="margin-bottom:0" data-nl="Git is krachtig, en een verkeerde klik kan werk kosten. Tak laat eerst zien wat er gaat gebeuren en houdt een vangnet achter de hand. Rood is alleen voor wat echt niet terug kan.">Git is powerful, and one wrong click can cost you work. Tak shows what will happen first and keeps a safety net ready. Red is only for what truly can't be undone.</p>
+      </div>
+      <div class="list">
+        <div class="item"><span class="chk">✓</span><div><h3 data-nl="Eerst controleren, dan vragen">Check first, then ask</h3><p data-nl="Voor elke actie die iets verandert zie je de gevolgen: commits die nog niet gepusht zijn, verwachte conflicten, of er een force push nodig is.">Before any action that changes something you see the consequences: unpushed commits, expected conflicts, whether a force push is needed.</p></div></div>
+        <div class="item"><span class="chk">✓</span><div><h3 data-nl="Weggooien is nooit definitief">Discarding is never final</h3><p data-nl="Wijzigingen weggooien en een hard reset bewaren eerst altijd een kopie bij Stashes. Een verwijderde branch zet je met Undo terug; een repository gaat naar de prullenbak.">Discarding changes and a hard reset always keep a copy in Stashes first. A deleted branch comes back with Undo; a repository goes to the Recycle Bin.</p></div></div>
+        <div class="item"><span class="chk">✓</span><div><h3 data-nl="Nooit zomaar force pushen">Never a careless force push</h3><p data-nl="Pullen is alleen fast-forward. Force pushen gebeurt alleen na bevestiging en altijd met lease: heeft iemand anders intussen gepusht, dan gaat er niets verloren.">Pulls are fast-forward only. A force push only happens after you confirm, and always with lease: if someone else pushed in the meantime, nothing gets overwritten.</p></div></div>
+        <div class="item"><span class="chk">✓</span><div><h3 data-nl="Geheimen blijven waar ze horen">Secrets stay where they belong</h3><p data-nl="SSH via je eigen agent, HTTPS via git's credential helper. Een GitHub-token voor Pipelines staat in de geheimenopslag van je systeem en komt nooit terug in het scherm.">SSH through your own agent, HTTPS through git's credential helper. A GitHub token for Pipelines lives in your system's keychain and never comes back to the screen.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="download" class="alt">
+    <div class="wrap">
+      <h2>Download</h2>
+      <p class="version"><span data-nl="Laatste versie">Latest version</span> <b id="ver"></b> · <a id="notes" href="#" data-nl="Wat is er nieuw">What's new</a></p>
+      <div class="dl">
+        <div class="os" data-os="windows">
+          <span class="yours" data-nl="Jouw systeem">Your system</span>
+          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.4L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg>Windows</h3>
+          <p class="what" data-nl="Het programma met venster. Windows 10 of 11, 64-bit.">The app with its window. Windows 10 or 11, 64-bit.</p>
+          <div class="files">
+            <a class="file main" data-asset="Tak-{v}-windows-setup.exe"><span><span class="n" data-nl="Installer">Installer</span><span class="d" data-nl="Aanbevolen · met snelkoppeling in het Startmenu">Recommended · adds a Start menu shortcut</span></span><span class="arrow">↓</span></a>
+            <a class="file" data-asset="Tak-{v}-windows-portable.exe"><span><span class="n" data-nl="Los programma">Portable</span><span class="d" data-nl="Niets installeren, direct starten">No install, just run it</span></span><span class="arrow">↓</span></a>
+            <a class="file" data-asset="tak-{v}-windows-x86_64.exe"><span><span class="n" data-nl="Opdrachtregel">Command line</span><span class="d">tak.exe · x86_64</span></span><span class="arrow">↓</span></a>
+          </div>
+          <p class="note" data-nl="Tak is (nog) niet ondertekend. Windows SmartScreen kan waarschuwen: kies &quot;Meer informatie&quot; → &quot;Toch uitvoeren&quot;.">Tak isn't code-signed (yet). Windows SmartScreen may warn you: choose “More info” → “Run anyway”.</p>
+        </div>
+        <div class="os" data-os="mac">
+          <span class="yours" data-nl="Jouw systeem">Your system</span>
+          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.5 1.3-2.6 0 0-2.5-1-2.5-3.6zM14.1 5.6c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z"/></svg>macOS</h3>
+          <p class="what" data-nl="Voor nu de opdrachtregel <code>tak</code>. Apple silicon (M1 en nieuwer).">For now the <code>tak</code> command line. Apple silicon (M1 and newer).</p>
+          <div class="files">
+            <a class="file main" data-asset="tak-{v}-macos-arm64"><span><span class="n" data-nl="Opdrachtregel">Command line</span><span class="d">tak · arm64</span></span><span class="arrow">↓</span></a>
+          </div>
+          <p class="note" data-nl="Het programma met venster voor macOS komt later. Eerste keer starten: <code>chmod +x</code>, dan rechtsklik → Open.">The app with a window for macOS is coming later. First run: <code>chmod +x</code>, then right-click → Open.</p>
+        </div>
+        <div class="os" data-os="linux">
+          <span class="yours" data-nl="Jouw systeem">Your system</span>
+          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-2.2 0-3.3 1.9-3.3 4.3 0 1.4.3 2.3-.4 3.6C7.2 11.8 5 14 5 17c0 1 .3 1.7.8 2.2-.6.4-.8 1-.5 1.6.5.9 2.4.9 3.6.5.9-.3 1.5-.5 3.1-.5s2.2.2 3.1.5c1.2.4 3.1.4 3.6-.5.3-.6.1-1.2-.5-1.6.5-.5.8-1.2.8-2.2 0-3-2.2-5.2-3.3-7.1-.7-1.3-.4-2.2-.4-3.6C15.3 3.9 14.2 2 12 2zm-1.5 4.2c.4 0 .7.5.7 1.1s-.3 1.1-.7 1.1-.7-.5-.7-1.1.3-1.1.7-1.1zm3 0c.4 0 .7.5.7 1.1s-.3 1.1-.7 1.1-.7-.5-.7-1.1.3-1.1.7-1.1z"/></svg>Linux</h3>
+          <p class="what" data-nl="Voor nu de opdrachtregel <code>tak</code>. 64-bit (x86_64).">For now the <code>tak</code> command line. 64-bit (x86_64).</p>
+          <div class="files">
+            <a class="file main" data-asset="tak-{v}-linux-x86_64"><span><span class="n" data-nl="Opdrachtregel">Command line</span><span class="d">tak · x86_64</span></span><span class="arrow">↓</span></a>
+          </div>
+          <p class="note" data-nl="Het programma met venster voor Linux komt later. Maak het bestand uitvoerbaar met <code>chmod +x</code>.">The app with a window for Linux is coming later. Make the file executable with <code>chmod +x</code>.</p>
+        </div>
+      </div>
+      <div class="extras">
+        <div><h4 data-nl="Wat je nodig hebt">What you need</h4><span data-nl="Git op je computer. Op Windows ook WebView2, dat bij Windows 10 en 11 hoort.">Git on your computer. On Windows also WebView2, which ships with Windows 10 and 11.</span></div>
+        <div><h4 data-nl="Download controleren">Verify your download</h4><span data-nl="Elke release bevat <a id=&quot;sums2&quot; class=&quot;sums&quot;>SHA256SUMS.txt</a>. Vergelijk met <code>certutil -hashfile &lt;bestand&gt; SHA256</code> of <code>shasum -a 256</code>.">Every release includes <a class="sums">SHA256SUMS.txt</a>. Compare with <code>certutil -hashfile &lt;file&gt; SHA256</code> or <code>shasum -a 256</code>.</span></div>
+        <div><h4 data-nl="Oudere versies">Older versions</h4><span data-nl="Alle versies en release notes staan op de <a class=&quot;all&quot;>releases-pagina</a>.">All versions and release notes are on the <a class="all">releases page</a>.</span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span data-nl="Tak — gemaakt door Maarten Trekop. Gratis, niet te koop.">Tak — made by Maarten Trekop. Free, not for sale.</span>
+    <span data-nl="Gebouwd met Rust en Tauri, bovenop git.">Built with Rust and Tauri, on top of git.</span>
+  </div>
+</footer>
+
+<script>
+// Pas alleen deze twee regels aan bij een nieuwe release.
+const VERSIE = '3.5.0';
+const REPO = 'https://github.com/MaartenTrekop/Tak';
+
+const rel = REPO + '/releases/download/v' + VERSIE + '/';
+const vul = () => {
+  document.querySelectorAll('[data-asset]').forEach(a => { a.href = rel + a.dataset.asset.replace('{v}', VERSIE); });
+  document.querySelectorAll('a.sums').forEach(a => { a.href = rel + 'SHA256SUMS.txt'; });
+  document.querySelectorAll('a.all').forEach(a => { a.href = REPO + '/releases'; });
+};
+document.getElementById('ver').textContent = 'v' + VERSIE;
+document.getElementById('notes').href = REPO + '/releases/tag/v' + VERSIE;
+
+// Systeem herkennen
+const p = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent).toLowerCase();
+const os = /win/.test(p) ? 'windows' : /mac|iphone|ipad/.test(p) ? 'mac' : /linux|x11|cros/.test(p) && !/android/.test(p) ? 'linux' : null;
+
+// Taal: Engels standaard, Nederlands als keuze (zoals in de app)
+let taal = 'en';
+try { taal = localStorage.getItem('tak-site-taal') || (navigator.language || '').startsWith('nl') && 'nl' || 'en'; } catch (e) {}
+const els = [...document.querySelectorAll('[data-nl]')];
+els.forEach(el => { el.dataset.en = el.innerHTML; });
+
+const teksten = {
+  en: { dl: 'Download for ', sub: { windows: 'Installer · Windows 10 and 11', mac: 'Command line · Apple silicon', linux: 'Command line · x86_64' }, under: 'Version ', btn: 'NL', lbl: 'Nederlands', html: 'en', none: 'Download Tak' },
+  nl: { dl: 'Download voor ', sub: { windows: 'Installer · Windows 10 en 11', mac: 'Opdrachtregel · Apple silicon', linux: 'Opdrachtregel · x86_64' }, under: 'Versie ', btn: 'EN', lbl: 'English', html: 'nl', none: 'Download Tak' }
+};
+const naam = { windows: 'Windows', mac: 'macOS', linux: 'Linux' };
+
+function zet(t) {
+  taal = t;
+  const T = teksten[t];
+  els.forEach(el => { el.innerHTML = t === 'nl' ? el.dataset.nl : el.dataset.en; });
+  document.documentElement.lang = T.html;
+  const b = document.getElementById('lang'); b.textContent = T.btn; b.setAttribute('aria-label', T.lbl);
+  const hero = document.getElementById('heroDl');
+  if (os) {
+    document.getElementById('heroLabel').textContent = T.dl + naam[os];
+    document.getElementById('heroSub').textContent = T.sub[os];
+    hero.href = rel + document.querySelector('[data-os="' + os + '"] .file.main').dataset.asset.replace('{v}', VERSIE);
+  } else {
+    document.getElementById('heroLabel').textContent = T.none;
+    hero.href = '#download';
+  }
+  document.getElementById('heroVer').innerHTML = T.under + 'v' + VERSIE + ' · <a href="#download">' + (t === 'nl' ? 'Andere systemen' : 'Other systems') + '</a>';
+  vul();
+  document.querySelectorAll('[data-nl-alt]').forEach(el => { if (!el.dataset.enAlt) el.dataset.enAlt = el.alt; el.alt = t === 'nl' ? el.dataset.nlAlt : el.dataset.enAlt; });
+  toon(gal);
+  try { localStorage.setItem('tak-site-taal', t); } catch (e) {}
+}
+const bijschrift = {
+  cleanup: { en: 'Clean up commits: squash, fixup, reword, drop or reorder. Tak replays the result first and shows the checks.', nl: 'Commits opschonen: samenvoegen, fixup, bericht aanpassen, weglaten of verplaatsen. Tak speelt het eerst na en toont de controles.' },
+  conflicts: { en: 'Conflicts: choose per block — your branch, incoming or both — and see the result right away.', nl: 'Conflicten: kies per blok — jouw branch, de inkomende of allebei — en zie meteen het resultaat.' },
+  commit: { en: 'Commit details: message, author, changed files and the diff, with file history and blame one click away.', nl: 'Commitdetails: bericht, auteur, gewijzigde bestanden en de diff, met bestandshistorie en blame één klik verder.' },
+  pipelines: { en: 'Pipelines: follow GitHub Actions for your branch, read the log of a failed job and re-run it.', nl: 'Pipelines: volg GitHub Actions voor je branch, lees het log van een mislukte job en start hem opnieuw.' },
+  rules: { en: 'Rules: keep branches up to date after every fetch. “Check” shows what would happen and changes nothing.', nl: 'Regels: houd branches bij na elke keer ophalen. "Check" laat zien wat er zou gebeuren en verandert niets.' },
+};
+let gal = 'cleanup';
+function toon(k) {
+  gal = k;
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.img === k)));
+  const img = document.getElementById('gal-img');
+  img.src = 'beelden/' + k + '.webp';
+  img.alt = document.getElementById('gal-cap').textContent = bijschrift[k][taal];
+}
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => toon(b.dataset.img)));
+document.getElementById('lang').addEventListener('click', () => zet(taal === 'nl' ? 'en' : 'nl'));
+if (os) {
+  const c = document.querySelector('[data-os="' + os + '"]');
+  c.classList.add('me');
+  c.parentNode.prepend(c);
+}
+zet(taal);
+</script>
+</body>
+</html>
