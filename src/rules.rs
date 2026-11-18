@@ -12,7 +12,7 @@
 use std::fmt;
 use std::path::PathBuf;
 
-use crate::git::{absent_on, run_plain, Branch, BranchKind, GitError, Repo, Tracking};
+use crate::git::{absent_on, run_plain, Branch, BranchKind, GitError, Repo, Tracking, TrialMerge};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -221,14 +221,7 @@ impl RuleStore {
 
     /// Het regelbestand in de `.git`-map van deze repository.
     pub fn for_repo(repo: &Repo) -> Result<RuleStore> {
-        let dir = repo.run(&["rev-parse", "--git-common-dir"])?;
-        let dir = PathBuf::from(dir.trim_end_matches(['\n', '\r']));
-        let dir = if dir.is_absolute() {
-            dir
-        } else {
-            repo.root().join(dir)
-        };
-        Ok(RuleStore::at(dir.join("tak-rules")))
+        Ok(RuleStore::at(repo.common_dir()?.join("tak-rules")))
     }
 
     fn file_arg(&self) -> Result<&str> {
@@ -355,36 +348,9 @@ fn step(branch: &str, code: &'static str) -> Step {
     }
 }
 
-fn count(repo: &Repo, range: &str) -> Result<u32> {
-    let out = repo.run(&["rev-list", "--count", range, "--"])?;
-    out.trim()
-        .parse()
-        .map_err(|_| RuleError::Git(GitError::Parse(format!("unreadable count: {out:?}"))))
-}
-
-fn tip(repo: &Repo, name: &str) -> Result<String> {
-    let spec = format!("{name}^{{commit}}");
-    Ok(repo
-        .run(&["rev-parse", "--verify", "--quiet", &spec])?
-        .trim()
-        .to_string())
-}
-
 /// Zet een niet-uitgecheckte branch op een nieuwe commit, alleen als hij nog staat waar we dachten.
 fn move_branch(repo: &Repo, branch: &Branch, new: &str, reason: &str) -> Result<()> {
-    let reference = format!("refs/heads/{}", branch.name);
-    repo.run(&["update-ref", "-m", reason, &reference, new, &branch.tip])?;
-    Ok(())
-}
-
-/// De werkmap heeft wijzigingen in bestanden die git kent.
-fn has_tracked_changes(repo: &Repo) -> Result<bool> {
-    Ok(repo.status()?.changes.iter().any(|c| {
-        c.conflicted
-            || c.staged.is_some()
-            || c.unstaged
-                .is_some_and(|k| k != crate::git::ChangeKind::Untracked)
-    }))
+    Ok(repo.move_branch(&branch.name, new, &branch.tip, reason)?)
 }
 
 fn fast_forward(
@@ -402,17 +368,14 @@ fn fast_forward(
     }
     if branch.is_head {
         // git weigert dit zelf als een lokale wijziging in de weg zit; dan verandert er niets.
-        if repo
-            .run(&["merge", "--ff-only", "--quiet", target])
-            .is_err()
-        {
+        if !repo.fast_forward_head(target)? {
             return Ok(Step {
                 blocked: true,
                 ..step(&branch.name, "dirty_worktree")
             });
         }
     } else {
-        move_branch(repo, branch, &tip(repo, target)?, "tak: fast-forward")?;
+        move_branch(repo, branch, &repo.commit_id(target)?, "tak: fast-forward")?;
     }
     Ok(Step {
         count: behind,
@@ -443,49 +406,33 @@ fn run_fast_forward(repo: &Repo, branches: &[&Branch], apply: bool) -> Result<Ve
 }
 
 fn run_merge_base(repo: &Repo, branches: &[&Branch], base: &str, apply: bool) -> Result<Vec<Step>> {
-    let base_tip = tip(repo, base)?;
+    let base_tip = repo.commit_id(base)?;
     let mut steps = Vec::new();
     for branch in branches.iter().filter(|b| b.name != base) {
         let name = branch.name.as_str();
-        let behind = count(repo, &format!("{name}..{base}"))?;
+        let behind = repo.count_commits(&format!("{name}..{base}"))?;
         if behind == 0 {
             steps.push(step(name, "up_to_date"));
             continue;
         }
         // De branch heeft niets eigens: vooruitzetten is genoeg, een merge-commit is niet nodig.
-        if count(repo, &format!("{base}..{name}"))? == 0 {
+        if repo.count_commits(&format!("{base}..{name}"))? == 0 {
             steps.push(fast_forward(repo, branch, base, behind, apply)?);
             continue;
         }
         // Proefmerge in het geheugen: raakt de branch en de werkmap niet aan.
-        let (code, out) = repo.run_status(&[
-            "merge-tree",
-            "--write-tree",
-            "--name-only",
-            "--no-messages",
-            name,
-            base,
-        ])?;
-        let mut lines = out.lines();
-        let tree = lines.next().unwrap_or("").to_string();
-        if code == 1 {
-            let files = lines
-                .take_while(|l| !l.is_empty())
-                .map(String::from)
-                .collect();
-            steps.push(Step {
-                count: behind,
-                files,
-                blocked: true,
-                ..step(name, "conflict")
-            });
-            continue;
-        }
-        if code != 0 || tree.is_empty() {
-            return Err(RuleError::Git(GitError::Parse(format!(
-                "merge-tree gave code {code}: {out:?}"
-            ))));
-        }
+        let tree = match repo.trial_merge(name, base)? {
+            TrialMerge::Clean { tree } => tree,
+            TrialMerge::Conflicts(files) => {
+                steps.push(Step {
+                    count: behind,
+                    files,
+                    blocked: true,
+                    ..step(name, "conflict")
+                });
+                continue;
+            }
+        };
         if !apply {
             steps.push(Step {
                 count: behind,
@@ -495,29 +442,17 @@ fn run_merge_base(repo: &Repo, branches: &[&Branch], base: &str, apply: bool) ->
         }
         let message = format!("Merge {base} into {name}");
         if branch.is_head {
-            if has_tracked_changes(repo)? {
+            if repo.has_tracked_changes()? {
                 steps.push(Step {
                     blocked: true,
                     ..step(name, "dirty_worktree")
                 });
                 continue;
             }
-            if let Err(e) = repo.run(&["merge", "--no-edit", "--quiet", "-m", &message, base]) {
-                let _ = repo.run(&["merge", "--abort"]);
-                return Err(e.into());
-            }
+            repo.merge_into_head(base, &message)?;
         } else {
-            let commit = repo.run(&[
-                "commit-tree",
-                &tree,
-                "-p",
-                &branch.tip,
-                "-p",
-                &base_tip,
-                "-m",
-                &message,
-            ])?;
-            move_branch(repo, branch, commit.trim(), "tak: merge base")?;
+            let commit = repo.commit_tree(&tree, &[&branch.tip, &base_tip], &message)?;
+            move_branch(repo, branch, &commit, "tak: merge base")?;
         }
         steps.push(Step {
             count: behind,
@@ -544,13 +479,13 @@ fn run_delete_merged(
             steps.push(step(name, "is_current"));
             continue;
         }
-        let (code, _) = repo.run_status(&["merge-base", "--is-ancestor", name, base])?;
-        if code != 0 {
+        if !repo.is_ancestor(name, base)? {
             steps.push(step(name, "not_merged"));
         } else if !apply {
             steps.push(step(name, "would_delete"));
         } else {
-            repo.run(&["branch", "-D", "--quiet", name])?;
+            // Via de git-laag, met dezelfde controles als verwijderen in het scherm.
+            repo.delete_branch(name, false)?;
             steps.push(Step {
                 changed: true,
                 ..step(name, "deleted")

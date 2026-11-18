@@ -729,23 +729,10 @@ impl Repo {
     }
 
     fn tree_conflicts(&self, args: &[&str]) -> Result<Vec<String>> {
-        let mut all = vec!["merge-tree", "--write-tree", "--name-only", "--no-messages"];
-        all.extend_from_slice(args);
-        match self.run_status(&all)? {
-            (0, _) => Ok(Vec::new()),
-            (1, out) => Ok(out
-                .lines()
-                .skip(1)
-                .take_while(|l| !l.is_empty())
-                .map(String::from)
-                .collect()),
-            (code, out) => Err(GitError::Failed {
-                args: all.iter().map(|a| a.to_string()).collect(),
-                code: Some(code),
-                stderr: String::new(),
-                stdout: out,
-            }),
-        }
+        Ok(match self.trial_merge_with(args)? {
+            super::TrialMerge::Clean { .. } => Vec::new(),
+            super::TrialMerge::Conflicts(files) => files,
+        })
     }
 
     pub(super) fn no_operation(&self) -> Result<()> {

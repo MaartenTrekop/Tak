@@ -12,6 +12,7 @@ mod inspect;
 mod log;
 mod manage;
 mod patch;
+mod refs;
 mod status;
 mod write;
 
@@ -29,6 +30,7 @@ pub use manage::{
     ConflictFile, ConflictSegment, DeleteCheck, MergeCheck, Operation, OperationKind, Outcome,
     PushState, RemoveCheck, ResetCheck, ResetMode, Side, StashEntry,
 };
+pub use refs::TrialMerge;
 pub use status::{Change, ChangeKind, Status};
 pub use write::PullOutcome;
 
