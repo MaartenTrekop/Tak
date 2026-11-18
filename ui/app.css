@@ -134,7 +134,8 @@ kbd{font:inherit;font-size:12px;white-space:nowrap}
 .file.selected .path{font-weight:650}
 .file .kind{flex:none;font-size:12px;color:var(--muted)}
 .file .kind.conflict{color:var(--warn);font-weight:600}
-.preview-head{display:flex;flex-wrap:wrap;align-items:center;align-content:center;gap:8px;min-height:44px}
+.preview-head{display:flex;flex-wrap:wrap;align-items:center;align-content:center;gap:8px;min-height:46px}
+.changes-head{min-height:46px}
 .preview-head .mono{min-width:0;overflow-wrap:anywhere}
 #preview-stats{margin-left:auto;font-variant-numeric:tabular-nums}
 .preview{flex:1 1 auto;min-height:260px;max-height:420px;overflow:auto;padding:8px 0;background:var(--bg);border:1px solid var(--line);border-radius:8px;line-height:1.6}
@@ -343,6 +344,7 @@ button.bl-who:hover{text-decoration:underline}
 .file-discard{width:36px;min-height:36px;margin-right:4px}
 .file .btn.tiny{margin-right:4px}
 .pv-actions{min-height:0}
+.pv-actions:empty{display:none}
 .pv-actions:not(:empty){padding:4px 0}
 .preview.lines .dl{padding-left:0}
 .dl .pick{flex:none;width:32px;display:flex;align-items:center;justify-content:center}
