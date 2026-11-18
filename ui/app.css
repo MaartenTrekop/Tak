@@ -281,6 +281,7 @@ dialog::backdrop{background:rgba(0,0,0,0.5)}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
 .row.tight{gap:4px}
 .commit-row{column-gap:16px}
+.commit-row>.check{margin-left:auto}
 .plus{color:var(--ok)}.minus{color:var(--warn)}
 .nums{font-variant-numeric:tabular-nums;white-space:nowrap}
 .cm{gap:16px}
