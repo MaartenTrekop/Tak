@@ -1,9 +1,15 @@
 name: Testversie (Angular)
 
 # Een voorlopige release van het Angular-scherm, om naast de gewone Tak te installeren en te
-# vergelijken. Met de hand starten vanaf de branch angular; elke run vervangt de vorige testversie.
+# vergelijken. Elke push naar de branch angular vervangt de vorige testversie.
 on:
+  push:
+    branches: [angular]
   workflow_dispatch:
+
+concurrency:
+  group: testversie
+  cancel-in-progress: true
 
 permissions:
   contents: write
