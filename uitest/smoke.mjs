@@ -64,6 +64,8 @@ const handlers = {};
 let pushState = { ahead: 2, behind: 0, needsForce: false, overwritten: [], expected: null };
 let remotes = [{ name: 'origin', url: 'https://example.invalid/klantportaal.git' }];
 let nextConflicts = [];
+const links = {};
+const cloned = new Set();
 const cleanupInfo = {
   branch: 'feature/x', base: '0'.repeat(40), tip: 'f'.repeat(40), dirty: false,
   commits: [
@@ -83,11 +85,18 @@ async function invoke(command, args) {
   }
   switch (command) {
     case 'pick_folder': return clFolder;
-    case 'snapshot': return current;
+    case 'snapshot': {
+      // Elke map is een eigen repository met zijn eigen koppeling.
+      if (args.path && cloned.has(args.path)) {
+        const name = args.path.slice(args.path.lastIndexOf('/') + 1);
+        return { ...current, root: args.path, name, accountId: links[args.path] ?? null, suggested: [] };
+      }
+      return links[current.root] && !current.accountId ? { ...current, accountId: links[current.root], suggested: [] } : current;
+    }
     case 'commit': return { shortId: 'abc1234', pushed: args.push, pushError: null };
     case 'pull': return { outcome: 'diverged', commits: 0, ahead: 2, behind: 1 };
     case 'push': return null;
-    case 'use_account': return [];
+    case 'use_account': links[args.path] = args.id; if (args.path === current.root) current = { ...current, accountId: args.id, suggested: [] }; return [];
     case 'list_accounts': return current.accounts;
     case 'switch_branch': return 'main';
     case 'term_open': terminalId += 1; return terminalId;
@@ -142,7 +151,7 @@ async function invoke(command, args) {
       { fullName: 'maarten/ReelStopper', name: 'ReelStopper', owner: 'maarten', description: '<b>Android</b>', private: false, fork: false, archived: false, pushedAt: '2026-11-10T10:00:00Z' },
       { fullName: 'topicus/oud', name: 'oud', owner: 'topicus', description: '', private: false, fork: true, archived: true, pushedAt: '2025-01-01T10:00:00Z' },
     ];
-    case 'clone_repo': return { path: `${args.parent}/${args.name}`, warnings: [] };
+    case 'clone_repo': cloned.add(`${args.parent}/${args.name}`); links[`${args.parent}/${args.name}`] = args.account; return { path: `${args.parent}/${args.name}`, warnings: [] };
     case 'pipelines_token_save': plSavedToken = args.token; plInfo = { ...plInfo, hasToken: true }; clTokens[args.account] = true; return 'maarten';
     case 'pipelines_token_remove': plInfo = { ...plInfo, hasToken: false }; return null;
     case 'pipelines_runs': return plRuns.filter((r) => !args.branch || r.branch === args.branch);
@@ -241,7 +250,7 @@ assert.equal(document.querySelectorAll('.commit').length, 3);
 assert.equal(document.querySelectorAll('.file').length, 3);
 assert.match($('staged-text').textContent, /^1 of 3 files staged/);
 assert.match($('hist-meta').textContent, /feature\/x · Current · 2 ahead · 1 behind/);
-assert.equal($('acc-label').textContent, 'No account');
+assert.equal($('acc-label').textContent, 'prive · GitHub', 'gekoppeld aan het account dat bij de remote past');
 assert.equal(document.documentElement.lang, 'en');
 assert.equal($('fetch-btn').getAttribute('aria-label'), 'Fetch all');
 
@@ -316,22 +325,25 @@ const blok = [...document.querySelectorAll('.group')][0].querySelector('.pinned-
 assert.equal(blok.querySelector('.name').textContent, 'main');
 assert.equal(blok.querySelector('.pin').getAttribute('aria-pressed'), 'true');
 
-// 12. Het accountmenu koppelt een account en sluit met Escape.
+// 12. Een repository hoort altijd bij een account: bij het openen gekoppeld aan het account
+// dat bij de remote past. Het accountmenu wisselt van account en kan de repository verhuizen.
+assert.deepEqual(plain(calls.find((c) => c.command === 'use_account').args), { path: '/werk/klantportaal', id: 'prive' });
+assert.equal($('acc-label').textContent, 'prive · GitHub');
 $('acc-btn').click();
 assert.equal($('acc-menu').hidden, false);
-assert.match($('acc-list').textContent, /prive · GitHub.*matches the remote/);
+assert.match($('acc-list').textContent, /werk · Azure DevOps.*no repository open.*prive · GitHub.*klantportaal/);
+assert.equal($('acc-move').hidden, false);
+assert.equal($('acc-move-title').textContent, 'Move klantportaal to another account');
 document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
 assert.equal($('acc-menu').hidden, true);
 $('acc-btn').click();
-[...document.querySelectorAll('#acc-list .item')].find((b) => b.textContent.includes('werk')).click();
+$('acc-move-list').querySelector('.item').click();
 await tick(); await tick();
 assert.deepEqual(plain(last('use_account').args), { path: '/werk/klantportaal', id: 'werk' });
 
-// 13. Een gekoppeld account staat in de bovenbalk.
-current = snapshot({ accountId: 'werk', suggested: [] });
-window.dispatchEvent(new window.Event('focus'));
-await tick(); await tick();
+// 13. Het actieve account staat in de bovenbalk.
 assert.equal($('acc-label').textContent, 'werk · Azure DevOps');
+assert.match($('toast-text').textContent, /klantportaal now belongs to account werk/);
 
 // 14. Een schone werkmap en een conflict.
 current = snapshot({ changes: [] });
@@ -958,7 +970,7 @@ $('clone-go').click();
 await tick(); await tick(); await tick(); await tick();
 assert.deepEqual(plain(last('clone_repo').args), { account: 'prive', fullName: 'maarten/recept-api', parent: '/werk/projecten', name: 'recepten-api' });
 assert.equal($('clone-dialog').hasAttribute('open'), false);
-assert.equal(last('snapshot').args.path, '/werk/projecten/recepten-api');
+assert.ok(calls.some((c) => c.command === 'snapshot' && c.args.path === '/werk/projecten/recepten-api'));
 assert.match($('toast-text').textContent, /maarten\/recept-api is cloned and linked to prive/);
 // Een fout bij klonen laat het venster open met de melding.
 $('repo-btn').click();
@@ -977,6 +989,14 @@ await tick(); await tick();
 assert.match($('clone-body').textContent, /works for GitHub accounts/);
 assert.equal($('clone-go').disabled, true);
 $('clone-close').click();
+
+// Terug naar klantportaal (via het account werk) voor de rest van de test.
+$('acc-btn').click();
+[...$('acc-list').querySelectorAll('.item')].find((b) => b.textContent.includes('werk')).click();
+await tick(); await tick(); await tick();
+assert.equal($('repo-name').textContent, 'klantportaal');
+$('nav-history').click();
+await tick();
 
 // 39. Zoeken in de historie: pas vanaf twee tekens, met veld en branches, en wissen.
 current = snapshot();
@@ -1427,6 +1447,29 @@ ctxItem('Fixup for this commit').click();
 await tick(); await tick();
 assert.equal(last('commit_fixup').args.id, 'a'.repeat(40));
 assert.match($('toast-text').textContent, /Fixup commit abc1234 made/);
+
+// 56. Wisselen van account opent waar je daar gebleven was.
+$('nav-rules').click();
+await tick();
+const wsSnapshotsBefore = calls.filter((c) => c.command === 'snapshot').length;
+$('acc-btn').click();
+[...$('acc-list').querySelectorAll('.item')].find((b) => b.textContent.includes('prive')).click();
+await tick(); await tick();
+await tick();
+assert.equal($('acc-label').textContent, 'prive · GitHub');
+assert.equal($('repo-name').textContent, 'recepten-api', 'de laatste repository van prive');
+assert.equal($('page-history').hidden, false);
+assert.equal($('recent-list').textContent.includes('klantportaal'), false, 'de werkrepository staat niet bij prive');
+$('acc-btn').click();
+assert.match($('acc-list').textContent, /werk · Azure DevOps.*klantportaal/);
+[...$('acc-list').querySelectorAll('.item')].find((b) => b.textContent.includes('werk')).click();
+await tick(); await tick(); await tick();
+assert.equal($('work').hidden, false);
+assert.equal(calls.filter((c) => c.command === 'snapshot').length > wsSnapshotsBefore, true);
+assert.equal(last('snapshot').args.path, '/werk/klantportaal');
+assert.equal($('page-rules').hidden, false, 'terug op de pagina waar je was');
+$('nav-history').click();
+await tick();
 
 // 52. Een repository verwijderen: uit de lijst, of de map naar de prullenbak.
 $('repo-btn').click();

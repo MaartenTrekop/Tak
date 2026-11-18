@@ -59,12 +59,16 @@
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
       </button>
       <div id="acc-menu" class="menu right in" hidden>
-        <div class="menu-title" data-t="Account for this repository"></div>
+        <div class="menu-title" data-t="Switch account"></div>
+        <div class="menu-note muted small" data-t="Each account has its own repositories. Switching opens where you left off."></div>
+        <div id="acc-list" class="menu-list" role="group" data-t-aria="Accounts"></div>
         <div id="acc-identity" class="menu-note muted"></div>
-        <div id="acc-list" class="menu-list"></div>
+        <div id="acc-move" hidden>
+          <div id="acc-move-title" class="menu-title"></div>
+          <div id="acc-move-list" class="menu-list"></div>
+        </div>
         <div class="menu-foot">
           <button type="button" id="acc-manage" class="btn grow" data-t="Manage accounts…"></button>
-          <button type="button" id="acc-clear" class="btn grow" data-t="Unlink"></button>
         </div>
       </div>
     </div>

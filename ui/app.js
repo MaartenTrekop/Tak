@@ -10,20 +10,23 @@
   const $ = (id) => document.getElementById(id);
 
   // Kleine voorkeuren (taal, thema, laatst geopende repository, pins) bewaart het venster zelf.
+  // Zonder opslag (bijvoorbeeld als de webview die weigert) onthoudt Tak de keuzes zolang
+  // het venster open is.
+  const memory = new Map();
   const prefs = {
     get(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
         return raw == null ? fallback : JSON.parse(raw);
       } catch (e) {
-        return fallback;
+        return memory.has(key) ? memory.get(key) : fallback;
       }
     },
     set(key, value) {
       try {
         localStorage.setItem(key, JSON.stringify(value));
       } catch (e) {
-        // Zonder opslag werkt alles, alleen wordt de keuze niet onthouden.
+        memory.set(key, JSON.parse(JSON.stringify(value)));
       }
     },
   };
@@ -597,6 +600,18 @@
   });
   Object.assign(NL, {
     'Remove {name}…': '{name} verwijderen…',
+    "{name} is now linked to account {id}.": "{name} is nu gekoppeld aan account {id}.",
+    "{name} belongs to account {id}; switched to it.": "{name} hoort bij account {id}; daarheen gewisseld.",
+    "Switched to account {id}.": "Gewisseld naar account {id}.",
+    "Moving repository": "Repository verhuizen",
+    "{name} now belongs to account {id}. Note: {warnings}": "{name} hoort nu bij account {id}. Let op: {warnings}",
+    "{name} now belongs to account {id}.": "{name} hoort nu bij account {id}.",
+    "no repository open": "geen repository open",
+    "Move {name} to another account": "{name} naar een ander account verhuizen",
+    "Repositories of {id}": "Repositories van {id}",
+    "Switch account": "Account wisselen",
+    "Each account has its own repositories. Switching opens where you left off.": "Elk account heeft zijn eigen repositories. Wisselen opent waar je gebleven was.",
+    "Accounts": "Accounts",
     "Clean up from here…": "Vanaf hier opschonen…",
     "Fixup for this commit": "Fixup voor deze commit",
     "Clean up commits…": "Commits opschonen…",
@@ -948,6 +963,8 @@
     histClosed: false,
     busy: null, // omschrijving van de actie die loopt
     recent: prefs.get('tak.recent', []),
+    account: prefs.get('tak.account', null), // het actieve account: elk account heeft zijn eigen werkplek
+    accounts: [],
     light: prefs.get('tak.theme', 'dark') === 'light',
     menu: null, // 'repo' of 'acc'
     toastTimer: null,
@@ -1152,10 +1169,31 @@
     }
   }
 
-  function openRepo(path) {
+  function openRepo(path, opts = {}) {
     closeMenu();
+    let linkedTo = null;
+    let switchedTo = null;
     return act(t('Opening repository'), async () => {
-      const snap = await invoke('snapshot', { path });
+      let snap = await invoke('snapshot', { path });
+      if (state.accounts.length) {
+        // Een repository hoort altijd bij een account. Nog niet gekoppeld: aan het account dat
+        // bij de remote past, anders aan het actieve account.
+        if (!snap.accountId || !state.accounts.some((a) => a.id === snap.accountId)) {
+          const target = (snap.suggested.length === 1 && snap.suggested[0]) || state.account || state.accounts[0].id;
+          await invoke('use_account', { path: snap.root, id: target });
+          snap = await invoke('snapshot', { path: snap.root });
+          linkedTo = target;
+        }
+        const owner = state.accounts.some((a) => a.id === snap.accountId) ? snap.accountId : linkedTo || state.account;
+        if (owner !== state.account) {
+          wsSave();
+          state.account = owner;
+          prefs.set('tak.account', state.account);
+          state.recent = wsLoad(state.account).recent;
+          switchedTo = state.account;
+        }
+        wsForgetElsewhere(snap.root);
+      }
       if (state.repo !== snap.root) {
         closeTerminals();
         state.results = prefs.get(`tak.results.${snap.root}`, {});
@@ -1171,12 +1209,139 @@
       // Oudere versies bewaarden een groep zonder sectie; die hoorde bij lokaal.
       state.pinDirs = prefs.get(`tak.pinDirs.${snap.root}`, []).map((k) => (k.includes('|') ? k : `local|${k}`));
       state.recent = [snap.root, ...state.recent.filter((p) => p !== snap.root)].slice(0, 8);
-      prefs.set('tak.recent', state.recent);
       prefs.set('tak.repo', snap.root);
+      if (opts.restore && opts.restore.branch && snap.branches.some((b) => b.name === opts.restore.branch)) state.selected = opts.restore.branch;
+      if (opts.restore && opts.restore.page === 'rules') state.page = 'rules';
       applySnapshot(snap);
       startNav();
+      wsSave();
       await loadRules();
       plCheckQuietly();
+      if (linkedTo) note(t('{name} is now linked to account {id}.', { name: snap.name, id: linkedTo }), 'info');
+      else if (switchedTo && !opts.restore) note(t('{name} belongs to account {id}; switched to it.', { name: snap.name, id: switchedTo }), 'info');
+    }).then(() => {
+      if (opts.restore && opts.restore.page === 'pipelines' && state.snap) showPipelines();
+    });
+  }
+
+  // ---------- Werkplekken per account ----------
+  // Elk account onthoudt zijn eigen lijst met repositories, de laatst geopende repository,
+  // de pagina en de geselecteerde branch. Wisselen van account zet die stand terug.
+
+  const wsKey = (id) => `tak.ws.${id}`;
+  const WS_PAGES = ['history', 'rules', 'pipelines'];
+
+  function wsLoad(id) {
+    const w = prefs.get(wsKey(id), null) || {};
+    return { recent: Array.isArray(w.recent) ? w.recent : [], repo: w.repo || null, page: WS_PAGES.includes(w.page) ? w.page : 'history', branch: w.branch || null };
+  }
+
+  function wsSave() {
+    if (!state.account) {
+      prefs.set('tak.recent', state.recent);
+      prefs.set('tak.repo', state.repo);
+      return;
+    }
+    const page = WS_PAGES.includes(state.page) ? state.page : 'history';
+    prefs.set(wsKey(state.account), { recent: state.recent, repo: state.repo, page, branch: state.selected });
+  }
+
+  /// Een repository staat maar in de lijst van één account.
+  function wsForgetElsewhere(path) {
+    for (const a of state.accounts) {
+      if (a.id === state.account) continue;
+      const w = wsLoad(a.id);
+      if (!w.recent.includes(path) && w.repo !== path) continue;
+      const recent = w.recent.filter((p) => p !== path);
+      prefs.set(wsKey(a.id), { ...w, recent, repo: w.repo === path ? (recent[0] || null) : w.repo });
+    }
+  }
+
+  /// Leest de accounts. De eerste keer worden de eerder geopende repositories over de
+  /// accounts verdeeld: naar het gekoppelde account, anders naar het account dat bij de
+  /// remote past, anders naar het eerste account.
+  async function loadAccounts() {
+    try {
+      state.accounts = await invoke('list_accounts');
+    } catch (e) {
+      state.accounts = [];
+    }
+    if (!state.accounts.length) {
+      state.account = null;
+      state.recent = prefs.get('tak.recent', []);
+      return;
+    }
+    if (!prefs.get('tak.wsMigrated', false)) {
+      const lists = {};
+      const last = prefs.get('tak.repo', null);
+      let lastAccount = null;
+      for (const path of prefs.get('tak.recent', [])) {
+        let info;
+        try {
+          info = await invoke('repo_account', { path });
+        } catch (e) {
+          continue;
+        }
+        const known = (id) => id && state.accounts.some((a) => a.id === id);
+        const id = known(info.accountId) ? info.accountId : known(info.suggested.length === 1 && info.suggested[0]) ? info.suggested[0] : state.accounts[0].id;
+        (lists[id] = lists[id] || []).push(info.root);
+        if (path === last) lastAccount = id;
+      }
+      for (const a of state.accounts) {
+        const w = wsLoad(a.id);
+        const extra = (lists[a.id] || []).filter((p) => !w.recent.includes(p));
+        const recent = [...w.recent, ...extra].slice(0, 8);
+        prefs.set(wsKey(a.id), { ...w, recent, repo: w.repo || (lastAccount === a.id ? last : recent[0] || null) });
+      }
+      prefs.set('tak.wsMigrated', true);
+      if (!state.account) state.account = lastAccount || state.accounts[0].id;
+    }
+    if (!state.accounts.some((a) => a.id === state.account)) state.account = state.accounts[0].id;
+    prefs.set('tak.account', state.account);
+    state.recent = wsLoad(state.account).recent;
+  }
+
+  /// Naar de werkplek van een ander account: de repository en pagina waar je daar was.
+  async function switchAccount(id) {
+    closeMenu();
+    if (id === state.account || state.busy) return;
+    wsSave();
+    closeTerminals();
+    state.account = id;
+    prefs.set('tak.account', id);
+    const w = wsLoad(id);
+    state.recent = w.recent;
+    state.repo = null;
+    state.snap = null;
+    state.page = 'history';
+    plReset();
+    resetInspect();
+    resetNav();
+    renderAll();
+    if (w.repo) await openRepo(w.repo, { restore: w });
+    if (!state.snap) note(t('Switched to account {id}.', { id }), 'ok');
+  }
+
+  /// Zet de geopende repository bij een ander account; je blijft erin.
+  function moveRepo(id) {
+    closeMenu();
+    const path = state.repo;
+    const from = state.account;
+    return act(t('Moving repository'), async () => {
+      const warnings = await invoke('use_account', { path, id });
+      if (from) {
+        const w = wsLoad(from);
+        const recent = w.recent.filter((p) => p !== path);
+        prefs.set(wsKey(from), { ...w, recent, repo: recent[0] || null, page: 'history' });
+      }
+      state.account = id;
+      prefs.set('tak.account', id);
+      state.recent = [path, ...wsLoad(id).recent.filter((p) => p !== path)].slice(0, 8);
+      wsSave();
+      await refresh();
+      const name = state.snap ? state.snap.name : baseName(path);
+      if (warnings.length) note(t('{name} now belongs to account {id}. Note: {warnings}', { name, id, warnings: warnings.map(noticeText).join(' ') }), 'info');
+      else note(t('{name} now belongs to account {id}.', { name, id }), 'ok');
     });
   }
 
@@ -1273,25 +1438,6 @@
       state.selected = local;
       await refresh();
       note(t('You are now on {name}.', { name: local }), 'ok');
-    });
-  }
-
-  function useAccount(id) {
-    closeMenu();
-    return act(t('Linking account'), async () => {
-      const warnings = await invoke('use_account', { path: state.repo, id });
-      await refresh();
-      if (warnings.length) note(t('Linked to {id}. Note: {warnings}', { id, warnings: warnings.map(noticeText).join(' ') }), 'info');
-      else note(t('This repository now uses account {id}.', { id }), 'ok');
-    });
-  }
-
-  function clearAccount() {
-    closeMenu();
-    return act(t('Unlinking'), async () => {
-      await invoke('clear_account', { path: state.repo });
-      await refresh();
-      note(t('The account was unlinked.'), 'ok');
     });
   }
 
@@ -1392,31 +1538,41 @@
     theme.title = themeLabel;
     theme.replaceChildren(icon(state.light ? ICONS.moon : ICONS.sun));
 
-    const account = snap && snap.accounts.find((a) => a.id === snap.accountId);
+    const account = state.accounts.find((a) => a.id === state.account);
     $('acc-dot').className = `dot${account ? ` ${account.provider}` : ''}`;
     $('acc-label').textContent = account ? `${account.id} · ${providerName(account.provider)}` : t('No account');
-    $('acc-btn').disabled = !snap;
+    $('acc-btn').disabled = false;
 
     const fetchButton = $('fetch-btn');
     fetchButton.disabled = !snap || !snap.hasRemote || !!state.busy;
     fetchButton.title = snap && !snap.hasRemote ? t('This repository has no remote') : `${t('Fetch all')} (${keyText('fetch')})`;
 
-    if (!snap) return;
-    $('acc-identity').textContent = snap.identityName || snap.identityEmail
-      ? t('Commits are made as {name} <{email}>', { name: snap.identityName || t('(no name)'), email: snap.identityEmail || t('no email') })
-      : t('No name or email is set for commits.');
-    const items = snap.accounts.map((a) => {
-      const current = a.id === snap.accountId;
-      const fits = snap.suggested.includes(a.id);
-      return h('button', { type: 'button', class: `item${current ? ' current' : ''}`, 'aria-pressed': String(current), disabled: !!state.busy, onclick: () => useAccount(a.id) },
+    $('acc-identity').hidden = !snap;
+    if (snap) {
+      $('acc-identity').textContent = snap.identityName || snap.identityEmail
+        ? t('Commits are made as {name} <{email}>', { name: snap.identityName || t('(no name)'), email: snap.identityEmail || t('no email') })
+        : t('No name or email is set for commits.');
+    }
+    const items = state.accounts.map((a) => {
+      const current = a.id === state.account;
+      const w = current ? null : wsLoad(a.id);
+      const where = current ? (snap ? snap.name : '') : (w.repo ? baseName(w.repo) : t('no repository open'));
+      return h('button', { type: 'button', role: 'menuitemradio', class: `item${current ? ' current' : ''}`, 'aria-checked': String(current), disabled: !!state.busy, onclick: () => switchAccount(a.id) },
         h('span', { class: `dot ${a.provider}`, 'aria-hidden': 'true' }),
         h('span', { class: 'col' },
           h('span', { class: current ? 'strong' : '', text: `${a.id} · ${providerName(a.provider)}` }),
-          h('span', { class: 'small muted', text: `${a.name} <${a.email}>${fits ? ` · ${t('matches the remote')}` : ''}` })),
+          h('span', { class: 'small muted', text: [`${a.name} <${a.email}>`, where].filter(Boolean).join(' · ') })),
         current ? icon(ICONS.check) : null);
     });
     $('acc-list').replaceChildren(...(items.length ? items : [h('div', { class: 'empty', text: t('No accounts yet. Add one via "Manage accounts".') })]));
-    $('acc-clear').hidden = !snap.accountId;
+    const others = snap ? state.accounts.filter((a) => a.id !== state.account) : [];
+    $('acc-move').hidden = !others.length;
+    if (others.length) {
+      $('acc-move-title').textContent = t('Move {name} to another account', { name: snap.name });
+      $('acc-move-list').replaceChildren(...others.map((a) => h('button', { type: 'button', class: 'item', disabled: !!state.busy, onclick: () => moveRepo(a.id) },
+        h('span', { class: `dot ${a.provider}`, 'aria-hidden': 'true' }),
+        h('span', { text: `${a.id} · ${providerName(a.provider)}${snap.suggested.includes(a.id) ? ` · ${t('matches the remote')}` : ''}` }))));
+    }
   }
 
   function trackingText(b) {
@@ -1997,7 +2153,8 @@
     $('welcome').hidden = hasRepo;
     $('work').hidden = !hasRepo;
     $('welcome-open').disabled = !!state.busy;
-    $('welcome-recent').replaceChildren(...(state.recent.length ? [h('div', { class: 'menu-title', text: t('Recently opened') }), ...recentItems()] : []));
+    const recentTitle = state.account ? t('Repositories of {id}', { id: state.account }) : t('Recently opened');
+    $('welcome-recent').replaceChildren(...(state.recent.length ? [h('div', { class: 'menu-title', text: recentTitle }), ...recentItems()] : []));
     renderHeader();
     renderMenus();
     renderBranches();
@@ -2179,6 +2336,7 @@
 
   /// Na elke wissel van pagina: een nieuwe plek in de geschiedenis.
   function track() {
+    if (state.repo) wsSave();
     const now = here();
     const cur = nav.places[nav.idx];
     if (nav.restoring || samePlace(cur, now)) {
@@ -2615,6 +2773,7 @@
       await invoke('remove_account', { id });
       $('acc-form-note').textContent = t('Account {id} was removed.', { id });
       await renderAccountDialog();
+      await loadAccounts();
       await refresh();
       renderAll();
     } catch (e) {
@@ -2635,6 +2794,7 @@
         : t('Account {id} was saved.', { id: account.id.trim() });
       $('acc-form').reset();
       await renderAccountDialog();
+      await loadAccounts();
       await refresh();
       renderAll();
     } catch (e) {
@@ -3296,7 +3456,7 @@
       note(noticeText(e), 'error');
       return;
     }
-    const linked = state.snap && state.snap.accountId;
+    const linked = state.account || (state.snap && state.snap.accountId);
     const github = cl.accounts.filter((a) => a.provider === 'github');
     const pick = cl.accounts.find((a) => a.id === linked && a.provider === 'github') || github[0] || cl.accounts[0] || null;
     cl.account = pick ? pick.id : null;
@@ -4728,17 +4888,16 @@
 
   function forgetRepo(path) {
     state.recent = state.recent.filter((r) => r !== path);
-    prefs.set('tak.recent', state.recent);
     if (path === state.repo) {
       closeTerminals();
       state.repo = null;
       state.snap = null;
       state.page = 'history';
-      prefs.set('tak.repo', null);
       plReset();
       resetInspect();
       resetNav();
     }
+    wsSave();
     renderAll();
   }
 
@@ -5201,7 +5360,6 @@
     renderCommitButton();
   });
   $('toast-close').addEventListener('click', hideNote);
-  $('acc-clear').addEventListener('click', clearAccount);
   $('acc-manage').addEventListener('click', async () => {
     closeMenu();
     $('acc-form-note').textContent = '';
@@ -5339,6 +5497,10 @@
   setSideWidth(state.sideWidth, false);
   applyLanguage();
   renderAll();
-  const last = prefs.get('tak.repo', null);
-  if (last) openRepo(last);
+  window.addEventListener('beforeunload', () => { if (state.repo) wsSave(); });
+  loadAccounts().then(() => {
+    renderAll();
+    const start = state.account ? wsLoad(state.account) : { repo: prefs.get('tak.repo', null) };
+    if (start.repo) openRepo(start.repo, { restore: state.account ? start : null });
+  });
 })();

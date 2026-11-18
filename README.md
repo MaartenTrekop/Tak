@@ -93,6 +93,15 @@ npx @tauri-apps/cli@2 build
 - **Mergen en rebasen** met een controle vooraf. Bij conflicten opent de pagina Conflicten: kies per blok jouw versie, de binnenkomende of allebei, pas het resultaat met de hand aan, of kies een hele kant per bestand. Daarna Afronden, of Afbreken om alles terug te zetten.
 - **Repository verwijderen:** het prullenbakje bij een repository in het repositorymenu. Alleen uit de lijst halen, of de hele map naar de prullenbak, met eerst een overzicht van wat niet gepusht is.
 
+## Accounts: werk en privé gescheiden
+
+- Elk account heeft zijn eigen werkplek: de lijst met repositories, de laatst geopende repository, de pagina waar je was (Historie, Regels of Pipelines) en de geselecteerde branch.
+- Wisselen gaat via het accountmenu rechtsboven ("Switch account"). Tak opent dan waar je bij dat account gebleven was.
+- Een repository hoort altijd bij één account. Bij het openen koppelt Tak hem aan het account dat bij de remote past, anders aan het actieve account. Opent je een repository van een ander account, dan wisselt Tak mee.
+- Verkeerd ingedeeld? In hetzelfde menu: "Move … to another account".
+- De eerste keer verdeelt Tak de eerder geopende repositories over de accounts: naar het gekoppelde account, anders naar het account dat bij de remote past, anders naar het eerste account.
+- Zonder accounts werkt Tak zoals eerst, met één lijst.
+
 ## Commits opschonen (interactieve rebase)
 
 - Start via de rechtermuisknop op een commit ("Clean up from here…"), de commitpagina, of het ⋯-menu van de huidige branch ("Clean up commits…"; begint bij de oudste commit die nog niet gepusht is).

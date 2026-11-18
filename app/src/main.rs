@@ -446,6 +446,36 @@ fn use_account(path: String, id: String) -> CmdResult<Vec<Notice>> {
     Ok(warnings.iter().map(Notice::from).collect())
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RepoAccountDto {
+    root: String,
+    account_id: Option<String>,
+    suggested: Vec<String>,
+}
+
+/// Bij welk account een repository hoort, zonder de hele stand op te halen.
+#[tauri::command(async)]
+fn repo_account(path: String) -> CmdResult<RepoAccountDto> {
+    let repo = open(&path)?;
+    let account_id = repo.account_id().map_err(Notice::from)?;
+    let suggested = if account_id.is_none() {
+        let accounts = store()?.list().map_err(Notice::from)?;
+        let remotes = repo.remote_urls().map_err(Notice::from)?;
+        suggest(&accounts, &remotes)
+            .iter()
+            .map(|a| a.id.clone())
+            .collect()
+    } else {
+        Vec::new()
+    };
+    Ok(RepoAccountDto {
+        root: repo.root().display().to_string(),
+        account_id,
+        suggested,
+    })
+}
+
 #[tauri::command(async)]
 fn clear_account(path: String) -> CmdResult<bool> {
     open(&path)?.clear_account().map_err(Notice::from)
@@ -734,6 +764,7 @@ fn main() {
             push,
             switch_branch,
             use_account,
+            repo_account,
             clear_account,
             list_accounts,
             save_account,

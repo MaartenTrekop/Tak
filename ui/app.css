@@ -410,3 +410,4 @@ button.bl-who:hover{text-decoration:underline}
 .rb-acts .seg.drop.on{background:var(--warn);color:var(--bg)}
 .rb-message{width:100%;box-sizing:border-box;padding:8px 10px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit;resize:vertical}
 .rb-res{display:flex;flex-direction:column;gap:2px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
+#acc-move:not([hidden]){border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
