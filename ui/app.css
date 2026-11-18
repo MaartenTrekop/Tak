@@ -433,4 +433,4 @@ button.bl-who:hover{text-decoration:underline}
 .msg-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
 .features{margin:12px 0 0;padding:12px 0 0;border:0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:2px}.features legend{padding:0;margin-bottom:4px}
 .chev{flex:none;width:14px;display:flex;align-items:center}
-#repo-btn{min-width:min(320px,calc(100vw - 120px));justify-content:flex-start}#repo-btn>svg{margin-left:auto;flex:none}
+#repo-btn{min-width:min(400px,calc(100vw - 120px));justify-content:flex-start}#repo-btn>svg{margin-left:auto;flex:none}
