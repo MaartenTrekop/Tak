@@ -1174,6 +1174,7 @@
       prefs.set('tak.recent', state.recent);
       prefs.set('tak.repo', snap.root);
       applySnapshot(snap);
+      startNav();
       await loadRules();
       plCheckQuietly();
     });
@@ -2147,7 +2148,10 @@
   // Zoals in een browser: elke pagina (en elke geopende commit of elk bestand) komt in een
   // geschiedenis. De terug- en vooruitknoppen van de muis en Alt+←/→ lopen erdoorheen.
 
-  const nav = { back: [], fwd: [], cur: null, restoring: false };
+  // De plekken staan in de geschiedenis van de webview zelf (history.pushState). Zo lopen de
+  // muisknoppen, Alt+←/→ en wat de webview er zelf mee doet allemaal via één geschiedenis,
+  // hoe vaak je ook terug of vooruit gaat.
+  const nav = { places: [], idx: -1, session: 1, restoring: false, popped: 0 };
 
   function here() {
     return { page: state.page, id: insp.commitId, stash: insp.isStash, file: insp.file, from: insp.fileFrom, tab: state.term.tab };
@@ -2160,23 +2164,49 @@
     return true;
   }
 
-  /// Na elke wissel van pagina: de vorige plek komt op de terug-stapel.
-  function track() {
-    const now = here();
-    if (nav.restoring || samePlace(nav.cur, now)) {
-      nav.cur = now;
-      return;
-    }
-    if (nav.cur) nav.back.push(nav.cur);
-    if (nav.back.length > 50) nav.back.shift();
-    nav.fwd = [];
-    nav.cur = now;
+  function navState() {
+    return { tak: nav.idx, session: nav.session };
   }
 
+  function writeHistory(push) {
+    try {
+      if (push) window.history.pushState(navState(), '');
+      else window.history.replaceState(navState(), '');
+    } catch (e) {
+      // Geen geschiedenis beschikbaar: terug en vooruit doen dan niets.
+    }
+  }
+
+  /// Na elke wissel van pagina: een nieuwe plek in de geschiedenis.
+  function track() {
+    const now = here();
+    const cur = nav.places[nav.idx];
+    if (nav.restoring || samePlace(cur, now)) {
+      if (nav.idx < 0) {
+        nav.idx = 0;
+        nav.places = [now];
+        writeHistory(false);
+      } else nav.places[nav.idx] = now;
+      return;
+    }
+    nav.places = nav.places.slice(0, nav.idx + 1);
+    nav.places.push(now);
+    nav.idx = nav.places.length - 1;
+    writeHistory(nav.idx > 0);
+  }
+
+  /// Een andere repository: een nieuwe geschiedenis, met de huidige pagina als begin.
   function resetNav() {
-    nav.back = [];
-    nav.fwd = [];
-    nav.cur = null;
+    nav.session += 1;
+    nav.places = [];
+    nav.idx = -1;
+  }
+
+  function startNav() {
+    if (nav.idx >= 0) return;
+    nav.places = [here()];
+    nav.idx = 0;
+    writeHistory(false);
   }
 
   function goTo(place) {
@@ -2193,18 +2223,33 @@
     }
   }
 
-  function goBack() {
-    if (!state.snap || !nav.back.length || document.querySelector('dialog[open]')) return;
+  function onPopState(event) {
+    const st = event.state;
+    nav.popped = Date.now();
+    if (!st || st.session !== nav.session || !nav.places[st.tak] || !state.snap) return;
     closeMenu();
-    nav.fwd.push(nav.cur);
-    goTo(nav.back.pop());
+    if (document.querySelector('#act-dialog[open]')) closeDialog();
+    nav.idx = st.tak;
+    goTo(nav.places[nav.idx]);
+  }
+
+  /// Terug of vooruit. Doet de webview het zelf al (bij de muisknoppen of Alt+pijl),
+  /// dan komt er binnen korte tijd een popstate en doet Tak niets extra.
+  function step(dir) {
+    const asked = Date.now();
+    setTimeout(() => {
+      if (nav.popped >= asked) return;
+      if (dir < 0 && nav.idx > 0) window.history.back();
+      else if (dir > 0 && nav.idx < nav.places.length - 1) window.history.forward();
+    }, 120);
+  }
+
+  function goBack() {
+    step(-1);
   }
 
   function goForward() {
-    if (!state.snap || !nav.fwd.length || document.querySelector('dialog[open]')) return;
-    closeMenu();
-    nav.back.push(nav.cur);
-    goTo(nav.fwd.pop());
+    step(1);
   }
 
   // ---------- Rechtermuisknop ----------
@@ -5253,6 +5298,7 @@
   // Muisknoppen 4 en 5 (terug en vooruit). Bij het indrukken alleen tegenhouden, zodat de
   // webview zelf niet gaat navigeren; bij het loslaten de stap zetten.
   window.addEventListener('mousedown', (event) => { if (event.button === 3 || event.button === 4) event.preventDefault(); });
+  window.addEventListener('popstate', onPopState);
   window.addEventListener('mouseup', (event) => {
     if (event.button === 3) { event.preventDefault(); goBack(); }
     else if (event.button === 4) { event.preventDefault(); goForward(); }

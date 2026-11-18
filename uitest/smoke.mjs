@@ -1299,33 +1299,43 @@ await tick(); await tick();
 assert.deepEqual(plain(last('reset').args), { path: '/werk/klantportaal', target: 'a'.repeat(40), mode: 'hard' });
 assert.equal($('page-history').hidden, false);
 
-// 53. Terug en vooruit met de muisknoppen en Alt+pijl, zoals in een browser.
-const mouse = (button) => window.dispatchEvent(new window.MouseEvent('mouseup', { button, bubbles: true }));
+// 53. Terug en vooruit met de muisknoppen en Alt+pijl, zoals in een browser, over meerdere stappen.
+const mouse = async (button) => {
+  window.dispatchEvent(new window.MouseEvent('mouseup', { button, bubbles: true }));
+  await wait(220);
+};
+const where = () => ['history', 'commit', 'rules', 'pipelines'].find((p) => !$(`page-${p}`).hidden);
 $('nav-history').click();
 await tick();
-document.querySelector('.commit').click();
+document.querySelectorAll('.commit')[0].click();
 await tick(); await tick();
-assert.equal($('page-commit').hidden, false);
 const firstId = last('commit_details').args.id;
+document.querySelectorAll('.commit')[1].click();
+await tick(); await tick();
+const secondId = last('commit_details').args.id;
 $('nav-rules').click();
 await tick();
-assert.equal($('page-rules').hidden, false);
-mouse(3);
+$('nav-pipelines').click();
 await tick(); await tick();
-assert.equal($('page-commit').hidden, false, 'terug naar de commit');
-assert.equal(last('commit_details').args.id, firstId);
-mouse(3);
+assert.equal(where(), 'pipelines');
+const backs = [];
+for (let i = 0; i < 4; i++) { await mouse(3); backs.push(where() === 'commit' ? `commit ${last('commit_details').args.id === firstId ? 1 : 2}` : where()); }
+assert.deepEqual(backs, ['rules', 'commit 2', 'commit 1', 'history'], 'alle stappen terug');
+const fwds = [];
+for (let i = 0; i < 5; i++) { await mouse(4); fwds.push(where() === 'commit' ? `commit ${last('commit_details').args.id === secondId ? 2 : 1}` : where()); }
+assert.deepEqual(fwds, ['commit 1', 'commit 2', 'rules', 'pipelines', 'pipelines'], 'alle stappen vooruit');
+// Alt+← twee keer, dan een nieuwe pagina: wat vooruit lag, vervalt.
+document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, bubbles: true }));
+await wait(220);
+document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, bubbles: true }));
+await wait(220);
+assert.equal(where(), 'commit');
+$('nav-history').click();
 await tick();
-assert.equal($('page-history').hidden, false, 'nog een stap terug');
-mouse(4);
-await tick(); await tick();
-assert.equal($('page-commit').hidden, false, 'vooruit');
-document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true }));
-await tick();
-assert.equal($('page-rules').hidden, false, 'Alt+→');
-document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true }));
-await tick();
-assert.equal($('page-rules').hidden, false, 'niets meer vooruit');
+await mouse(4);
+assert.equal(where(), 'history', 'niets meer vooruit');
+await mouse(3);
+assert.equal(where(), 'commit');
 $('nav-history').click();
 await tick();
 
