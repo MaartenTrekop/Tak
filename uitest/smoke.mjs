@@ -1195,7 +1195,26 @@ $('dlg-message').value = 'half werk';
 $('dlg-message').dispatchEvent(new window.Event('input'));
 dlgBtn('Put aside').click();
 await tick(); await tick();
-assert.deepEqual(plain(last('stash_push').args), { path: '/werk/klantportaal', message: 'half werk', includeUntracked: true, keepIndex: false });
+assert.deepEqual(plain(last('stash_push').args), { path: '/werk/klantportaal', message: 'half werk', includeUntracked: true, keepIndex: false, stagedOnly: false });
+// Alleen wat gestaged is opzijzetten.
+current = snapshot({ changes: [
+  { path: 'src/a.rs', originalPath: null, staged: 'modified', unstaged: null, conflicted: false },
+  { path: 'src/b.rs', originalPath: null, staged: null, unstaged: 'modified', conflicted: false },
+] });
+window.dispatchEvent(new window.Event('focus'));
+await tick(); await tick();
+$('stash-btn').click();
+await tick();
+const stashRadios = [...document.querySelectorAll('#act-dialog input[type=radio][name=stash-what]')];
+assert.equal(stashRadios.length, 2, 'keuze alles of alleen gestaged');
+assert.equal(stashRadios[0].checked, true);
+stashRadios[1].click();
+await tick();
+assert.ok(!/Include new files/.test($('act-dialog').textContent), 'vinkjes verdwijnen bij alleen gestaged');
+assert.match($('act-dialog').textContent, /1 file staged; everything else stays/);
+dlgBtn('Put aside').click();
+await tick(); await tick();
+assert.equal(plain(last('stash_push').args).stagedOnly, true);
 current = snapshot({ stashes: [{ index: 0, id: '5'.repeat(40), time: 1700000000, message: 'On feature/x: half werk' }], operation: null });
 window.dispatchEvent(new window.Event('focus'));
 await tick(); await tick();

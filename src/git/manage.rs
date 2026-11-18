@@ -529,23 +529,33 @@ impl Repo {
         Ok(name)
     }
 
-    /// Zet wijzigingen opzij. Geeft `false` als er niets was.
+    /// Zet wijzigingen opzij. Geeft `false` als er niets was. Met `staged_only`
+    /// gaat alleen wat gestaged is opzij (`git stash push --staged`); de rest blijft
+    /// staan en `include_untracked`/`keep_index` tellen dan niet.
     pub fn stash_push(
         &self,
         message: &str,
         include_untracked: bool,
         keep_index: bool,
+        staged_only: bool,
     ) -> Result<bool> {
         if self.status()?.changes.iter().any(|c| c.conflicted) {
             return Err(refused(Refusal::UnresolvedConflicts));
         }
         let before = self.stashes()?.len();
         let mut args = vec!["stash", "push", "--quiet"];
-        if include_untracked {
-            args.push("--include-untracked");
-        }
-        if keep_index {
-            args.push("--keep-index");
+        if staged_only {
+            if !self.status()?.changes.iter().any(|c| c.staged.is_some()) {
+                return Ok(false);
+            }
+            args.push("--staged");
+        } else {
+            if include_untracked {
+                args.push("--include-untracked");
+            }
+            if keep_index {
+                args.push("--keep-index");
+            }
         }
         let message = message.trim();
         if !message.is_empty() {
@@ -626,7 +636,7 @@ impl Repo {
         if self.status()?.changes.iter().any(|c| c.conflicted) {
             return Err(refused(Refusal::UnresolvedConflicts));
         }
-        if !self.stash_push("Discarded by Tak: everything", true, false)? {
+        if !self.stash_push("Discarded by Tak: everything", true, false, false)? {
             return Err(refused(Refusal::NothingToSave));
         }
         Ok(())
@@ -684,6 +694,7 @@ impl Repo {
             self.stash_push(
                 &format!("Saved by Tak before reset to {short}"),
                 true,
+                false,
                 false,
             )?;
         }

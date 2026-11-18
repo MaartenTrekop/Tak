@@ -298,7 +298,7 @@ fn opzijzetten_en_weggooien_met_kopie() {
     commit(&work, "a.txt", "een\n", "eerste");
     write(&work, "a.txt", "gewijzigd\n");
     write(&work, "nieuw.txt", "nieuw\n");
-    assert!(repo.stash_push("WIP: proef", true, false).unwrap());
+    assert!(repo.stash_push("WIP: proef", true, false, false).unwrap());
     assert!(repo.status().unwrap().changes.is_empty());
     let list = repo.stashes().unwrap();
     assert_eq!(list.len(), 1);
@@ -308,7 +308,7 @@ fn opzijzetten_en_weggooien_met_kopie() {
         list[0].message
     );
     assert!(
-        !repo.stash_push("leeg", true, false).unwrap(),
+        !repo.stash_push("leeg", true, false, false).unwrap(),
         "niets om op te slaan"
     );
     // Een verouderde verwijzing wordt geweigerd.
@@ -592,7 +592,7 @@ fn controle_voor_verwijderen() {
     git(&work, &["switch", "-q", "-c", "los"]);
     commit(&work, "b.txt", "b\n", "ook niet");
     write(&work, "c.txt", "c\n");
-    repo.stash_push("bewaar", true, false).unwrap();
+    repo.stash_push("bewaar", true, false, false).unwrap();
     write(&work, "d.txt", "d\n");
     let check = repo.remove_check().unwrap();
     assert_eq!(check.changes, 1);
@@ -601,4 +601,29 @@ fn controle_voor_verwijderen() {
         check.unpushed,
         [("los".to_string(), 2), ("main".to_string(), 1)]
     );
+}
+
+#[test]
+fn alleen_gestagede_wijzigingen_opzijzetten() {
+    let temp = Temp::new("stash-staged");
+    let work = temp.sub("w");
+    let repo = init(&work);
+    commit(&work, "a.txt", "een\n", "eerste");
+    commit(&work, "b.txt", "twee\n", "tweede");
+    write(&work, "a.txt", "gestaged\n");
+    write(&work, "b.txt", "niet gestaged\n");
+    assert!(
+        !repo
+            .stash_push("niets gestaged", false, false, true)
+            .unwrap(),
+        "zonder gestagede wijzigingen gebeurt er niets"
+    );
+    repo.stage(&["a.txt"]).unwrap();
+    assert!(repo.stash_push("alleen a", false, false, true).unwrap());
+    assert_eq!(read(&work, "a.txt"), "een\n");
+    assert_eq!(read(&work, "b.txt"), "niet gestaged\n");
+    let changes = repo.status().unwrap().changes;
+    assert_eq!(changes.len(), 1);
+    assert_eq!(changes[0].path, "b.txt");
+    assert_eq!(repo.stashes().unwrap().len(), 1);
 }

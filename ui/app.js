@@ -600,6 +600,11 @@
   });
   Object.assign(NL, {
     'Remove {name}…': '{name} verwijderen…',
+    'What to put aside': 'Wat zet je opzij',
+    'All changes': 'Alle wijzigingen',
+    'Only staged changes': 'Alleen wat gestaged is',
+    '{n} staged; everything else stays where it is.': '{n} gestaged; de rest blijft gewoon staan.',
+    'Only the staged changes are put aside. Bring them back from Stashes in the sidebar.': 'Alleen de gestagede wijzigingen gaan opzij. Terugzetten doe je onder Opzijgezet in de zijbalk.',
     "Extra features": "Extra onderdelen",
     "Turn off what you do not use. It disappears from the menu; nothing in your repositories changes.": "Zet uit wat je niet gebruikt. Het verdwijnt uit het menu; in je repositories verandert niets.",
     "lazygit and a shell inside Tak, and the Open in lazygit button.": "lazygit en een shell in Tak, en de knop Openen in lazygit.",
@@ -4580,24 +4585,30 @@
 
   function stashDialog() {
     if (!state.snap || !state.snap.changes.length) return;
+    const staged = stagedCount();
     openDialog(t('Put changes aside'), (f) => ({
       body: [
         textField(t('Description'), 'message', { placeholder: t('What were you working on?') }),
-        tickField(t('Include new files'), 'untracked'),
-        tickField(t('Keep staged changes staged'), 'keep', t('The staged changes stay in place and are also saved.')),
-        p(t('Your working tree is clean afterwards, so you can switch branches. Bring the changes back from Stashes in the sidebar.'), 'small muted'),
+        staged ? h('div', { class: 'col tight', role: 'radiogroup', 'aria-label': t('What to put aside') },
+          radioField('stash-what', 'what', 'all', t('All changes')),
+          radioField('stash-what', 'what', 'staged', t('Only staged changes'), t('{n} staged; everything else stays where it is.', { n: plural(staged, 'file', 'files') }))) : null,
+        f.what === 'staged' ? null : tickField(t('Include new files'), 'untracked'),
+        f.what === 'staged' ? null : tickField(t('Keep staged changes staged'), 'keep', t('The staged changes stay in place and are also saved.')),
+        p(f.what === 'staged'
+          ? t('Only the staged changes are put aside. Bring them back from Stashes in the sidebar.')
+          : t('Your working tree is clean afterwards, so you can switch branches. Bring the changes back from Stashes in the sidebar.'), 'small muted'),
       ],
       buttons: [
         button(t('Put aside'), async () => {
           const ok = await dialogRun(t('Putting aside'), async () => {
-            await invoke('stash_push', { path: state.repo, message: f.message || '', includeUntracked: !!f.untracked, keepIndex: !!f.keep });
+            await invoke('stash_push', { path: state.repo, message: f.message || '', includeUntracked: !!f.untracked, keepIndex: !!f.keep, stagedOnly: f.what === 'staged' });
             await refresh();
           });
           if (ok) note(t('Your changes are put aside.'), 'ok');
         }, 'primary'),
         button(t('Cancel'), closeDialog),
       ],
-    }), { message: '', untracked: true, keep: false });
+    }), { message: '', untracked: true, keep: false, what: 'all' });
   }
 
   function discardDialog(changes) {
