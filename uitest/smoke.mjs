@@ -1566,6 +1566,23 @@ assert.equal($('nav-rules').hidden, false);
 $('settings-close').click();
 await tick();
 
+// 60. Settings, sneltoetsen en andere vensters sluiten met een klik ernaast, niet met een klik erin.
+const clickAt = (el, x, y) => {
+  el.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true, clientX: x, clientY: y }));
+  el.dispatchEvent(new window.MouseEvent('click', { bubbles: true, clientX: x, clientY: y }));
+};
+for (const [btn, dlg] of [['settings-btn', 'settings-dialog'], ['keys-btn', 'keys-dialog']]) {
+  $(btn).click();
+  await tick();
+  const d = $(dlg);
+  assert.equal(d.hasAttribute('open'), true);
+  d.getBoundingClientRect = () => ({ left: 100, right: 500, top: 100, bottom: 400 });
+  clickAt(d, 300, 200);
+  assert.equal(d.hasAttribute('open'), true, `${dlg}: klik erin laat hem open`);
+  clickAt(d, 20, 20);
+  assert.equal(d.hasAttribute('open'), false, `${dlg}: klik ernaast sluit hem`);
+}
+
 // 52. Een repository verwijderen: uit de lijst, of de map naar de prullenbak.
 $('repo-btn').click();
 document.querySelector('#recent-list .recent-remove').click();

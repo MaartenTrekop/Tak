@@ -5481,6 +5481,22 @@
   $('repo-btn').addEventListener('click', () => { openMenu('repo'); if (state.menu === 'repo') loadFound(); });
   $('commit-msg').addEventListener('keydown', ticketKey);
   $('acc-btn').addEventListener('click', () => openMenu('acc'));
+  // Elk venster (Settings, sneltoetsen, klonen, acties…) sluit ook met een klik ernaast.
+  // Alleen als zowel het indrukken als het loslaten naast het venster gebeurt, zodat
+  // tekst selecteren en buiten loslaten het venster niet sluit.
+  for (const dialog of document.querySelectorAll('dialog')) {
+    let downOutside = false;
+    const outside = (e) => {
+      if (e.target !== dialog) return false;
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    dialog.addEventListener('pointerdown', (e) => { downOutside = outside(e); });
+    dialog.addEventListener('click', (e) => {
+      if (downOutside && outside(e) && dialog.hasAttribute('open')) dialog.close();
+      downOutside = false;
+    });
+  }
   $('backdrop').addEventListener('click', closeMenu);
   $('repo-close').addEventListener('click', closeMenu);
   $('backdrop').addEventListener('contextmenu', closeMenu);
