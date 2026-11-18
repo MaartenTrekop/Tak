@@ -20,7 +20,7 @@ const MARK: Record<string, string> = { added: '+', removed: '−', hunk: '', con
         <div class="empty muted">{{ emptyText() || t('No changes to show.') }}</div>
       } @else {
         @for (line of diff.lines; track $index) {
-          <div class="dl {{ line.kind }}"><span class="mark">{{ mark(line.kind) }}</span><span>{{ line.text }}</span></div>
+          <div [attr.class]="'dl ' + (line.kind)"><span class="mark">{{ mark(line.kind) }}</span><span>{{ line.text }}</span></div>
         }
         @if (diff.truncated) {<div class="empty muted">{{ t('The preview is shortened.') }}</div>}
       }

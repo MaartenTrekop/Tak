@@ -6,6 +6,7 @@ import { Pipelines } from '../pages/pipelines/pipelines.service';
 import { Terminals } from '../pages/terminal/terminals.service';
 import { Dialogs } from '../dialogs/dialogs.service';
 import { lazy } from './lazy';
+import { Render } from './render';
 import { FEATURE_PAGES, Feature, Page, Store } from './store';
 import { Ui } from './ui';
 import { Workspace } from './workspace';
@@ -27,6 +28,7 @@ interface Place {
 export class Nav {
   private readonly store = inject(Store);
   private readonly ui = inject(Ui);
+  private readonly render = inject(Render);
   private readonly inspect = lazy(Inspect);
   private readonly pipelines = lazy(Pipelines);
   private readonly terminals = lazy(Terminals);
@@ -41,7 +43,7 @@ export class Nav {
   private popped = 0;
 
   constructor() {
-    window.addEventListener('popstate', (event) => this.onPopState(event));
+    window.addEventListener('popstate', (event) => { this.onPopState(event); this.render.now(); });
   }
 
   /// Wisselt van pagina. Wie de terminal verlaat, ziet daarna wat daar veranderd is.

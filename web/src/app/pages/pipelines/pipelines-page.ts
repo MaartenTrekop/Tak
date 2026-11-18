@@ -130,13 +130,13 @@ import { Job, Pipelines, RUN_DONE_BAD, Run, WorkflowInput, duration, runTone } f
             @for (run of pl.runs; track run.id) {
               <li>
                 <button type="button" class="pl-run" [class.selected]="run.id === pl.runId" [attr.aria-pressed]="run.id === pl.runId" (click)="svc.pickRun(run.id)">
-                  <span class="pl-dot {{ tone(run) }}" aria-hidden="true"></span>
+                  <span [attr.class]="'pl-dot ' + (tone(run))" aria-hidden="true"></span>
                   <span class="col grow" style="gap:0">
                     <span class="pl-title">{{ run.title || run.workflow }}</span>
                     <span class="small muted">{{ runMeta(run) }}</span>
                   </span>
                   <span class="mono small muted pl-branch" [title]="run.branch">{{ run.branch }}</span>
-                  <span class="small pl-state {{ tone(run) }}">{{ svc.runStateText(run) }}</span>
+                  <span [attr.class]="'small pl-state ' + (tone(run))">{{ svc.runStateText(run) }}</span>
                   <span class="small muted pl-when">{{ whenIso(run.createdAt) }}</span>
                 </button>
               </li>
@@ -151,7 +151,7 @@ import { Job, Pipelines, RUN_DONE_BAD, Run, WorkflowInput, duration, runTone } f
       @if (run(); as run) {
         <div class="panel-head">
           <div class="col tight grow">
-            <span class="menu-title pl-state {{ tone(run) }}">{{ svc.runStateText(run) }}</span>
+            <span [attr.class]="'menu-title pl-state ' + (tone(run))">{{ svc.runStateText(run) }}</span>
             <h3>{{ run.title || run.workflow }}</h3>
             <span class="small muted">{{ runLine(run) }}</span>
           </div>
@@ -168,7 +168,7 @@ import { Job, Pipelines, RUN_DONE_BAD, Run, WorkflowInput, duration, runTone } f
             @for (j of pl.jobs; track j.id) {
               <li>
                 <button type="button" class="pl-job" [class.selected]="j.id === pl.jobId" [attr.aria-pressed]="j.id === pl.jobId" (click)="svc.pickJob(j.id)">
-                  <span class="pl-dot {{ tone(j) }}" aria-hidden="true"></span>
+                  <span [attr.class]="'pl-dot ' + (tone(j))" aria-hidden="true"></span>
                   <span class="grow">{{ j.name }}</span>
                   <span class="small muted">{{ j.startedAt ? duration(j.startedAt, j.completedAt) : '' }}</span>
                 </button>
@@ -184,7 +184,7 @@ import { Job, Pipelines, RUN_DONE_BAD, Run, WorkflowInput, duration, runTone } f
                 </div>
                 @if (job.status !== 'completed') {
                   <p class="small muted">{{ t('The log appears here when the job has finished. Until then, these are its steps.') }}</p>
-                  <ol class="pl-steps">@for (s of job.steps; track $index) {<li><span class="pl-dot {{ tone(s) }}" aria-hidden="true"></span><span>{{ s.name }}</span></li>}</ol>
+                  <ol class="pl-steps">@for (s of job.steps; track $index) {<li><span [attr.class]="'pl-dot ' + (tone(s))" aria-hidden="true"></span><span>{{ s.name }}</span></li>}</ol>
                 } @else {
                   @let log = pl.logs[job.id];
                   @if (!log) {
@@ -194,7 +194,7 @@ import { Job, Pipelines, RUN_DONE_BAD, Run, WorkflowInput, duration, runTone } f
                   } @else {
                     <div class="pl-log mono" tabindex="0" [attr.aria-label]="t('Log of {job}', { job: job.name })" [attr.data-job]="'' + job.id">
                       @if (log.truncated) {<div class="muted">{{ t('Only the last lines are shown.') }}</div>}
-                      @for (l of log.lines; track $index) {<div class="ll {{ l.kind }}">{{ l.text || ' ' }}</div>}
+                      @for (l of log.lines; track $index) {<div [attr.class]="'ll ' + (l.kind)">{{ l.text || ' ' }}</div>}
                     </div>
                   }
                 }

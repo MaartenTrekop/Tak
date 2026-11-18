@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
 
@@ -42,8 +42,6 @@ export class Terminals {
   private sessions: Partial<Record<Tab, Session>> = {};
   private readonly pendingData = new Map<number, Uint8Array[]>(); // uitvoer die binnenkomt voordat het nummer van de terminal bekend is
   private readonly pendingExit = new Set<number>();
-  /// Een melding in plaats van de terminal (als xterm niet kan starten).
-  readonly unavailable = signal(false);
 
   constructor() {
     this.tauri.listen<{ id: number; data: string }>('term-data', (event) => {
@@ -105,11 +103,15 @@ export class Terminals {
     const view = document.getElementById(`term-${tab}`);
     if (!view) return;
     view.replaceChildren();
-    const term = new Terminal({
+    // Een terminal op window gaat voor (de rooktest zet daar een nagebootste neer).
+    const w = window as unknown as { Terminal?: typeof Terminal; FitAddon?: { FitAddon: typeof FitAddon } };
+    const TerminalClass = w.Terminal || Terminal;
+    const FitClass = (w.FitAddon && w.FitAddon.FitAddon) || FitAddon;
+    const term = new TerminalClass({
       fontFamily: "'Cascadia Mono', Consolas, ui-monospace, Menlo, monospace",
       fontSize: 13, cursorBlink: true, theme: this.theme(),
     });
-    const fit = new FitAddon();
+    const fit = new FitClass();
     term.loadAddon(fit);
     term.open(view);
     const created: Session = { id: null, term, fit, dead: false };

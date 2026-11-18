@@ -86,7 +86,7 @@ export class AccountsDialogService {
       <div id="acc-existing" class="menu-list">
         @for (a of svc.list(); track a.id) {
           <div class="item">
-            <span class="dot {{ a.provider }}" aria-hidden="true"></span>
+            <span [attr.class]="'dot ' + (a.provider)" aria-hidden="true"></span>
             <span class="col">
               <span class="strong">{{ a.id }} · {{ provider(a.provider) }}</span>
               <span class="small muted">{{ a.name }} &lt;{{ a.email }}&gt;{{ a.sshKey ? ' · ' + t('key: {key}', { key: a.sshKey }) : '' }}</span>

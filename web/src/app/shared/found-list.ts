@@ -32,7 +32,7 @@ import { Icon } from './icon';
       @if (f.list.length > 6) {
         <input type="search" [id]="takFound() + '-found-q'" class="found-search" [value]="f.query" autocomplete="off" spellcheck="false"
           [placeholder]="t('Search {n} repositories', { n: f.list.length })" [attr.aria-label]="t('Search the repositories in this folder')"
-          (input)="found.patch({ query: $any($event.target).value })">
+          (input)="search($event)">
       }
       <div class="menu-list found-list">
         @for (r of shown(); track r.path) {
@@ -68,6 +68,12 @@ export class FoundList {
     const q = f.query.trim().toLowerCase();
     return f.list.filter((r) => !q || r.name.toLowerCase().includes(q) || r.path.toLowerCase().includes(q));
   });
+
+  protected search(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.found.patch({ query: input.value });
+    input.focus();
+  }
 
   protected open(path: string): void {
     this.workspace.openRepo(path, { account: this.store.account() || undefined });

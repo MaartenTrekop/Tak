@@ -246,6 +246,22 @@ export const NL: Record<string, string> = {
 // Meldingen van de Rust-kant, per vaste code. Zonder vertaling geldt de Engelse tekst van de Rust-kant.
 export const NOTICES: Record<'en' | 'nl', Record<string, string>> = {
   en: {
+    git_missing: 'Could not start git. Is git installed?',
+    no_remote: 'This repository has no remote.',
+    detached_head: 'HEAD is detached. Switch to a branch first.',
+    no_upstream: 'This branch has no upstream. Push it first.',
+    empty_message: 'The commit message is empty.',
+    nothing_staged: 'Nothing is staged.',
+    unresolved_conflicts: 'There are unresolved conflicts. Resolve them first.',
+    unknown_branch: 'Branch does not exist: {arg}',
+    account_id: 'The short name may only contain lowercase letters, digits and dashes.',
+    account_empty: 'The {arg} is empty.',
+    account_chars: 'The {arg} contains characters that are not allowed.',
+    account_email: 'The email address has no @.',
+    account_unknown: 'Unknown account: {arg}',
+    terminal_spawn: 'Could not start {arg}. Is it installed and on your PATH?',
+    key_missing: 'The key file does not exist: {arg}',
+    azure_needs_rsa: 'Azure DevOps only accepts RSA keys over SSH; this key is of type {arg}.',
   },
   nl: {
     git_missing: 'Git kon niet gestart worden. Is git geïnstalleerd?',

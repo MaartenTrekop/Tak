@@ -3,12 +3,22 @@
 // welke commando's het scherm terugstuurt.
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const page = path.join(here, '..', 'ui', 'index.html');
+// Standaard het scherm in ui/. Met TAK_UI=web de Angular-build in web/dist; jsdom draait geen
+// modules, dus die wordt als gewoon script geladen (de bundel heeft geen import of export).
+const page = (() => {
+  if (process.env.TAK_UI !== 'web') return path.join(here, '..', 'ui', 'index.html');
+  const dist = path.join(here, '..', 'web', 'dist');
+  const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8').replace(' type="module"', '');
+  const test = path.join(dist, 'index.test.html');
+  fs.writeFileSync(test, html);
+  return test;
+})();
 
 const commit = (id, subject, extra = {}) => ({
   id: id.repeat(40).slice(0, 40), shortId: id.repeat(7).slice(0, 7), author: 'Test', time: 1700000000,
@@ -232,6 +242,10 @@ const dom = await JSDOM.fromFile(page, {
       core: { invoke },
       event: { listen(name, handler) { handlers[name] = handler; return Promise.resolve(() => {}); } },
     };
+    // jsdom kent matchMedia niet; xterm.js vraagt ermee naar de pixeldichtheid.
+    if (!window.matchMedia) {
+      window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+    }
     // jsdom kent <dialog> maar toont hem niet; voor deze test is open/dicht genoeg.
     const proto = window.HTMLDialogElement && window.HTMLDialogElement.prototype;
     if (proto && !proto.showModal) {
@@ -1274,7 +1288,9 @@ assert.deepEqual(plain(last('stage_lines').args), { path: '/werk/klantportaal', 
 
 // 48. De laatste commit aanpassen, met een waarschuwing omdat hij al gepusht is.
 $('commit-msg').value = '';
+$('commit-msg').dispatchEvent(new window.Event('input'));
 $('push-after').checked = false;
+$('push-after').dispatchEvent(new window.Event('change'));
 $('amend').click();
 await tick(); await tick();
 assert.equal($('commit-msg').value, 'vorig bericht');

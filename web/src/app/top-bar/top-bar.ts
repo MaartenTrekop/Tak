@@ -61,7 +61,7 @@ import { keyText } from '../shared/shortcuts';
             @for (a of store.accounts(); track a.id) {
               @let current = a.id === store.account();
               <button type="button" role="menuitemradio" class="item" [class.current]="current" [attr.aria-checked]="current" [disabled]="store.busyNow()" (click)="workspace.switchAccount(a.id)">
-                <span class="dot {{ a.provider }}" aria-hidden="true"></span>
+                <span [attr.class]="'dot ' + (a.provider)" aria-hidden="true"></span>
                 <span class="col">
                   <span [class.strong]="current">{{ a.id }} · {{ provider(a.provider) }}</span>
                   <span class="small muted">{{ accountLine(a, current) }}</span>
@@ -79,7 +79,7 @@ import { keyText } from '../shared/shortcuts';
               <div id="acc-move-list" class="menu-list">
                 @for (a of others(); track a.id) {
                   <button type="button" class="item" [disabled]="store.busyNow()" (click)="workspace.moveRepo(a.id)">
-                    <span class="dot {{ a.provider }}" aria-hidden="true"></span>
+                    <span [attr.class]="'dot ' + (a.provider)" aria-hidden="true"></span>
                     <span>{{ a.id }} · {{ provider(a.provider) }}{{ snap.suggested.includes(a.id) ? ' · ' + t('matches the remote') : '' }}</span>
                   </button>
                 }

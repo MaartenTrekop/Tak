@@ -38,7 +38,7 @@ const CHECK_ICON: Record<string, IconName> = { ok: 'check', warn: 'warn', bad: '
               @let c = svc.commit(r.id)!;
               @let lowest = i === rb.plan.length - 1;
               @let target = into[r.id] ? svc.commit(into[r.id]) : null;
-              <li class="rb-row {{ r.action }}" draggable="true" [class.over]="over === i"
+              <li [attr.class]="'rb-row ' + r.action + (over === i ? ' over' : '')" draggable="true"
                 (dragstart)="dragStart($event, i, c.shortId)" (dragover)="dragOver($event, i)" (dragleave)="over = null"
                 (drop)="dropAt($event, i)" (dragend)="dragEnd()">
                 <div class="row rb-top">

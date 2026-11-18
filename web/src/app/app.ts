@@ -1,4 +1,4 @@
-import { Component, ElementRef, afterNextRender, effect, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, afterNextRender, inject, viewChild } from '@angular/core';
 
 import { Found } from './core/found';
 import { I18n } from './core/i18n';
@@ -164,32 +164,13 @@ export class App {
     inject(Found);
     document.documentElement.lang = this.i18n.lang();
 
-    // Na elke handeling meteen bijtekenen, zodat wat erna komt (de focus, een test) het nieuwe scherm ziet.
-    for (const type of ['click', 'dblclick', 'input', 'change', 'keydown', 'submit', 'contextmenu', 'pointerdown', 'pointerup', 'dragend', 'drop', 'focusout']) {
-      document.addEventListener(type, () => this.render.now());
-    }
-
-    // Het rechtermuismenu: binnen het venster houden en de focus op het eerste item.
-    effect(() => {
-      const ctx = this.ui.ctx();
-      if (!ctx || this.store.menu() !== 'ctx') return;
-      queueMicrotask(() => {
-        const menu = this.ctxMenu().nativeElement;
-        const w = menu.offsetWidth || 260;
-        const hgt = menu.offsetHeight || 200;
-        menu.style.left = `${Math.max(8, Math.min(ctx.x, window.innerWidth - w - 8))}px`;
-        menu.style.top = `${Math.max(8, Math.min(ctx.y, window.innerHeight - hgt - 8))}px`;
-        const first = menu.querySelector<HTMLElement>('button:not(:disabled)');
-        if (first) first.focus();
-      });
-    });
-
-    document.addEventListener('keydown', (event) => this.shortcut(event));
+    document.addEventListener('keydown', (event) => { this.shortcut(event); this.render.now(); });
     // Muisknoppen 4 en 5 (terug en vooruit). Bij het indrukken alleen tegenhouden, zodat de
     // webview zelf niet gaat navigeren; bij het loslaten de stap zetten.
     window.addEventListener('mousedown', (event) => { if (event.button === 3 || event.button === 4) event.preventDefault(); });
     window.addEventListener('mouseup', (event) => {
       if (event.button === 3) { event.preventDefault(); this.nav.back(); } else if (event.button === 4) { event.preventDefault(); this.nav.forward(); }
+      this.render.now();
     });
     // Het standaardmenu van de webview heeft hier niets te zoeken, behalve in tekstvelden (knippen en plakken).
     document.addEventListener('contextmenu', (event) => { if (!typing(event.target)) event.preventDefault(); });

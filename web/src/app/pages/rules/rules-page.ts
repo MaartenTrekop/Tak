@@ -22,7 +22,7 @@ import { RulesService, Tone } from './rules.service';
         <button type="button" id="rule-new" class="btn" [attr.aria-expanded]="store.ruleForm()" aria-controls="rule-form" (click)="toggleForm()">{{ t('New rule') }}</button>
       </div>
       <p class="small muted">{{ t('A rule keeps branches up to date. It never force-pushes, and it stops when there is a conflict or a branch has diverged.') }}</p>
-      <form id="rule-form" class="form in" [hidden]="!store.ruleForm()" (submit)="save($event)">
+      <form id="rule-form" class="form in" [hidden]="!store.ruleForm()" (submit)="save($event)" (input)="readForm()">
         <div class="fields">
           <div class="field"><label for="r-name">{{ t('Name') }}</label><input #name (input)="readForm()" (change)="readForm()" id="r-name" type="text" autocomplete="off" required></div>
           <div class="field"><label for="r-trigger">{{ t('When') }}</label>
@@ -47,7 +47,7 @@ import { RulesService, Tone } from './rules.service';
             <button type="button" class="rule-main" [attr.aria-pressed]="selected" (click)="store.ruleSel.set(rule.id)">
               <span class="strong">{{ rule.name }}</span>
               <span class="small muted">{{ rules.ruleSentence(rule) }}</span>
-              <span class="rule-status {{ status.cls }}"><svg [takIcon]="icon(status.cls)" [size]="15"></svg><span>{{ status.text }}</span></span>
+              <span [attr.class]="'rule-status ' + (status.cls)"><svg [takIcon]="icon(status.cls)" [size]="15"></svg><span>{{ status.text }}</span></span>
             </button>
             <button type="button" class="btn" [disabled]="store.busyNow()" (click)="rules.run(rule.id, false)">{{ t('Check') }}</button>
             <button type="button" class="btn" [disabled]="store.busyNow() || !rule.enabled" (click)="rules.run(rule.id, true)">{{ t('Run') }}</button>
@@ -68,7 +68,7 @@ import { RulesService, Tone } from './rules.service';
         <div id="rule-steps" class="steps">
           @for (step of result.steps; track $index) {
             @let cls = rules.stepClass(step);
-            <div class="stepline {{ cls }}"><svg [takIcon]="icon(cls)" [size]="15"></svg>
+            <div [attr.class]="'stepline ' + (cls)"><svg [takIcon]="icon(cls)" [size]="15"></svg>
               <div class="col tight">
                 <span class="mono">{{ step.branch }}</span>
                 <span>{{ rules.stepText(step) }}</span>

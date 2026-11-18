@@ -151,7 +151,7 @@ interface GraphRow {
                   </div>
                 } @else {
                   @let isChange = line.kind === 'added' || line.kind === 'removed';
-                  <div class="dl {{ line.kind }}" [class.picked]="sel.has(i)">
+                  <div [attr.class]="'dl ' + line.kind + (sel.has(i) ? ' picked' : '')">
                     <span class="pick">@if (isChange) {<input type="checkbox" [checked]="sel.has(i)" [attr.aria-label]="t('Choose line: {text}', { text: line.text.slice(0, 60) })" (change)="preview.toggleLine(i)">}</span>
                     <span class="mark">{{ mark(line.kind) }}</span>
                     <span>{{ line.text }}</span>

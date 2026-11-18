@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 
 import { I18n } from './i18n';
+import { Render } from './render';
 import { MenuName, Store } from './store';
 
 export type NoteKind = 'info' | 'ok' | 'error';
@@ -27,6 +28,7 @@ export interface CtxMenu {
 export class Ui {
   private readonly store = inject(Store);
   private readonly i18n = inject(I18n);
+  private readonly render = inject(Render);
 
   readonly toast = signal<Toast | null>(null);
   readonly ctx = signal<CtxMenu | null>(null);
@@ -110,6 +112,16 @@ export class Ui {
     }
     this.ctx.set({ items: list, x, y, origin });
     this.store.menu.set('ctx');
+    this.render.now();
+    // Binnen het venster houden, en de focus op het eerste item.
+    const menu = document.getElementById('ctx-menu');
+    if (!menu) return;
+    const w = menu.offsetWidth || 260;
+    const hgt = menu.offsetHeight || 200;
+    menu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - w - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - hgt - 8))}px`;
+    const first = menu.querySelector<HTMLElement>('button:not(:disabled)');
+    if (first) first.focus();
   }
 
   async copyText(text: string): Promise<void> {

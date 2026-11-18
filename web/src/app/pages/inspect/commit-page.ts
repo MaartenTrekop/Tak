@@ -79,7 +79,7 @@ import { CommitDetails, Inspect, STATUS_LETTER, STATUS_NAME } from './inspect.se
                     @let on = insp.cfile?.path === f.path;
                     <li class="cm-file" [class.selected]="on">
                       <button type="button" class="cm-file-main" [attr.aria-pressed]="!!on" (click)="inspect.pickCommitFile(f)">
-                        <span class="cm-status {{ f.status }}" [title]="t(statusName[f.status])">{{ statusLetter[f.status] }}</span>
+                        <span [attr.class]="'cm-status ' + (f.status)" [title]="t(statusName[f.status])">{{ statusLetter[f.status] }}</span>
                         <span class="col grow" style="gap:0">
                           <span class="mono path">{{ f.path }}</span>
                           @if (f.oldPath) {<span class="small muted mono">{{ t('from {path}', { path: f.oldPath }) }}</span>}
