@@ -134,7 +134,7 @@ kbd{font:inherit;font-size:12px;white-space:nowrap}
 .file.selected .path{font-weight:650}
 .file .kind{flex:none;font-size:12px;color:var(--muted)}
 .file .kind.conflict{color:var(--warn);font-weight:600}
-.preview-head{display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;gap:8px;min-height:44px}
+.preview-head{display:flex;flex-wrap:wrap;align-items:center;align-content:center;gap:8px;min-height:44px}
 .preview-head .mono{min-width:0;overflow-wrap:anywhere}
 #preview-stats{margin-left:auto;font-variant-numeric:tabular-nums}
 .preview{flex:1 1 auto;min-height:260px;max-height:420px;overflow:auto;padding:8px 0;background:var(--bg);border:1px solid var(--line);border-radius:8px;line-height:1.6}
@@ -432,3 +432,4 @@ button.bl-who:hover{text-decoration:underline}
 .found-list{overflow-x:hidden}.found-list .item .col{min-width:0}.found-list .mono,.recent-row .mono{overflow-wrap:anywhere}
 .msg-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
 .features{margin:12px 0 0;padding:12px 0 0;border:0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:2px}.features legend{padding:0;margin-bottom:4px}
+.chev{flex:none;width:14px;display:flex;align-items:center}

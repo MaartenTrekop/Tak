@@ -1745,7 +1745,7 @@
       h('span', { class: 'col grow', style: 'gap:0' },
         h('span', { class: 'mono name', text: label }),
         h('span', { class: 'small muted', text: branchMeta(b) })),
-      selected ? icon(ICONS.right, 14) : null),
+      h('span', { class: 'chev', 'aria-hidden': 'true' }, selected ? icon(ICONS.right, 14) : null)),
       h('button', { type: 'button', class: `pin${pinned ? ' on' : ''}`, 'aria-label': pinLabel, title: pinLabel, 'aria-pressed': String(pinned), onclick: () => togglePin(b.name) },
         icon(ICONS.pin, 16, pinned ? { fill: 'currentColor' } : {})),
       h('button', {
@@ -2067,7 +2067,7 @@
       },
       h('span', { class: 'mono path', text: path }),
       h('span', { class: `kind${change.conflicted ? ' conflict' : ''}`, text: partly ? `${kind} · ${t('partly staged')}` : kind }),
-      selected ? icon(ICONS.right, 14) : null),
+      h('span', { class: 'chev', 'aria-hidden': 'true' }, selected ? icon(ICONS.right, 14) : null)),
       change.conflicted
         ? h('button', { type: 'button', class: 'btn tiny', text: t('Resolve'), onclick: () => { setConflictFile(change.path); showPage('conflicts'); } })
         : h('button', { type: 'button', class: 'btn icon ghost file-discard', 'aria-label': t('Discard changes: {path}', { path: change.path }), title: t('Discard changes…'), disabled: !!state.busy, onclick: () => discardDialog([change]) }, icon(ICONS.undo, 15)));
