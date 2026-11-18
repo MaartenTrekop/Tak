@@ -419,3 +419,14 @@ button.bl-who:hover{text-decoration:underline}
 .found-path{overflow-wrap:anywhere}
 .found-search{min-height:40px;padding:0 10px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit}
 .found-list{max-height:280px;overflow:auto}
+
+/* Repository kiezen: een venster in het midden, breed genoeg voor lange paden */
+.menu.repo-pop{position:fixed;z-index:30;top:72px;left:0;right:0;margin:0 auto;width:min(880px,calc(100vw - 40px));max-height:calc(100vh - 100px);overflow:auto;padding:16px 20px;gap:12px}
+.repo-pop .dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.repo-pop .dialog-head h2{margin:0;font-size:18px}
+.repo-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:20px;align-items:start}
+.repo-cols .found{margin-top:0;padding-top:0;border-top:0}
+.repo-cols .found:empty{display:flex}
+.repo-pop .found-list{max-height:min(420px,calc(100vh - 340px))}
+.bd.dim{background:rgba(0,0,0,0.5)}
+.found-list{overflow-x:hidden}.found-list .item .col{min-width:0}.found-list .mono,.recent-row .mono{overflow-wrap:anywhere}

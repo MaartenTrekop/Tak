@@ -29,18 +29,6 @@
         <span id="repo-branch" class="mono muted"></span>
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
       </button>
-      <div id="repo-menu" class="menu in" hidden>
-        <div class="menu-title" data-t="Recently opened"></div>
-        <div id="recent-list" class="menu-list"></div>
-        <div id="repo-found" class="found"></div>
-        <div class="menu-foot">
-          <button type="button" id="clone-open" class="btn grow" data-t="Clone…"></button>
-          <button type="button" id="open-folder" class="btn grow" data-t="Open folder…"></button>
-        </div>
-        <div class="menu-foot">
-          <button type="button" id="remotes-open" class="btn grow" data-t="Remotes…"></button>
-        </div>
-      </div>
     </div>
     <button type="button" id="fetch-btn" class="btn icon" data-t-aria="Fetch all">
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"></path><path d="M7 11l5 5 5-5"></path><path d="M5 20h14"></path></svg>
@@ -484,6 +472,27 @@
 </dialog>
 
 <div id="ctx-menu" class="ctx-menu in" role="menu" hidden></div>
+
+<div id="repo-menu" class="menu repo-pop" role="dialog" aria-labelledby="repo-pop-title" hidden>
+  <div class="dialog-head">
+    <h2 id="repo-pop-title" data-t="Open a repository"></h2>
+    <button type="button" id="repo-close" class="btn icon" data-t-aria="Close"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg></button>
+  </div>
+  <div class="repo-cols">
+    <div class="col tight">
+      <div class="menu-title" data-t="Recently opened"></div>
+      <div id="recent-list" class="menu-list"></div>
+    </div>
+    <div id="repo-found" class="found"></div>
+  </div>
+  <div class="menu-foot">
+    <button type="button" id="clone-open" class="btn grow" data-t="Clone…"></button>
+    <button type="button" id="open-folder" class="btn grow" data-t="Open folder…"></button>
+  </div>
+  <div class="menu-foot">
+    <button type="button" id="remotes-open" class="btn grow" data-t="Remotes…"></button>
+  </div>
+</div>
 
 <button type="button" id="backdrop" class="bd" data-t-aria="Close menu" hidden></button>
 </div>

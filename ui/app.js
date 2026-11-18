@@ -1635,6 +1635,7 @@
     $('repo-btn').setAttribute('aria-expanded', String(state.menu === 'repo'));
     $('acc-btn').setAttribute('aria-expanded', String(state.menu === 'acc'));
     $('backdrop').hidden = !state.menu;
+    $('backdrop').classList.toggle('dim', state.menu === 'repo');
   }
 
   function recentItems() {
@@ -5443,6 +5444,7 @@
   $('commit-msg').addEventListener('keydown', ticketKey);
   $('acc-btn').addEventListener('click', () => openMenu('acc'));
   $('backdrop').addEventListener('click', closeMenu);
+  $('repo-close').addEventListener('click', closeMenu);
   $('backdrop').addEventListener('contextmenu', closeMenu);
   $('open-folder').addEventListener('click', pickRepo);
   $('clone-open').addEventListener('click', openClone);
