@@ -575,6 +575,7 @@
     plan_stale: 'The branch changed in the meantime. Open Clean up commits again.',
     bad_plan: 'The plan does not match the commits on the branch. Open Clean up commits again.',
     local_changes: 'You have local changes. Commit or put them aside first.',
+    folder_missing: 'This folder does not exist (anymore): {arg}',
   });
   Object.assign(NOTICES.nl, {
     bad_branch_name: 'Dit is geen geldige branchnaam: {arg}',
@@ -597,9 +598,22 @@
     plan_stale: 'De branch is intussen veranderd. Open Commits opschonen opnieuw.',
     bad_plan: 'Het plan klopt niet met de commits op de branch. Open Commits opschonen opnieuw.',
     local_changes: 'Je hebt lokale wijzigingen. Commit ze of zet ze eerst opzij.',
+    folder_missing: 'Deze map bestaat niet (meer): {arg}',
   });
   Object.assign(NL, {
     'Remove {name}…': '{name} verwijderen…',
+    "Repositories of {id} are in {folder}.": "De repositories van {id} staan in {folder}.",
+    "Tak shows the repositories in {folder}.": "Tak toont de repositories in {folder}.",
+    "Folder of {id}": "Map van {id}",
+    "Folder with repositories": "Map met repositories",
+    "Change…": "Wijzigen…",
+    "Choose the folder where your repositories already are, for example your work folder.": "Kies de map waar je repositories al staan, bijvoorbeeld je werkmap.",
+    "Looking for repositories…": "Repositories zoeken…",
+    "No repositories found in this folder.": "Geen repositories gevonden in deze map.",
+    "Search {n} repositories": "Zoek in {n} repositories",
+    "Search the repositories in this folder": "Zoek in de repositories in deze map",
+    "No repository matches “{q}”.": "Geen repository past bij “{q}”.",
+    "Press Tab to start with {ticket}": "Druk op Tab om met {ticket} te beginnen",
     "{name} is now linked to account {id}.": "{name} is nu gekoppeld aan account {id}.",
     "{name} belongs to account {id}; switched to it.": "{name} hoort bij account {id}; daarheen gewisseld.",
     "Switched to account {id}.": "Gewisseld naar account {id}.",
@@ -1179,7 +1193,7 @@
         // Een repository hoort altijd bij een account. Nog niet gekoppeld: aan het account dat
         // bij de remote past, anders aan het actieve account.
         if (!snap.accountId || !state.accounts.some((a) => a.id === snap.accountId)) {
-          const target = (snap.suggested.length === 1 && snap.suggested[0]) || state.account || state.accounts[0].id;
+          const target = opts.account || (snap.suggested.length === 1 && snap.suggested[0]) || state.account || state.accounts[0].id;
           await invoke('use_account', { path: snap.root, id: target });
           snap = await invoke('snapshot', { path: snap.root });
           linkedTo = target;
@@ -1233,7 +1247,7 @@
 
   function wsLoad(id) {
     const w = prefs.get(wsKey(id), null) || {};
-    return { recent: Array.isArray(w.recent) ? w.recent : [], repo: w.repo || null, page: WS_PAGES.includes(w.page) ? w.page : 'history', branch: w.branch || null };
+    return { recent: Array.isArray(w.recent) ? w.recent : [], repo: w.repo || null, page: WS_PAGES.includes(w.page) ? w.page : 'history', branch: w.branch || null, folder: w.folder || null };
   }
 
   function wsSave() {
@@ -1243,7 +1257,7 @@
       return;
     }
     const page = WS_PAGES.includes(state.page) ? state.page : 'history';
-    prefs.set(wsKey(state.account), { recent: state.recent, repo: state.repo, page, branch: state.selected });
+    prefs.set(wsKey(state.account), { ...wsLoad(state.account), recent: state.recent, repo: state.repo, page, branch: state.selected });
   }
 
   /// Een repository staat maar in de lijst van één account.
@@ -1320,6 +1334,123 @@
     renderAll();
     if (w.repo) await openRepo(w.repo, { restore: w });
     if (!state.snap) note(t('Switched to account {id}.', { id }), 'ok');
+  }
+
+  // ---------- Map met repositories per account ----------
+  // Per account kun je een map kiezen waarin je repositories al staan (bijvoorbeeld je werkmap).
+  // Tak toont wat erin staat in het repositorymenu en op het beginscherm, en kloont er standaard in.
+
+  const found = { folder: null, list: [], error: null, loading: false, query: '', seq: 0 };
+
+  function repoFolder() {
+    return state.account ? wsLoad(state.account).folder : prefs.get('tak.folder', null);
+  }
+
+  async function loadFound() {
+    const folder = repoFolder();
+    const seq = ++found.seq;
+    if (!folder) {
+      Object.assign(found, { folder: null, list: [], error: null, loading: false });
+      renderAll();
+      return;
+    }
+    if (found.folder !== folder) found.query = '';
+    Object.assign(found, { folder, loading: true, error: null });
+    renderAll();
+    let list = [];
+    let error = null;
+    try {
+      list = await invoke('scan_repos', { folder });
+    } catch (e) {
+      error = e;
+    }
+    if (seq !== found.seq) return;
+    Object.assign(found, { list, error, loading: false });
+    renderAll();
+  }
+
+  async function chooseRepoFolder() {
+    closeMenu();
+    let folder = null;
+    try {
+      folder = await invoke('pick_folder');
+    } catch (e) {
+      note(noticeText(e), 'error');
+    }
+    if (!folder) return;
+    if (state.account) prefs.set(wsKey(state.account), { ...wsLoad(state.account), folder });
+    else prefs.set('tak.folder', folder);
+    await loadFound();
+    note(state.account
+      ? t('Repositories of {id} are in {folder}.', { id: state.account, folder })
+      : t('Tak shows the repositories in {folder}.', { folder }), 'ok');
+  }
+
+  function foundNodes(prefix) {
+    const folder = found.folder;
+    const label = state.account ? t('Folder of {id}', { id: state.account }) : t('Folder with repositories');
+    const head = h('div', { class: 'found-head' },
+      h('div', { class: 'col tight grow' },
+        h('span', { class: 'menu-title', text: label }),
+        folder ? h('span', { class: 'mono small muted found-path', text: folder }) : null),
+      h('button', { type: 'button', class: 'btn small-btn', disabled: !!state.busy, text: folder ? t('Change…') : t('Choose folder…'), onclick: chooseRepoFolder }));
+    if (!folder) return [head, h('div', { class: 'empty small', text: t('Choose the folder where your repositories already are, for example your work folder.') })];
+    if (found.loading && !found.list.length) return [head, h('div', { class: 'empty small', text: t('Looking for repositories…') })];
+    if (found.error) return [head, h('div', { class: 'empty small warn-text', text: noticeText(found.error) })];
+    if (!found.list.length) return [head, h('div', { class: 'empty small', text: t('No repositories found in this folder.') })];
+    const q = found.query.trim().toLowerCase();
+    const shown = found.list.filter((r) => !q || r.name.toLowerCase().includes(q) || r.path.toLowerCase().includes(q));
+    const search = found.list.length > 6 ? h('input', {
+      type: 'search', id: `${prefix}-found-q`, class: 'found-search', value: found.query, autocomplete: 'off', spellcheck: 'false',
+      placeholder: t('Search {n} repositories', { n: found.list.length }), 'aria-label': t('Search the repositories in this folder'),
+      oninput: (e) => {
+        found.query = e.target.value;
+        const pos = e.target.selectionStart;
+        renderAll();
+        const again = $(`${prefix}-found-q`);
+        if (again) { again.focus(); again.setSelectionRange(pos, pos); }
+      },
+    }) : null;
+    const items = shown.map((r) => {
+      const current = r.path === state.repo;
+      return h('button', { type: 'button', class: `item${current ? ' current' : ''}`, 'aria-pressed': String(current), disabled: !!state.busy,
+        onclick: () => openRepo(r.path, { account: state.account || undefined }), oncontextmenu: (e) => openCtx(e, () => [[t('Open'), () => openRepo(r.path, { account: state.account || undefined }), '', current], [t('Copy path'), () => copyText(r.path)]]) },
+      h('span', { class: 'col' },
+        h('span', { class: current ? 'strong' : '', text: r.name }),
+        h('span', { class: 'mono muted small', text: r.path })),
+      current ? icon(ICONS.check) : null);
+    });
+    return [head, search, h('div', { class: 'menu-list found-list' }, items.length ? items : [h('div', { class: 'empty small', text: t('No repository matches “{q}”.', { q: found.query }) })])];
+  }
+
+  // ---------- Ticketnummer in het commitbericht ----------
+  // Een branch als "abc-123-korte-naam" of "feature/team/ABC-123-iets" bevat een ticketnummer.
+  // Dat staat als voorbeeld in het commitveld; Tab zet het erin.
+
+  function ticketOf(branch) {
+    const m = /(?:^|\/)([A-Za-z][A-Za-z0-9]{1,9}-\d+)(?=$|[-_./])/.exec(branch || '');
+    if (!m || /^(release|hotfix|version|v|rc)-/i.test(m[1])) return null;
+    return m[1];
+  }
+
+  function renderTicket() {
+    const area = $('commit-msg');
+    const ticket = state.snap ? ticketOf(state.snap.branch) : null;
+    const empty = !area.value;
+    area.placeholder = ticket ? `${ticket} ${t('What did you change?')}` : t('What did you change?');
+    $('ticket-hint').hidden = !(ticket && empty);
+    if (ticket) $('ticket-hint').textContent = t('Press Tab to start with {ticket}', { ticket });
+  }
+
+  function ticketKey(event) {
+    if (event.key !== 'Tab' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    const area = event.target;
+    const ticket = state.snap ? ticketOf(state.snap.branch) : null;
+    if (!ticket || area.value.trim()) return;
+    event.preventDefault();
+    area.value = `${ticket} `;
+    area.setSelectionRange(area.value.length, area.value.length);
+    area.dispatchEvent(new Event('input'));
   }
 
   /// Zet de geopende repository bij een ander account; je blijft erin.
@@ -2033,6 +2164,7 @@
   }
 
   function renderCommitButton() {
+    renderTicket();
     const snap = state.snap;
     const button = $('commit-btn');
     const amend = state.amend;
@@ -2155,6 +2287,10 @@
     $('welcome-open').disabled = !!state.busy;
     const recentTitle = state.account ? t('Repositories of {id}', { id: state.account }) : t('Recently opened');
     $('welcome-recent').replaceChildren(...(state.recent.length ? [h('div', { class: 'menu-title', text: recentTitle }), ...recentItems()] : []));
+    if (found.folder !== repoFolder() && !found.loading) loadFound();
+    const typingFound = document.activeElement && document.activeElement.classList.contains('found-search');
+    if (!hasRepo && !(typingFound && document.activeElement.id === 'welcome-found-q')) $('welcome-found').replaceChildren(...foundNodes('welcome').filter(Boolean));
+    if (state.menu === 'repo' && !(typingFound && document.activeElement.id === 'menu-found-q')) $('repo-found').replaceChildren(...foundNodes('menu').filter(Boolean));
     renderHeader();
     renderMenus();
     renderBranches();
@@ -3461,6 +3597,7 @@
     const pick = cl.accounts.find((a) => a.id === linked && a.provider === 'github') || github[0] || cl.accounts[0] || null;
     cl.account = pick ? pick.id : null;
     Object.assign(cl, { query: '', selected: null, name: '', nameTouched: false });
+    if (repoFolder()) cl.parent = repoFolder();
     $('c-search').value = '';
     $('c-name').value = '';
     $('clone-note').textContent = '';
@@ -5302,7 +5439,8 @@
 
   // ---------- Koppelen aan de pagina ----------
 
-  $('repo-btn').addEventListener('click', () => openMenu('repo'));
+  $('repo-btn').addEventListener('click', () => { openMenu('repo'); if (state.menu === 'repo') loadFound(); });
+  $('commit-msg').addEventListener('keydown', ticketKey);
   $('acc-btn').addEventListener('click', () => openMenu('acc'));
   $('backdrop').addEventListener('click', closeMenu);
   $('backdrop').addEventListener('contextmenu', closeMenu);

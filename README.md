@@ -101,6 +101,11 @@ npx @tauri-apps/cli@2 build
 - Verkeerd ingedeeld? In hetzelfde menu: "Move … to another account".
 - De eerste keer verdeelt Tak de eerder geopende repositories over de accounts: naar het gekoppelde account, anders naar het account dat bij de remote past, anders naar het eerste account.
 - Zonder accounts werkt Tak zoals eerst, met één lijst.
+- Per account kies je een map waar je repositories al staan (repositorymenu → "Choose folder…"). Tak zoekt daarin tot twee niveaus diep naar repositories en toont ze in het repositorymenu en op het beginscherm, met zoeken. Klonen gaat standaard naar die map.
+
+## Ticketnummer in het commitbericht
+
+Heet de branch bijvoorbeeld `HYP-482-status-filter` of `feature/hypotheken/HYP-482-status-filter`, dan staat `HYP-482` als voorbeeld in het commitveld. Druk in het lege veld op Tab en Tak zet `HYP-482 ` erin; daarna typ je de rest. Met tekst in het veld werkt Tab gewoon. Namen als `release-2026` tellen niet als ticket.
 
 ## Commits opschonen (interactieve rebase)
 

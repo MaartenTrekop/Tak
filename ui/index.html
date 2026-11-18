@@ -32,6 +32,7 @@
       <div id="repo-menu" class="menu in" hidden>
         <div class="menu-title" data-t="Recently opened"></div>
         <div id="recent-list" class="menu-list"></div>
+        <div id="repo-found" class="found"></div>
         <div class="menu-foot">
           <button type="button" id="clone-open" class="btn grow" data-t="Clone…"></button>
           <button type="button" id="open-folder" class="btn grow" data-t="Open folder…"></button>
@@ -84,6 +85,7 @@
       <button type="button" id="welcome-clone" class="btn" data-t="Clone…"></button>
     </div>
     <div id="welcome-recent" class="menu-list"></div>
+    <div id="welcome-found" class="found"></div>
   </div>
 </section>
 
@@ -150,7 +152,8 @@
         </label>
         <div id="file-list" class="files"></div>
         <label for="commit-msg" class="small strong" data-t="Commit message"></label>
-        <textarea id="commit-msg" rows="3" data-t-ph="What did you change?"></textarea>
+        <textarea id="commit-msg" rows="3" data-t-ph="What did you change?" aria-describedby="ticket-hint"></textarea>
+        <span id="ticket-hint" class="small muted" hidden></span>
         <label class="check">
           <input type="checkbox" id="amend">
           <span data-t="Amend the last commit"></span>

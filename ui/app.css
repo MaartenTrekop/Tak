@@ -411,3 +411,11 @@ button.bl-who:hover{text-decoration:underline}
 .rb-message{width:100%;box-sizing:border-box;padding:8px 10px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit;resize:vertical}
 .rb-res{display:flex;flex-direction:column;gap:2px;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
 #acc-move:not([hidden]){border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+
+/* Map met repositories */
+.found{display:flex;flex-direction:column;gap:6px;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}
+.found:empty{display:none}
+.found-head{display:flex;align-items:center;gap:10px}
+.found-path{overflow-wrap:anywhere}
+.found-search{min-height:40px;padding:0 10px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit}
+.found-list{max-height:280px;overflow:auto}

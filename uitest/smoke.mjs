@@ -85,6 +85,7 @@ async function invoke(command, args) {
   }
   switch (command) {
     case 'pick_folder': return clFolder;
+    case 'scan_repos': return Array.from({ length: 9 }, (_, i) => ({ name: i === 0 ? 'hypotheken-api' : `repo-${i}`, path: `${args.folder}/${i === 0 ? 'hypotheken-api' : `repo-${i}`}` }));
     case 'snapshot': {
       // Elke map is een eigen repository met zijn eigen koppeling.
       if (args.path && cloned.has(args.path)) {
@@ -1470,6 +1471,65 @@ assert.equal(last('snapshot').args.path, '/werk/klantportaal');
 assert.equal($('page-rules').hidden, false, 'terug op de pagina waar je was');
 $('nav-history').click();
 await tick();
+
+// 57. Een map met repositories per account: in het repositorymenu, met zoeken; openen koppelt aan dat account.
+$('repo-btn').click();
+await tick(); await tick();
+assert.match($('repo-found').textContent, /Folder of werk/);
+assert.match($('repo-found').textContent, /Choose the folder where your repositories already are/);
+const pickFolders = calls.filter((c) => c.command === 'pick_folder').length;
+[...$('repo-found').querySelectorAll('button')].find((b) => b.textContent === 'Choose folder…').click();
+await tick(); await tick(); await tick();
+assert.equal(calls.filter((c) => c.command === 'pick_folder').length, pickFolders + 1);
+assert.equal(last('scan_repos').args.folder, '/werk/projecten');
+assert.match($('toast-text').textContent, /Repositories of werk are in \/werk\/projecten/);
+$('repo-btn').click();
+await tick(); await tick();
+assert.equal($('repo-found').querySelectorAll('.found-list .item').length, 9);
+const fq = $('menu-found-q');
+fq.value = 'hypo';
+fq.dispatchEvent(new window.Event('input'));
+assert.equal($('repo-found').querySelectorAll('.found-list .item').length, 1);
+assert.equal(document.activeElement.id, 'menu-found-q', 'focus blijft in het zoekveld');
+$('repo-found').querySelector('.found-list .item').click();
+await tick(); await tick(); await tick();
+assert.ok(calls.some((c) => c.command === 'snapshot' && c.args.path === '/werk/projecten/hypotheken-api'));
+// Klonen kiest standaard die map.
+$('repo-btn').click();
+$('clone-open').click();
+await tick(); await tick();
+assert.equal($('c-parent').textContent, '/werk/projecten');
+$('clone-close').click();
+
+// 58. Het ticketnummer uit de branchnaam staat als voorbeeld in het commitveld; Tab zet het erin.
+current = snapshot({ branch: 'feature/hypotheken/HYP-482-status-filter' });
+window.dispatchEvent(new window.Event('focus'));
+await tick(); await tick();
+$('commit-msg').value = '';
+$('commit-msg').dispatchEvent(new window.Event('input'));
+assert.equal($('commit-msg').placeholder, 'HYP-482 What did you change?');
+assert.equal($('ticket-hint').hidden, false);
+assert.equal($('ticket-hint').textContent, 'Press Tab to start with HYP-482');
+const tabKey = new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+$('commit-msg').dispatchEvent(tabKey);
+assert.equal(tabKey.defaultPrevented, true);
+assert.equal($('commit-msg').value, 'HYP-482 ');
+assert.equal($('ticket-hint').hidden, true);
+// Met tekst erin werkt Tab gewoon als Tab.
+const tabAgain = new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+$('commit-msg').dispatchEvent(tabAgain);
+assert.equal(tabAgain.defaultPrevented, false);
+// Zonder ticket in de naam geen voorbeeld; release-1 is geen ticket.
+current = snapshot({ branch: 'release-2026' });
+window.dispatchEvent(new window.Event('focus'));
+await tick(); await tick();
+$('commit-msg').value = '';
+$('commit-msg').dispatchEvent(new window.Event('input'));
+assert.equal($('commit-msg').placeholder, 'What did you change?');
+assert.equal($('ticket-hint').hidden, true);
+current = snapshot();
+window.dispatchEvent(new window.Event('focus'));
+await tick(); await tick();
 
 // 52. Een repository verwijderen: uit de lijst, of de map naar de prullenbak.
 $('repo-btn').click();

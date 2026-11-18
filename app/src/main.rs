@@ -29,7 +29,7 @@ const HISTORY_LIMIT: usize = 300;
 
 /// Een fout of waarschuwing voor het scherm: een vaste code om te vertalen,
 /// de Engelse tekst als terugval en het veranderlijke deel van de melding.
-#[derive(Clone, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 struct Notice {
     code: String,
     message: String,
@@ -337,6 +337,67 @@ async fn pick_folder(app: tauri::AppHandle) -> Option<String> {
         .file()
         .blocking_pick_folder()
         .map(|p| p.to_string())
+}
+
+#[derive(Serialize)]
+struct FoundRepoDto {
+    path: String,
+    name: String,
+}
+
+/// De repositories in een map: de submappen met een `.git`, tot twee niveaus diep.
+/// Verborgen mappen en bekende bouwmappen slaat Tak over; in een repository zoekt Tak niet verder.
+#[tauri::command(async)]
+fn scan_repos(folder: String) -> CmdResult<Vec<FoundRepoDto>> {
+    const SKIP: [&str; 4] = ["node_modules", "target", "bin", "obj"];
+    const MAX: usize = 500;
+    let root = std::path::PathBuf::from(&folder);
+    if !root.is_dir() {
+        return Err(Notice {
+            code: "folder_missing".into(),
+            message: format!("folder not found: {folder}"),
+            arg: Some(folder),
+        });
+    }
+    let mut found = Vec::new();
+    let mut queue = vec![(root, 0usize)];
+    while let Some((dir, depth)) = queue.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        let mut subdirs: Vec<std::path::PathBuf> = entries
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
+            .map(|e| e.path())
+            .filter(|p| {
+                let name = p
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                !name.starts_with('.') && !SKIP.contains(&name.as_str())
+            })
+            .collect();
+        subdirs.sort();
+        for sub in subdirs {
+            if sub.join(".git").exists() {
+                found.push(FoundRepoDto {
+                    name: sub
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_default(),
+                    path: sub.display().to_string(),
+                });
+                if found.len() >= MAX {
+                    queue.clear();
+                    break;
+                }
+            } else if depth + 1 < 2 {
+                queue.push((sub, depth + 1));
+            }
+        }
+    }
+    found.sort_by_key(|a| a.name.to_lowercase());
+    Ok(found)
 }
 
 #[tauri::command(async)]
@@ -765,6 +826,7 @@ fn main() {
             switch_branch,
             use_account,
             repo_account,
+            scan_repos,
             clear_account,
             list_accounts,
             save_account,
@@ -847,4 +909,32 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("Tak could not start");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::scan_repos;
+
+    #[test]
+    fn repositories_in_een_map_vinden() {
+        let root = std::env::temp_dir().join(format!("tak-scan-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for dir in [
+            "beta/.git",
+            "Alfa/.git",
+            "groep/gamma/.git",
+            "groep/gamma/binnen/.git",
+            ".verborgen/delta/.git",
+            "node_modules/epsilon/.git",
+            "diep/a/b/.git",
+            "leeg",
+        ] {
+            std::fs::create_dir_all(root.join(dir)).unwrap();
+        }
+        let found = scan_repos(root.display().to_string()).unwrap();
+        let names: Vec<&str> = found.iter().map(|f| f.name.as_str()).collect();
+        assert_eq!(names, ["Alfa", "beta", "gamma"]);
+        assert!(scan_repos(root.join("bestaat-niet").display().to_string()).is_err());
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }
