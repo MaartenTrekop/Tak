@@ -148,8 +148,6 @@
     'Resolve {n} first.': 'Los eerst {n} op.',
     'conflict': 'conflict',
     'conflicts': 'conflicten',
-    'Stage at least one file to commit.': 'Stage minstens één bestand om te committen.',
-    'Write a commit message.': 'Schrijf een commitbericht.',
     'Check out': 'Uitchecken',
     'Check out: {name}': 'Uitchecken: {name}',
     'This branch has no upstream': 'Deze branch heeft geen upstream',
@@ -2190,9 +2188,6 @@
     let hint = '';
     if (conflicts) hint = t('Resolve {n} first.', { n: plural(conflicts, 'conflict', 'conflicts') });
     else if (amend) hint = staged ? t('The staged changes are added to the last commit.') : t('Only the message of the last commit changes.');
-    else if (!snap.changes.length) hint = '';
-    else if (!staged) hint = t('Stage at least one file to commit.');
-    else if (!message) hint = t('Write a commit message.');
     $('commit-hint').textContent = hint;
   }
 

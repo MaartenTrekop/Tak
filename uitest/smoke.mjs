@@ -267,7 +267,7 @@ assert.equal(rows[1].querySelectorAll('path').length, 2);
 
 // 5. Committen kan pas met een bericht.
 assert.equal($('commit-btn').disabled, true);
-assert.equal($('commit-hint').textContent, 'Write a commit message.');
+assert.equal($('commit-hint').textContent, '', 'geen uitleg onder de knop');
 $('commit-msg').value = 'mijn wijziging';
 $('commit-msg').dispatchEvent(new window.Event('input'));
 assert.equal($('commit-btn').disabled, false);
