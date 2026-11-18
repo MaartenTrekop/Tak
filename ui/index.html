@@ -148,11 +148,13 @@
           <span data-t="Amend the last commit"></span>
         </label>
         <span id="amend-note" class="small warn-text" data-t="This commit is already pushed. After amending, pushing needs a force push, which Tak asks you to confirm." hidden></span>
-        <label class="check">
-          <input type="checkbox" id="push-after">
-          <span data-t="Push right after the commit"></span>
-        </label>
-        <button type="button" id="commit-btn" class="btn primary start"></button>
+        <div class="row commit-row">
+          <button type="button" id="commit-btn" class="btn primary"></button>
+          <label class="check">
+            <input type="checkbox" id="push-after">
+            <span data-t="Push right after the commit"></span>
+          </label>
+        </div>
         <span id="commit-hint" class="small muted"></span>
       </div>
       <div class="col changes-right">
