@@ -133,16 +133,16 @@
           <button type="button" id="stash-btn" class="btn small-btn" data-t="Put aside…"></button>
           <button type="button" id="discard-all-btn" class="btn small-btn warn-btn" data-t="Discard all…"></button>
         </div>
-        <label class="check strong" id="all-row">
-          <input type="checkbox" id="all-check">
-          <span data-t="Stage all"></span>
-        </label>
         <div id="file-list" class="files"></div>
         <div class="msg-head">
           <label for="commit-msg" class="small strong" data-t="Commit message"></label>
           <span id="ticket-hint" class="small muted" hidden></span>
         </div>
         <textarea id="commit-msg" rows="3" data-t-ph="What did you change?" aria-describedby="ticket-hint"></textarea>
+        <label class="check" id="all-row">
+          <input type="checkbox" id="all-check">
+          <span data-t="Stage all"></span>
+        </label>
         <label class="check" id="amend-row">
           <input type="checkbox" id="amend">
           <span data-t="Amend the last commit"></span>
