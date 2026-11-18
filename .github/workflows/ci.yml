@@ -32,10 +32,25 @@ jobs:
         working-directory: uitest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Scherm bouwen (Angular)
+        # Het venster-programma neemt het gebouwde scherm (web/dist) mee.
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
       - name: Testhulpmiddelen installeren
         run: npm ci
-      - name: Scherm testen met een nagebootste Rust-kant
+      - name: Scherm testen met een nagebootste Rust-kant (ui/)
         run: npm test
+      - name: Dezelfde rooktest tegen het Angular-scherm (web/)
+        run: npm test
+        env:
+          TAK_UI: web
 
   venster:
     name: Programma met venster bouwen (windows)
@@ -50,6 +65,17 @@ jobs:
             ~/.cargo/git
             target
           key: venster-windows-${{ hashFiles('Cargo.lock') }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Scherm bouwen (Angular)
+        # Het venster-programma neemt het gebouwde scherm (web/dist) mee.
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
       - name: Tests van het venster
         # Onder meer opslaan en lezen in Windows Referentiebeheer.
         run: cargo test -p tak-gui --locked

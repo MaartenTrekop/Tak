@@ -1,0 +1,55 @@
+name: Testversie (Angular)
+
+# Een voorlopige release van het Angular-scherm, om naast de gewone Tak te installeren en te
+# vergelijken. Met de hand starten vanaf de branch angular; elke run vervangt de vorige testversie.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  TAG: angular-testversie
+
+jobs:
+  windows:
+    name: Venster en installer (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Scherm bouwen (Angular)
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+      - name: Bouwen
+        working-directory: app
+        run: npx --yes @tauri-apps/cli@2 build -- --locked
+      - name: Programma starten
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath target\release\tak-gui.exe -PassThru
+          Start-Sleep -Seconds 10
+          if ($p.HasExited) {
+            Write-Error "tak-gui.exe is afgesloten met code $($p.ExitCode)"
+            exit 1
+          }
+          Stop-Process -Id $p.Id
+      - name: Als voorlopige release klaarzetten
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir uit
+          cp target/release/bundle/nsis/*.exe "uit/Tak-Angular-testversie-windows-setup.exe"
+          cp target/release/tak-gui.exe "uit/Tak-Angular-testversie-windows-portable.exe"
+          (cd uit && sha256sum * > SHA256SUMS.txt)
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" uit/* --prerelease --target "$GITHUB_SHA" \
+            --title "Tak (Angular) – testversie" \
+            --notes "Testversie van het nieuwe scherm in Angular (branch angular), om naast de gewone Tak te vergelijken. Installeert als \"Tak (Angular)\" en laat de gewone Tak staan. Accounts deelt hij met de gewone Tak; voorkeuren zoals recente repositories en thema begint hij leeg. Niet ondertekend; Windows SmartScreen waarschuwt daarom bij het starten."
