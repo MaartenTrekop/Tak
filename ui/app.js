@@ -600,6 +600,7 @@
   });
   Object.assign(NL, {
     'Remove {name}…': '{name} verwijderen…',
+    'The tick under the commit message that adds to the last commit.': 'Het vinkje onder het commitbericht waarmee je aan de laatste commit toevoegt.',
     'What to put aside': 'Wat zet je opzij',
     'All changes': 'Alle wijzigingen',
     'Only staged changes': 'Alleen wat gestaged is',
@@ -2439,6 +2440,7 @@
   /// Wisselt van pagina. Wie de terminal verlaat, ziet daarna wat daar veranderd is.
   const feat = (name) => state.features[name] !== false;
   const FEATURE_PAGES = { terminal: 'terminal', pipelines: 'pipelines', rules: 'rules' };
+  const FEATURES = ['terminal', 'pipelines', 'rules', 'amend'];
 
   /// Zet een extra onderdeel aan of uit en ruimt op wat erbij hoort.
   function setFeature(name, on) {
@@ -2447,6 +2449,7 @@
     if (!on) {
       if (name === 'terminal') closeTerminals();
       if (name === 'pipelines') { clearTimeout(pl.timer); pl.failed = 0; }
+      if (name === 'amend' && state.amend) { state.amend = null; $('amend').checked = false; }
       if (state.page === FEATURE_PAGES[name]) showPage('history');
     } else if (name === 'pipelines' && state.repo) plCheckQuietly();
     renderAll();
@@ -2460,7 +2463,8 @@
     if (!feat('terminal')) $('rule-lazygit').hidden = true;
     if (!feat('pipelines')) $('nav-pipelines-badge').hidden = true;
     if (!feat('rules')) $('nav-rules-badge').hidden = true;
-    for (const name of ['terminal', 'pipelines', 'rules']) $(`s-feat-${name}`).checked = feat(name);
+    $('amend-row').hidden = !feat('amend');
+    for (const name of FEATURES) $(`s-feat-${name}`).checked = feat(name);
   }
 
   function showPage(page) {
@@ -5640,7 +5644,7 @@
     else plSchedule();
   });
   $('rule-lazygit').addEventListener('click', () => showTerminal('lazygit'));
-  for (const name of ['terminal', 'pipelines', 'rules']) {
+  for (const name of FEATURES) {
     $(`s-feat-${name}`).addEventListener('change', (e) => setFeature(name, e.target.checked));
   }
   $('s-autofetch').addEventListener('change', () => {

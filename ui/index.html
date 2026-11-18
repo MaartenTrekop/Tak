@@ -143,7 +143,7 @@
           <span id="ticket-hint" class="small muted" hidden></span>
         </div>
         <textarea id="commit-msg" rows="3" data-t-ph="What did you change?" aria-describedby="ticket-hint"></textarea>
-        <label class="check">
+        <label class="check" id="amend-row">
           <input type="checkbox" id="amend">
           <span data-t="Amend the last commit"></span>
         </label>
@@ -464,6 +464,7 @@
     <label class="check top"><input type="checkbox" id="s-feat-terminal"><span class="col tight"><span data-t="Terminal"></span><span class="small muted" data-t="lazygit and a shell inside Tak, and the Open in lazygit button."></span></span></label>
     <label class="check top"><input type="checkbox" id="s-feat-pipelines"><span class="col tight"><span data-t="Pipelines"></span><span class="small muted" data-t="Watch and start GitHub Actions. When off, Tak does not contact GitHub for runs."></span></span></label>
     <label class="check top"><input type="checkbox" id="s-feat-rules"><span class="col tight"><span data-t="Rules"></span><span class="small muted" data-t="Automatic branch rules. When off, rules no longer run after fetching; they stay saved."></span></span></label>
+    <label class="check top"><input type="checkbox" id="s-feat-amend"><span class="col tight"><span data-t="Amend the last commit"></span><span class="small muted" data-t="The tick under the commit message that adds to the last commit."></span></span></label>
   </fieldset>
   <p class="small muted" data-t="Changes apply immediately and are remembered on this computer."></p>
 </dialog>

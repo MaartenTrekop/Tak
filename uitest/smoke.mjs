@@ -1562,7 +1562,10 @@ assert.equal($('nav-pipelines').hidden, true, 'Pipelines weg uit het menu');
 assert.equal($('page-history').hidden, false, 'terug naar de historie');
 $('s-feat-terminal').click();
 $('s-feat-rules').click();
+assert.equal($('s-feat-amend').checked, true);
+$('s-feat-amend').click();
 await tick();
+assert.equal($('amend-row').hidden, true, 'amend-vinkje weg');
 assert.equal($('nav-terminal').hidden, true);
 assert.equal($('nav-rules').hidden, true);
 assert.equal($('lazygit-btn').hidden, true);
@@ -1576,8 +1579,9 @@ assert.equal(calls.filter((c) => c.command === 'rule_run').length, featRunsBefor
 assert.equal(calls.filter((c) => c.command === 'pipelines_info').length, featPlBefore);
 // Weer aan.
 $('settings-btn').click();
-for (const name of ['terminal', 'pipelines', 'rules']) $(`s-feat-${name}`).click();
+for (const name of ['terminal', 'pipelines', 'rules', 'amend']) $(`s-feat-${name}`).click();
 await tick();
+assert.equal($('amend-row').hidden, false);
 assert.equal($('nav-terminal').hidden, false);
 assert.equal($('nav-pipelines').hidden, false);
 assert.equal($('nav-rules').hidden, false);
