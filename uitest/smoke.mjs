@@ -249,7 +249,7 @@ assert.equal($('repo-branch').textContent, 'feature/x');
 assert.equal(document.querySelectorAll('.branch').length, 3);
 assert.equal(document.querySelectorAll('.commit').length, 3);
 assert.equal(document.querySelectorAll('.file').length, 3);
-assert.match($('staged-text').textContent, /^1 of 3 files staged/);
+assert.equal($('all-check').indeterminate, true, 'deels gestaged');
 assert.match($('hist-meta').textContent, /feature\/x · Current · 2 ahead · 1 behind/);
 assert.equal($('acc-label').textContent, 'prive · GitHub', 'gekoppeld aan het account dat bij de remote past');
 assert.equal(document.documentElement.lang, 'en');
@@ -350,7 +350,7 @@ assert.match($('toast-text').textContent, /klantportaal now belongs to account w
 current = snapshot({ changes: [] });
 window.dispatchEvent(new window.Event('focus'));
 await tick(); await tick();
-assert.equal($('staged-text').textContent, 'Your working tree is clean.');
+assert.match($('file-list').textContent, /No local changes/);
 assert.equal($('all-row').hidden, true);
 current = snapshot({ changes: [{ path: 'src/a.rs', originalPath: null, staged: null, unstaged: null, conflicted: true }] });
 window.dispatchEvent(new window.Event('focus'));
@@ -388,7 +388,6 @@ $('s-lang').value = 'nl';
 $('s-lang').dispatchEvent(new window.Event('change'));
 assert.equal(document.documentElement.lang, 'nl');
 assert.equal($('fetch-btn').getAttribute('aria-label'), 'Alles ophalen');
-assert.match($('staged-text').textContent, /^1 van 3 bestanden gestaged/);
 assert.equal($('commit-msg').placeholder, 'Wat heb je veranderd?');
 assert.equal($('settings-title').textContent, 'Instellingen');
 // Een weigering van de Rust-kant komt in de gekozen taal.

@@ -140,10 +140,8 @@
     'Copied': 'Gekopieerd',
     'Type changed': 'Type gewijzigd',
     'partly staged': 'deels gestaged',
-    '{staged} of {total} staged. A tick stages the file.': '{staged} van {total} gestaged. Een vinkje staget het bestand.',
     'file': 'bestand',
     'files': 'bestanden',
-    'Your working tree is clean.': 'Je werkmap is schoon.',
     'No local changes. New changes show up here by themselves.': 'Geen lokale wijzigingen. Nieuwe wijzigingen verschijnen hier vanzelf.',
     'Commit': 'Committen',
     'Commit and push': 'Committen en pushen',
@@ -2152,9 +2150,6 @@
     const staged = stagedCount();
     const conflicts = changes.filter((c) => c.conflicted).length;
 
-    $('staged-text').textContent = changes.length
-      ? t('{staged} of {total} staged. A tick stages the file.', { staged, total: plural(changes.length, 'file', 'files') })
-      : t('Your working tree is clean.');
     $('all-row').hidden = !changes.length;
     $('stash-btn').disabled = !!state.busy || !changes.length || conflicts > 0;
     $('discard-all-btn').disabled = !!state.busy || !changes.length || conflicts > 0;
