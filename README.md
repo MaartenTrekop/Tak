@@ -170,14 +170,20 @@ De profielen staan in `~/.config/tak/accounts` (of in het bestand uit `TAK_CONFI
 
 ## Opbouw
 
-- `src/git/`: de enige plek waar `git` wordt uitgevoerd, met een parser per leescommando en `write.rs` voor de acties
-- `src/rules.rs`: de regels, hun opslag en de uitvoering met droogloop
+- `src/git/`: de enige plek waar `git` wordt uitgevoerd
+  - `run.rs` voert git uit (zonder shell, zonder prompts), `error.rs` bevat de fouten en weigerredenen
+  - een parser per leescommando (`status.rs`, `branches.rs`, `log.rs`, `diff.rs`, `graph.rs`)
+  - `write.rs` voor stagen, committen, fetch, pull, push en wisselen; `clone.rs` voor klonen
+  - `manage/` voor branches, remotes, opzijzetten, reset, cherry-pick, merge, rebase en conflicten
+  - `refs.rs` met bouwstenen voor branches die niet uitgecheckt zijn (proefmerge, verplaatsen met controle)
+  - `inspect.rs` voor commitdetails, zoeken, bestandshistorie en blame; `cleanup.rs` voor commits opschonen
+- `src/rules.rs`: de regels, hun opslag en de uitvoering met droogloop (via de git-laag)
 - `src/terminal.rs`: een programma in een pseudo-terminal (feature `terminal`)
-- `src/accounts.rs`: profielen en de koppeling van een repository aan een account
-- `src/git/inspect.rs`: commitdetails, zoeken, bestandshistorie en blame (alleen lezen)
-- `src/github.rs`: de client voor GitHub Actions (feature `github`); `app/src/pipelines.rs` bewaart het token en koppelt de client aan het scherm
-- `app/`: het programma met venster; een dunne laag Tauri-commando's bovenop de bibliotheek
-- `ui/`: het scherm (HTML, CSS en JavaScript zonder bouwstap)
+- `src/accounts.rs`: profielen, de koppeling van een repository aan een account en de keuze welk account een repository bij het openen krijgt
+- `src/github/`: de client voor GitHub Actions (feature `github`); `app/src/pipelines.rs` bewaart het token en koppelt de client aan het scherm
+- `app/`: het programma met venster; een dunne laag Tauri-commando's bovenop de bibliotheek, per onderwerp een bestand (`repo.rs`, `accounts.rs`, `manage.rs`, `rules.rs`, `terminal.rs`, …)
+- `ui/`: het scherm (HTML, CSS en JavaScript zonder bouwstap); `i18n.js` bevat de teksten, `app.js` de rest
 - `uitest/`: rooktest van het scherm met een nagebootste Rust-kant
 - `src/main.rs`: kleine opdrachtregel om de git-laag te proberen
-- `tests/`: tests tegen een echte, tijdelijke repository en een echt accountbestand
+- `tests/`: integratietests tegen een echte, tijdelijke repository en een echt accountbestand
+- `<module>/tests.rs`: unit tests van een module, in een eigen bestand naast de code
