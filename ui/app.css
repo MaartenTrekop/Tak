@@ -430,3 +430,4 @@ button.bl-who:hover{text-decoration:underline}
 .repo-pop .found-list{max-height:min(420px,calc(100vh - 340px))}
 .bd.dim{background:rgba(0,0,0,0.5)}
 .found-list{overflow-x:hidden}.found-list .item .col{min-width:0}.found-list .mono,.recent-row .mono{overflow-wrap:anywhere}
+.msg-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}

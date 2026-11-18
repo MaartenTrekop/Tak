@@ -139,9 +139,11 @@
           <span data-t="Stage all"></span>
         </label>
         <div id="file-list" class="files"></div>
-        <label for="commit-msg" class="small strong" data-t="Commit message"></label>
+        <div class="msg-head">
+          <label for="commit-msg" class="small strong" data-t="Commit message"></label>
+          <span id="ticket-hint" class="small muted" hidden></span>
+        </div>
         <textarea id="commit-msg" rows="3" data-t-ph="What did you change?" aria-describedby="ticket-hint"></textarea>
-        <span id="ticket-hint" class="small muted" hidden></span>
         <label class="check">
           <input type="checkbox" id="amend">
           <span data-t="Amend the last commit"></span>
