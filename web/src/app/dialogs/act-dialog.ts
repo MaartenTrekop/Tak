@@ -44,7 +44,9 @@ const CHECK_ICON: Record<CheckKind, IconName> = { ok: 'check', warn: 'warn', bad
         @case ('text') {
           <div class="field">
             <label [for]="'dlg-' + b.key" class="small strong">{{ b.label }}</label>
-            <input [id]="'dlg-' + b.key" type="text" [class.mono]="b.mono" [value]="form()[b.key] || ''" autocomplete="off" spellcheck="false" [attr.placeholder]="b.placeholder || null" (input)="set(b.key, $any($event.target).value)">
+            <input [id]="'dlg-' + b.key" type="text" [class.mono]="b.mono" [value]="form()[b.key] || ''" autocomplete="off" spellcheck="false" [attr.placeholder]="b.placeholder || null"
+              [attr.aria-describedby]="b.suggest ? 'dlg-' + b.key + '-suggest' : null" (input)="typed(b, $event)" (keydown)="complete(b, $event)">
+            @if (b.suggest) {<span [id]="'dlg-' + b.key + '-suggest'" class="small muted" aria-live="polite" [textContent]="suggestText(b)"></span>}
             @if (b.hint) {<span class="small muted">{{ b.hint }}</span>}
           </div>
         }
@@ -134,6 +136,33 @@ export class ActDialog {
   protected set(key: string, value: unknown): void {
     this.dialogs.form[key] = value;
     this.dialogs.draw();
+  }
+
+  protected typed(b: Extract<Block, { k: 'text' }>, event: Event): void {
+    const el = event.target as HTMLInputElement;
+    if (b.noSpaces && /\s/.test(el.value)) {
+      const caret = el.selectionStart;
+      el.value = el.value.replace(/\s/g, '-');
+      if (caret != null) el.setSelectionRange(caret, caret);
+    }
+    this.set(b.key, el.value);
+  }
+
+  protected suggestText(b: Extract<Block, { k: 'text' }>): string {
+    const next = b.suggest && b.suggest(this.dialogs.form[b.key] || '');
+    return next ? this.t('Press Tab for {folder}', { folder: next }) : '';
+  }
+
+  /// Tab neemt de aanvulling over; zonder aanvulling gaat Tab gewoon naar het volgende veld.
+  protected complete(b: Extract<Block, { k: 'text' }>, event: KeyboardEvent): void {
+    if (!b.suggest || event.key !== 'Tab' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+    const el = event.target as HTMLInputElement;
+    const next = b.suggest(el.value);
+    if (!next) return;
+    event.preventDefault();
+    el.value = next;
+    el.setSelectionRange(next.length, next.length);
+    this.set(b.key, next);
   }
 
   /// Invoer die niets anders verandert.

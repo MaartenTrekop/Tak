@@ -21,7 +21,13 @@ export interface Btn {
 export type Block =
   | { k: 'p'; text: string; cls?: string }
   | { k: 'h3'; text: string }
-  | { k: 'text'; label: string; key: string; mono?: boolean; placeholder?: string; hint?: string }
+  | {
+      k: 'text'; label: string; key: string; mono?: boolean; placeholder?: string; hint?: string;
+      /// Spaties worden meteen een streepje (voor namen van branches).
+      noSpaces?: boolean;
+      /// Een aanvulling op wat er staat; Tab neemt hem over.
+      suggest?: (value: string) => string | null;
+    }
   | { k: 'tick'; label: string; key: string; hint?: string; disabled?: boolean }
   | { k: 'radio'; name: string; key: string; value: string; label: string; hint?: string; danger?: boolean }
   | { k: 'select'; id: string; label: string; key: string; options: { value: string; label: string }[] }

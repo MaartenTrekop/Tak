@@ -565,6 +565,7 @@ Object.assign(NOTICES.nl, {
 });
 Object.assign(NL, {
   'Remove {name}…': '{name} verwijderen…',
+  'Press Tab for {folder}': 'Druk op Tab voor {folder}',
   'The tick under the commit message that adds to the last commit.': 'Het vinkje onder het commitbericht waarmee je aan de laatste commit toevoegt.',
   'What to put aside': 'Wat zet je opzij',
   'All changes': 'Alle wijzigingen',

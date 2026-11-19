@@ -15,7 +15,7 @@ import { Conflicts } from '../pages/conflicts/conflicts.service';
 import { Inspect } from '../pages/inspect/inspect.service';
 import { Pipelines } from '../pages/pipelines/pipelines.service';
 import { Terminals } from '../pages/terminal/terminals.service';
-import { baseName } from '../shared/format';
+import { baseName, shortName } from '../shared/format';
 import { Block, Check, DialogForm, Dialogs } from './dialogs.service';
 
 type CommitRef = Pick<Commit, 'id' | 'shortId' | 'subject'>;
@@ -64,6 +64,31 @@ export class Manage {
 
   // ---------- Branches ----------
 
+  /// Een map die al in gebruik is voor branches, zoals 'feature/' of 'feature/team-a/', als
+  /// aanvulling op wat je typt. Alleen het deel dat je nu typt wordt aangevuld; daarna de volgende
+  /// map. Bij meerdere keuzes wint de map met de meeste branches.
+  readonly folderSuggestion = (typed: string): string | null => {
+    const snap = this.store.snap();
+    if (!typed || !snap) return null;
+    const names = new Set(snap.branches.filter((b) => !b.name.endsWith('/HEAD')).map(shortName));
+    const counts = new Map<string, number>();
+    for (const name of names) {
+      const parts = name.split('/');
+      for (let i = 1; i < parts.length; i++) {
+        const prefix = `${parts.slice(0, i).join('/')}/`;
+        counts.set(prefix, (counts.get(prefix) || 0) + 1);
+      }
+    }
+    const depth = typed.split('/').length;
+    const lower = typed.toLowerCase();
+    let best: { prefix: string; n: number } | null = null;
+    for (const [prefix, n] of counts) {
+      if (prefix.split('/').length - 1 !== depth || prefix.length <= typed.length || !prefix.toLowerCase().startsWith(lower)) continue;
+      if (!best || n > best.n || (n === best.n && prefix < best.prefix)) best = { prefix, n };
+    }
+    return best ? best.prefix : null;
+  };
+
   private startOptions(extra: { value: string; label: string } | null) {
     const t = this.t;
     const snap = this.store.snap()!;
@@ -85,7 +110,7 @@ export class Manage {
     const form = { name: '', start: start || (options[0] && options[0].value) || 'HEAD', checkout: true, publish: false };
     d.open(t('New branch'), (f) => ({
       body: [
-        { k: 'text', label: t('Name'), key: 'name', mono: true, placeholder: 'feature/team/topic',
+        { k: 'text', label: t('Name'), key: 'name', mono: true, placeholder: 'feature/team/topic', noSpaces: true, suggest: this.folderSuggestion,
           hint: t('Start with feature/, bugfix/ or release/ and your team, so it lands in the right group.') },
         { k: 'select', id: 'dlg-start', label: t('Start from'), key: 'start', options },
         { k: 'tick', label: t('Check it out right away'), key: 'checkout' },
@@ -115,7 +140,7 @@ export class Manage {
     const d = this.dialogs;
     d.open(t('Rename branch'), (f) => ({
       body: [
-        { k: 'text', label: t('New name'), key: 'name', mono: true },
+        { k: 'text', label: t('New name'), key: 'name', mono: true, noSpaces: true, suggest: this.folderSuggestion },
         b.upstream ? { k: 'tick', label: t('Rename it on the remote too'), key: 'remote',
           hint: t('Pushes the new name, deletes {upstream} and sets the upstream. Others who have the old name checked out need to fetch again.', { upstream: b.upstream }) } : null,
       ],
