@@ -3269,14 +3269,67 @@
         h('span', { class: 'col tight' }, h('span', { text }), detail ? h('span', { class: 'small muted', text: detail }) : null, extra || null))));
   }
 
+  // opts.noSpaces: spaties worden meteen een streepje (voor namen van branches).
+  // opts.suggest: geeft bij de invoer een aanvulling; Tab neemt hem over.
   function textField(label, key, opts = {}) {
+    const suggestText = (value) => {
+      const next = opts.suggest && opts.suggest(value);
+      return next ? t('Press Tab for {folder}', { folder: next }) : '';
+    };
+    const input = h('input', {
+      id: `dlg-${key}`, type: 'text', class: opts.mono ? 'mono' : null, value: dlg.form[key] || '', autocomplete: 'off', spellcheck: 'false',
+      placeholder: opts.placeholder || null,
+      'aria-describedby': opts.suggest ? `dlg-${key}-suggest` : null,
+      oninput: (e) => {
+        const el = e.target;
+        if (opts.noSpaces && /\s/.test(el.value)) {
+          const caret = el.selectionStart;
+          el.value = el.value.replace(/\s/g, '-');
+          if (caret != null) el.setSelectionRange(caret, caret);
+        }
+        dlg.form[key] = el.value;
+        if (opts.suggest) $(`dlg-${key}-suggest`).textContent = suggestText(el.value);
+        if (opts.live) drawDialogButtons();
+      },
+      onkeydown: (e) => {
+        if (!opts.suggest || e.key !== 'Tab' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+        const next = opts.suggest(e.target.value);
+        if (!next) return;
+        e.preventDefault();
+        e.target.value = next;
+        e.target.setSelectionRange(next.length, next.length);
+        e.target.dispatchEvent(new Event('input'));
+      },
+    });
     return h('div', { class: 'field' },
       h('label', { for: `dlg-${key}`, class: 'small strong', text: label }),
-      h('input', {
-        id: `dlg-${key}`, type: 'text', class: opts.mono ? 'mono' : null, value: dlg.form[key] || '', autocomplete: 'off', spellcheck: 'false',
-        placeholder: opts.placeholder || null, oninput: (e) => { dlg.form[key] = e.target.value; if (opts.live) drawDialogButtons(); },
-      }),
+      input,
+      opts.suggest ? h('span', { id: `dlg-${key}-suggest`, class: 'small muted', 'aria-live': 'polite', text: suggestText(dlg.form[key] || '') }) : null,
       opts.hint ? h('span', { class: 'small muted', text: opts.hint }) : null);
+  }
+
+  /// Een map die al in gebruik is voor branches, zoals 'feature/' of 'feature/team-a/', als
+  /// aanvulling op wat je typt. Alleen het deel dat je nu typt wordt aangevuld; daarna de volgende
+  /// map. Bij meerdere keuzes wint de map met de meeste branches.
+  function folderSuggestion(typed) {
+    if (!typed || !state.snap) return null;
+    const names = new Set(state.snap.branches.filter((b) => !b.name.endsWith('/HEAD')).map(shortName));
+    const counts = new Map();
+    for (const name of names) {
+      const parts = name.split('/');
+      for (let i = 1; i < parts.length; i++) {
+        const prefix = `${parts.slice(0, i).join('/')}/`;
+        counts.set(prefix, (counts.get(prefix) || 0) + 1);
+      }
+    }
+    const depth = typed.split('/').length;
+    const lower = typed.toLowerCase();
+    let best = null;
+    for (const [prefix, n] of counts) {
+      if (prefix.split('/').length - 1 !== depth || prefix.length <= typed.length || !prefix.toLowerCase().startsWith(lower)) continue;
+      if (!best || n > best.n || (n === best.n && prefix < best.prefix)) best = { prefix, n };
+    }
+    return best ? best.prefix : null;
   }
 
   function drawDialogButtons() {
@@ -3330,7 +3383,7 @@
     const form = { name: '', start: start || (options[0] && options[0].value) || 'HEAD', checkout: true, publish: false };
     openDialog(t('New branch'), (f) => ({
       body: [
-        textField(t('Name'), 'name', { mono: true, placeholder: 'feature/team/topic', live: true,
+        textField(t('Name'), 'name', { mono: true, placeholder: 'feature/team/topic', live: true, noSpaces: true, suggest: folderSuggestion,
           hint: t('Start with feature/, bugfix/ or release/ and your team, so it lands in the right group.') }),
         h('div', { class: 'field' },
           h('label', { for: 'dlg-start', class: 'small strong', text: t('Start from') }),
@@ -3361,7 +3414,7 @@
     const form = { name: b.name, remote: !!b.upstream };
     openDialog(t('Rename branch'), (f) => ({
       body: [
-        textField(t('New name'), 'name', { mono: true, live: true }),
+        textField(t('New name'), 'name', { mono: true, live: true, noSpaces: true, suggest: folderSuggestion }),
         b.upstream ? tickField(t('Rename it on the remote too'), 'remote',
           t('Pushes the new name, deletes {upstream} and sets the upstream. Others who have the old name checked out need to fetch again.', { upstream: b.upstream })) : null,
       ],
