@@ -182,7 +182,8 @@ De profielen staan in `~/.config/tak/accounts` (of in het bestand uit `TAK_CONFI
 - `src/accounts.rs`: profielen, de koppeling van een repository aan een account en de keuze welk account een repository bij het openen krijgt
 - `src/github/`: de client voor GitHub Actions (feature `github`); `app/src/pipelines.rs` bewaart het token en koppelt de client aan het scherm
 - `app/`: het programma met venster; een dunne laag Tauri-commando's bovenop de bibliotheek, per onderwerp een bestand (`repo.rs`, `accounts.rs`, `manage.rs`, `rules.rs`, `terminal.rs`, …)
-- `ui/`: het scherm (HTML, CSS en JavaScript zonder bouwstap); `i18n.js` bevat de teksten, `app.js` de rest
+- `web/`: het scherm, in Angular (TypeScript); bouwen met `npm run build` in `web/`, het venster neemt `web/dist` mee. Zie `web/MIGRATIE.md`
+- `ui/`: het oude scherm zonder bouwstap; nog gebruikt door de rooktest en het script voor de schermafdrukken
 - `uitest/`: rooktest van het scherm met een nagebootste Rust-kant
 - `src/main.rs`: kleine opdrachtregel om de git-laag te proberen
 - `tests/`: integratietests tegen een echte, tijdelijke repository en een echt accountbestand

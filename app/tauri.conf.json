@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Tak (Angular)",
+  "productName": "Tak",
   "version": "3.5.0",
-  "identifier": "nl.tak.gitclient.angular",
+  "identifier": "nl.tak.gitclient",
   "build": {
     "frontendDist": "../web/dist"
   },
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Tak (Angular)",
+        "title": "Tak",
         "width": 1320,
         "height": 880,
         "minWidth": 760,
