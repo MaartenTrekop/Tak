@@ -45,12 +45,8 @@ jobs:
           npm run build
       - name: Testhulpmiddelen installeren
         run: npm ci
-      - name: Scherm testen met een nagebootste Rust-kant (ui/)
+      - name: Scherm testen met een nagebootste Rust-kant
         run: npm test
-      - name: Dezelfde rooktest tegen het Angular-scherm (web/)
-        run: npm test
-        env:
-          TAK_UI: web
 
   venster:
     name: Programma met venster bouwen (windows)

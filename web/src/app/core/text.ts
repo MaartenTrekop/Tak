@@ -1,6 +1,6 @@
 // De teksten van Tak. Het scherm is standaard Engels: NL vertaalt de Engelse teksten,
 // NOTICES zet de vaste codes van de Rust-kant om naar een zin per taal.
-// (Overgenomen uit ui/i18n.js; alleen gegevens.)
+// (Alleen gegevens.)
 
 export const NL: Record<string, string> = {
   'No repository': 'Geen repository',

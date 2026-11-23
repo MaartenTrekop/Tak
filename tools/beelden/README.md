@@ -1,6 +1,6 @@
 # Schermafdrukken voor de productsite
 
-`maak.py` maakt de beelden in `docs/beelden/`. Het opent het echte scherm uit `ui/` in een browser. De Rust-kant wordt nagebootst met `mock.js`, met verzonnen voorbeeldgegevens, en het script klikt naar elk scherm.
+`maak.py` maakt de beelden in `docs/beelden/`. Het opent het echte scherm (de build in `web/dist`, eerst `npm run build` in `web/`) in een browser. De Rust-kant wordt nagebootst met `mock.js`, met verzonnen voorbeeldgegevens, en het script klikt naar elk scherm.
 
 ## Gebruik
 
@@ -23,4 +23,4 @@ De schermen zijn `history`, `history-light`, `commit`, `cleanup`, `conflicts`, `
 
 ## Wanneer opnieuw maken
 
-Maak de beelden opnieuw na een release die het scherm verandert, en commit ze samen met die release. Gaat er iets mis omdat een knop of id in `ui/` anders heet, pas dan `naar_scherm` in `maak.py` aan. Nieuwe gegevens, bijvoorbeeld een extra branch, zet je in `mock.js`.
+Maak de beelden opnieuw na een release die het scherm verandert, en commit ze samen met die release. Gaat er iets mis omdat een knop of id in `web/` anders heet, pas dan `naar_scherm` in `maak.py` aan. Nieuwe gegevens, bijvoorbeeld een extra branch, zet je in `mock.js`.

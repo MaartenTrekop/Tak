@@ -1,18 +1,11 @@
-# Het scherm in Angular (web/)
+# Het scherm (web/)
 
-Branch `angular`. Eerst testen en vergelijken; pas samenvoegen met main als de gebruiker dat zegt.
+Het scherm van Tak, in Angular (TypeScript). Tot november 2026 was het een los script zonder
+bouwstap (`ui/`); op 23 november 2026 is deze versie het scherm geworden en is `ui/` weggehaald.
 
-## Stand (18 november 2026)
-
-- Alles uit `ui/app.js` is overgezet: dezelfde pagina's, vensters, menu's, sneltoetsen en teksten.
-- De rooktest (`uitest/smoke.mjs`, 321 nagebootste commando's) slaagt ongewijzigd tegen beide
-  schermen: `npm test` voor `ui/`, `TAK_UI=web npm test` voor `web/` (na `npm run build` in `web/`).
-- Schermafdrukken van beide versies met dezelfde nagebootste gegevens zijn gelijk.
-- Op deze branch bouwt Tauri `web/dist` als **"Tak (Angular)"** (eigen naam en id), zodat het naast
-  de gewone Tak te installeren is. Bij samenvoegen: naam, id en titel in `app/tauri.conf.json` terug
-  naar "Tak" / `nl.tak.gitclient`, en `ui/` weghalen.
-- `.github/workflows/testversie.yml` maakt bij elke push naar `angular` een voorlopige release
-  `angular-testversie` met de Windows-installer en het losse programma.
+- Bouwen: `npm ci` en `npm run build` in `web/`. Tauri neemt `web/dist` mee (`app/tauri.conf.json`).
+- Testen: na het bouwen `npm test` in `uitest/` (rooktest met een nagebootste Rust-kant).
+- Schermafdrukken voor de site: `python tools/beelden/maak.py`, ook na het bouwen.
 
 ## Opbouw
 
@@ -29,7 +22,7 @@ Branch `angular`. Eerst testen en vergelijken; pas samenvoegen met main als de g
 
 ## Afspraken
 
-- Taal werkt precies als in `ui/`: de Engelse tekst is de sleutel, `NL` vertaalt, `NOTICES` per code,
+- Taal: de Engelse tekst is de sleutel, `NL` vertaalt, `NOTICES` per code,
   `{plek}` invullen, en wisselen werkt meteen. Geen Angular i18n of bibliotheek.
 - Elke handeling tekent meteen bij (`SyncEvents`, een plugin voor Angular-events). Zo ziet code die
   direct na een klik het scherm leest (focus, de rooktest) al het nieuwe scherm.

@@ -1,9 +1,9 @@
 """Maakt de schermafdrukken voor de productsite (docs/beelden/*.webp).
 
-Opent het echte scherm uit ui/ in een browser, met een nagebootste Rust-kant
+Opent het echte scherm (de build in web/dist) in een browser, met een nagebootste Rust-kant
 (mock.js) en voorbeeldgegevens, en klikt naar elk scherm.
 
-Gebruik (vanuit de map van de repository):
+Gebruik (vanuit de map van de repository, na `npm run build` in web/):
     pip install playwright pillow
     python -m playwright install chromium     # alleen nodig zonder eigen Chrome
     python tools/beelden/maak.py               # alle schermen
@@ -13,9 +13,12 @@ Met de omgevingsvariabele CHROME kies je een eigen Chrome of Edge, bijvoorbeeld
 CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe".
 """
 
+import functools
 import io
 import os
 import sys
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from PIL import Image
@@ -23,7 +26,7 @@ from playwright.sync_api import sync_playwright
 
 HIER = Path(__file__).resolve().parent
 REPO = HIER.parent.parent
-UI = (REPO / 'ui' / 'index.html').as_uri()
+DIST = REPO / 'web' / 'dist'
 MOCK = HIER / 'mock.js'
 UIT = REPO / 'docs' / 'beelden'
 
@@ -85,7 +88,14 @@ def naar_scherm(pg, naam):
 
 def main():
     schermen = sys.argv[1:] or SCHERMEN
+    if not (DIST / 'index.html').exists():
+        raise SystemExit('web/dist ontbreekt: bouw eerst het scherm met `npm run build` in web/.')
     UIT.mkdir(parents=True, exist_ok=True)
+    # Het scherm is een module; die laadt een browser niet vanaf file://, dus een kleine lokale server.
+    stil = type('Stil', (SimpleHTTPRequestHandler,), {'log_message': lambda *a: None})
+    server = ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(stil, directory=str(DIST)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    ui = f'http://127.0.0.1:{server.server_port}/index.html'
     with sync_playwright() as p:
         chrome = os.environ.get('CHROME')
         browser = p.chromium.launch(executable_path=chrome) if chrome else p.chromium.launch()
@@ -101,7 +111,7 @@ def main():
             }} catch (e) {{}}""")
             pg = ctx.new_page()
             pg.on('pageerror', lambda e: print('Fout in het scherm:', e))
-            pg.goto(UI)
+            pg.goto(ui)
             pg.wait_for_timeout(300)
             pg.click('#welcome-open')
             pg.wait_for_timeout(600)

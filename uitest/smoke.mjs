@@ -1,4 +1,4 @@
-// Rooktest van het scherm. Laadt ui/index.html in jsdom, vervangt de Rust-kant
+// Rooktest van het scherm. Laadt de build in web/dist in jsdom, vervangt de Rust-kant
 // door een nagebootste `invoke` en controleert wat er op het scherm komt en
 // welke commando's het scherm terugstuurt.
 
@@ -9,11 +9,14 @@ import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-// Standaard het scherm in ui/. Met TAK_UI=web de Angular-build in web/dist; jsdom draait geen
-// modules, dus die wordt als gewoon script geladen (de bundel heeft geen import of export).
+// jsdom draait geen modules, dus de bundel wordt als gewoon script geladen (hij heeft geen import
+// of export). Eerst bouwen: `npm run build` in web/.
 const page = (() => {
-  if (process.env.TAK_UI !== 'web') return path.join(here, '..', 'ui', 'index.html');
   const dist = path.join(here, '..', 'web', 'dist');
+  if (!fs.existsSync(path.join(dist, 'main.js'))) {
+    console.error('web/dist ontbreekt: bouw eerst het scherm met `npm run build` in web/.');
+    process.exit(1);
+  }
   const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8').replace(' type="module"', '');
   const test = path.join(dist, 'index.test.html');
   fs.writeFileSync(test, html);
