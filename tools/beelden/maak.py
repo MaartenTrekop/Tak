@@ -30,7 +30,7 @@ UIT = REPO / 'docs' / 'beelden'
 # Zelfde maat als het ontwerp (16:10).
 VENSTER = {'width': 1984, 'height': 1240}
 SCHERMEN = ['history', 'history-light', 'commit', 'cleanup', 'conflicts', 'pipelines', 'rules']
-BRANCH = 'feature/CICD-17755-account-memory'
+BRANCH = 'feature/TRAIL-142-offline-maps'
 
 
 def klik_menu(pg, branch, begin):
@@ -62,10 +62,10 @@ def naar_scherm(pg, naam):
         klik_menu(pg, 'main', 'Merge into')
         pg.wait_for_timeout(500)
         pg.evaluate("""window.__setSnap({
-            operation: { kind: 'merge', conflicts: ['src/app/accounts/workspace.ts'], step: null, steps: null, message: '' },
+            operation: { kind: 'merge', conflicts: ['src/map/offline-store.ts'], step: null, steps: null, message: '' },
             changes: [
-              { path: 'src/app/accounts/workspace.ts', originalPath: null, staged: null, unstaged: 'modified', conflicted: true },
-              { path: 'src/app/accounts/remember.ts', originalPath: null, staged: 'added', unstaged: null, conflicted: false },
+              { path: 'src/map/offline-store.ts', originalPath: null, staged: null, unstaged: 'modified', conflicted: true },
+              { path: 'src/map/regions.ts', originalPath: null, staged: 'added', unstaged: null, conflicted: false },
             ] })""")
         klik_knop(pg, '#act-buttons', 'Merge')
         pg.wait_for_timeout(900)
@@ -96,7 +96,7 @@ def main():
             ctx = browser.new_context(viewport=VENSTER, device_scale_factor=1)
             ctx.add_init_script(path=str(MOCK))
             ctx.add_init_script(script=f"""try {{
-                localStorage.setItem('tak.account', JSON.stringify('werk'));
+                localStorage.setItem('tak.account', JSON.stringify('personal'));
                 localStorage.setItem('tak.theme', JSON.stringify('{thema}'));
             }} catch (e) {{}}""")
             pg = ctx.new_page()

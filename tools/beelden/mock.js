@@ -12,21 +12,21 @@
   };
   // Twee lanes: 0 = feature-branch, 1 = main.
   const commits = [
-    c('CICD-17755 Remember the last used account per repository', 'Maarten Trekop', 4, 0, { isHead: true, branches: ['feature/CICD-17755-account-memory', 'origin/feature/CICD-17755-account-memory'], joins: [], through: [] }),
-    c('CICD-17755 Show the linked account in the top bar', 'Maarten Trekop', 52, 0, { through: [1] }),
-    c('Merge pull request #214 from feature/CICD-17790-export', 'Jolijn van Huffelen', 95, 1, { branches: ['main', 'origin/main'], joins: [], through: [0], parentLanes: [1] }),
-    c('CICD-17755 Store the account id with the workspace', 'Maarten Trekop', 130, 0, { through: [1] }),
-    c('CICD-17790 Export the overview as CSV', 'Sanne de Vries', 240, 1, { through: [0] }),
-    c('CICD-17790 Add a column chooser to the export', 'Sanne de Vries', 300, 1, { through: [0] }),
-    c('CICD-17755 Extract the account picker into its own component', 'Maarten Trekop', 1440, 0, { through: [1], parentLanes: [1] }),
-    c('Release 4.2.0', 'Ruben Bakker', 2900, 1, { tags: ['v4.2.0'] }),
-    c('Bump dependencies', 'Ruben Bakker', 3000, 1),
-    c('CICD-17702 Fix rounding in the interest calculation', 'Daan Visser', 4400, 1),
-    c('CICD-17698 Validate the postcode before lookup', 'Jolijn van Huffelen', 5800, 1),
-    c('CICD-17681 Faster loading of the dossier list', 'Daan Visser', 7300, 1),
-    c('Merge pull request #205 from bugfix/CICD-17660-null-check', 'Ruben Bakker', 8700, 1),
-    c('CICD-17660 Null check on an empty applicant', 'Sanne de Vries', 9000, 1),
-    c('Release 4.1.0', 'Ruben Bakker', 11500, 1, { tags: ['v4.1.0'] }),
+    c('TRAIL-142 Cache map tiles for offline use', 'Maarten Trekop', 4, 0, { isHead: true, branches: ['feature/TRAIL-142-offline-maps', 'origin/feature/TRAIL-142-offline-maps'], joins: [], through: [] }),
+    c('TRAIL-142 Show the offline status in the top bar', 'Maarten Trekop', 52, 0, { through: [1] }),
+    c('Merge pull request #87 from feature/TRAIL-131-elevation', 'Lotte Jansen', 95, 1, { branches: ['main', 'origin/main'], joins: [], through: [0], parentLanes: [1] }),
+    c('TRAIL-142 Store downloaded regions per device', 'Maarten Trekop', 130, 0, { through: [1] }),
+    c('TRAIL-131 Draw the elevation profile under the map', 'Noah Smit', 240, 1, { through: [0] }),
+    c('TRAIL-131 Add a distance scale to the profile', 'Noah Smit', 300, 1, { through: [0] }),
+    c('TRAIL-142 Move the tile loader into its own module', 'Maarten Trekop', 1440, 0, { through: [1], parentLanes: [1] }),
+    c('Release 2.3.0', 'Eva de Boer', 2900, 1, { tags: ['v2.3.0'] }),
+    c('Bump dependencies', 'Eva de Boer', 3000, 1),
+    c('TRAIL-125 Fix distance rounding on long routes', 'Finn Mulder', 4400, 1),
+    c('TRAIL-120 Validate GPX files before import', 'Lotte Jansen', 5800, 1),
+    c('TRAIL-118 Faster loading of saved routes', 'Finn Mulder', 7300, 1),
+    c('Merge pull request #79 from bugfix/TRAIL-110-empty-route', 'Eva de Boer', 8700, 1),
+    c('TRAIL-110 Handle a route without waypoints', 'Noah Smit', 9000, 1),
+    c('Release 2.2.0', 'Eva de Boer', 11500, 1, { tags: ['v2.2.0'] }),
   ];
   // Bovenste commit staat op lane 0 met een lijn naar main op lane 1 die nog niet begonnen is.
   commits[0].through = [];
@@ -37,80 +37,80 @@
     name, remote, upstream: remote ? null : 'origin/' + name, tracking: remote ? 'none' : 'counts', ahead, behind, isHead, time: ago(min), subject: '',
   });
   const branches = [
-    br('feature/CICD-17755-account-memory', 0, 0, 4, false, true),
+    br('feature/TRAIL-142-offline-maps', 0, 0, 4, false, true),
     br('main', 0, 2, 95),
-    br('feature/team-hypotheken/CICD-17802-search', 1, 0, 400),
-    br('feature/team-hypotheken/CICD-17811-dossier-filter', 3, 1, 700),
-    br('feature/team-betalen/CICD-17790-export', 0, 0, 240),
-    br('bugfix/CICD-17820-null-applicant', 1, 0, 180),
-    br('release/4.2', 0, 0, 2900),
+    br('feature/maps/TRAIL-150-place-search', 1, 0, 400),
+    br('feature/maps/TRAIL-153-route-filter', 3, 1, 700),
+    br('feature/app/TRAIL-131-elevation', 0, 0, 240),
+    br('bugfix/TRAIL-157-empty-waypoint', 1, 0, 180),
+    br('release/2.3', 0, 0, 2900),
     br('origin/main', 0, 0, 95, true),
-    br('origin/feature/CICD-17755-account-memory', 0, 0, 4, true),
-    br('origin/feature/team-hypotheken/CICD-17802-search', 0, 0, 400, true),
-    br('origin/feature/team-hypotheken/CICD-17840-rates', 0, 0, 90, true),
-    br('origin/feature/team-betalen/CICD-17790-export', 0, 0, 240, true),
-    br('origin/release/4.2', 0, 0, 2900, true),
+    br('origin/feature/TRAIL-142-offline-maps', 0, 0, 4, true),
+    br('origin/feature/maps/TRAIL-150-place-search', 0, 0, 400, true),
+    br('origin/feature/maps/TRAIL-160-weather-layer', 0, 0, 90, true),
+    br('origin/feature/app/TRAIL-131-elevation', 0, 0, 240, true),
+    br('origin/release/2.3', 0, 0, 2900, true),
   ];
   const accounts = [
-    { id: 'werk', name: 'Maarten Trekop', email: 'maarten@werk.example', provider: 'github', sshKey: '~/.ssh/id_werk', username: 'mtrekop' },
-    { id: 'prive', name: 'Maarten Trekop', email: 'maarten@prive.example', provider: 'github', sshKey: '~/.ssh/id_ed25519', username: 'MaartenTrekop' },
+    { id: 'personal', name: 'Maarten Trekop', email: 'maarten@example.com', provider: 'github', sshKey: '~/.ssh/id_ed25519', username: 'MaartenTrekop' },
+    { id: 'opensource', name: 'Maarten Trekop', email: 'maarten@users.example.org', provider: 'github', sshKey: '~/.ssh/id_oss', username: 'mtrekop' },
   ];
   const baseSnap = {
-    root: 'C:/Users/maarten/repos/hypotheken-portaal', name: 'hypotheken-portaal', branch: 'feature/CICD-17755-account-memory',
-    upstream: 'origin/feature/CICD-17755-account-memory', ahead: 0, behind: 0, hasRemote: true,
+    root: 'C:/Users/maarten/projects/trailmap', name: 'trailmap', branch: 'feature/TRAIL-142-offline-maps',
+    upstream: 'origin/feature/TRAIL-142-offline-maps', ahead: 0, behind: 0, hasRemote: true,
     changes: [
-      { path: 'src/app/accounts/account-picker.ts', originalPath: null, staged: 'modified', unstaged: null, conflicted: false },
-      { path: 'src/app/accounts/workspace.ts', originalPath: null, staged: 'modified', unstaged: 'modified', conflicted: false },
-      { path: 'src/app/accounts/remember.ts', originalPath: null, staged: null, unstaged: 'untracked', conflicted: false },
-      { path: 'src/app/top-bar/top-bar.html', originalPath: null, staged: null, unstaged: 'modified', conflicted: false },
-      { path: 'src/app/legacy/session.ts', originalPath: null, staged: null, unstaged: 'deleted', conflicted: false },
+      { path: 'src/map/tile-cache.ts', originalPath: null, staged: 'modified', unstaged: null, conflicted: false },
+      { path: 'src/map/offline-store.ts', originalPath: null, staged: 'modified', unstaged: 'modified', conflicted: false },
+      { path: 'src/map/regions.ts', originalPath: null, staged: null, unstaged: 'untracked', conflicted: false },
+      { path: 'src/ui/top-bar.html', originalPath: null, staged: null, unstaged: 'modified', conflicted: false },
+      { path: 'src/legacy/tiles-v1.ts', originalPath: null, staged: null, unstaged: 'deleted', conflicted: false },
     ],
     branches, commits,
-    stashes: [{ index: 0, id: 'f'.repeat(40), time: ago(200), message: 'On feature/CICD-17755-account-memory: Safety copy before discard' }],
+    stashes: [{ index: 0, id: 'f'.repeat(40), time: ago(200), message: 'On feature/TRAIL-142-offline-maps: Safety copy before discard' }],
     operation: null,
-    accountId: 'werk', identityName: 'Maarten Trekop', identityEmail: 'maarten@werk.example', accounts, suggested: [],
+    accountId: 'personal', identityName: 'Maarten Trekop', identityEmail: 'maarten@example.com', accounts, suggested: [],
   };
   let snap = baseSnap;
   window.__setSnap = (o) => { snap = { ...baseSnap, ...o }; };
 
   const diff = {
     lines: [
-      { kind: 'hunk', text: '@@ -12,9 +12,14 @@ export class WorkspaceStore {' },
-      { kind: 'context', text: '  private readonly key = "tak.workspaces";' },
+      { kind: 'hunk', text: '@@ -12,9 +12,14 @@ export class OfflineStore {' },
+      { kind: 'context', text: '  private readonly db = openTileDb("trailmap");' },
       { kind: 'context', text: '' },
-      { kind: 'removed', text: '  open(repo: string) {' },
-      { kind: 'removed', text: '    this.current = repo;' },
-      { kind: 'added', text: '  open(repo: string, account: AccountId) {' },
-      { kind: 'added', text: '    this.current = repo;' },
-      { kind: 'added', text: '    const ws = this.byAccount.get(account) ?? emptyWorkspace();' },
-      { kind: 'added', text: '    ws.lastRepo = repo;' },
-      { kind: 'added', text: '    this.byAccount.set(account, ws);' },
-      { kind: 'added', text: '    this.save();' },
+      { kind: 'removed', text: '  save(region: Region) {' },
+      { kind: 'removed', text: '    this.regions.add(region.id);' },
+      { kind: 'added', text: '  async save(region: Region, device: DeviceId) {' },
+      { kind: 'added', text: '    this.regions.add(region.id);' },
+      { kind: 'added', text: '    const list = this.byDevice.get(device) ?? [];' },
+      { kind: 'added', text: '    list.push(region.id);' },
+      { kind: 'added', text: '    this.byDevice.set(device, list);' },
+      { kind: 'added', text: '    await this.db.put(region.tiles);' },
       { kind: 'context', text: '  }' },
       { kind: 'context', text: '' },
-      { kind: 'context', text: '  restore(account: AccountId): Workspace | null {' },
-      { kind: 'removed', text: '    return null;' },
-      { kind: 'added', text: '    return this.byAccount.get(account) ?? null;' },
+      { kind: 'context', text: '  regionsFor(device: DeviceId): RegionId[] {' },
+      { kind: 'removed', text: '    return [];' },
+      { kind: 'added', text: '    return this.byDevice.get(device) ?? [];' },
       { kind: 'context', text: '  }' },
     ],
     added: 7, removed: 3, binary: false, truncated: false,
   };
 
   const cleanupCommits = [
-    { s: 'fixup! CICD-17755 Store the account id with the workspace', m: 4, f: 3 },
+    { s: 'fixup! TRAIL-142 Store downloaded regions per device', m: 4, f: 3 },
     { s: 'WIP', m: 20 },
-    { s: 'CICD-17755 Remember the last used account per repository', m: 40 },
-    { s: 'CICD-17755 Show the linked account in the top bar', m: 52 },
+    { s: 'TRAIL-142 Cache map tiles for offline use', m: 40 },
+    { s: 'TRAIL-142 Show the offline status in the top bar', m: 52 },
     { s: 'typo', m: 60 },
-    { s: 'CICD-17755 Store the account id with the workspace', m: 130 },
+    { s: 'TRAIL-142 Store downloaded regions per device', m: 130 },
   ].map((x, i) => ({ id: String(i + 1).repeat(40), shortId: String(i + 1).repeat(7), subject: x.s, message: x.s, author: 'Maarten Trekop', time: ago(x.m), pushed: i >= 5, fixupOf: x.f != null ? String(6).repeat(40) : null, squash: false }));
   const cleanupInfo = { branch: baseSnap.branch, base: '0'.repeat(40), tip: '1'.repeat(40), dirty: false, commits: cleanupCommits };
 
   const plRuns = [
-    { id: 12, workflow: 'CI', workflowId: 1, title: 'CICD-17755 Remember the last used account per repository', number: 1284, event: 'push', status: 'in_progress', conclusion: null, branch: baseSnap.branch, sha: 'a41c9e2', actor: 'mtrekop', createdAt: iso(3), startedAt: iso(3), updatedAt: iso(1), url: '' },
-    { id: 11, workflow: 'CI', workflowId: 1, title: 'CICD-17755 Show the linked account in the top bar', number: 1281, event: 'push', status: 'completed', conclusion: 'failure', branch: baseSnap.branch, sha: '7be03d1', actor: 'mtrekop', createdAt: iso(52), startedAt: iso(52), updatedAt: iso(46), url: '' },
-    { id: 10, workflow: 'Deploy test', workflowId: 2, title: 'Deploy to test', number: 312, event: 'workflow_dispatch', status: 'completed', conclusion: 'success', branch: baseSnap.branch, sha: 'c90d4fe', actor: 'mtrekop', createdAt: iso(140), startedAt: iso(140), updatedAt: iso(131), url: '' },
-    { id: 9, workflow: 'CI', workflowId: 1, title: 'CICD-17755 Store the account id with the workspace', number: 1270, event: 'push', status: 'completed', conclusion: 'success', branch: baseSnap.branch, sha: 'b12aa90', actor: 'mtrekop', createdAt: iso(130), startedAt: iso(130), updatedAt: iso(123), url: '' },
+    { id: 12, workflow: 'CI', workflowId: 1, title: 'TRAIL-142 Cache map tiles for offline use', number: 1284, event: 'push', status: 'in_progress', conclusion: null, branch: baseSnap.branch, sha: 'a41c9e2', actor: 'MaartenTrekop', createdAt: iso(3), startedAt: iso(3), updatedAt: iso(1), url: '' },
+    { id: 11, workflow: 'CI', workflowId: 1, title: 'TRAIL-142 Show the offline status in the top bar', number: 1281, event: 'push', status: 'completed', conclusion: 'failure', branch: baseSnap.branch, sha: '7be03d1', actor: 'MaartenTrekop', createdAt: iso(52), startedAt: iso(52), updatedAt: iso(46), url: '' },
+    { id: 10, workflow: 'Deploy preview', workflowId: 2, title: 'Deploy preview', number: 312, event: 'workflow_dispatch', status: 'completed', conclusion: 'success', branch: baseSnap.branch, sha: 'c90d4fe', actor: 'MaartenTrekop', createdAt: iso(140), startedAt: iso(140), updatedAt: iso(131), url: '' },
+    { id: 9, workflow: 'CI', workflowId: 1, title: 'TRAIL-142 Store downloaded regions per device', number: 1270, event: 'push', status: 'completed', conclusion: 'success', branch: baseSnap.branch, sha: 'b12aa90', actor: 'MaartenTrekop', createdAt: iso(130), startedAt: iso(130), updatedAt: iso(123), url: '' },
   ];
   const plJobs = [
     { id: 101, name: 'Lint', status: 'completed', conclusion: 'success', startedAt: iso(52), completedAt: iso(51), url: '', steps: [] },
@@ -120,7 +120,7 @@
 
   const rules = [
     { id: 'main-ff', name: 'Keep main up to date', action: 'fast-forward', pattern: 'main', base: null, trigger: 'after-fetch', enabled: true },
-    { id: 'feature-merge', name: 'Merge main into my features', action: 'merge-base', pattern: 'feature/CICD-*', base: 'main', trigger: 'after-fetch', enabled: true },
+    { id: 'feature-merge', name: 'Merge main into my features', action: 'merge-base', pattern: 'feature/*', base: 'main', trigger: 'after-fetch', enabled: true },
     { id: 'cleanup', name: 'Clean up merged branches', action: 'cleanup', pattern: 'bugfix/*', base: 'main', trigger: 'manual', enabled: true },
   ];
 
@@ -130,44 +130,44 @@
       case 'scan_repos': return [];
       case 'snapshot': return snap;
       case 'open_repo': return { snapshot: snap, linked: null };
-      case 'repo_account': return { accountId: 'werk', suggested: [] };
+      case 'repo_account': return { accountId: 'personal', suggested: [] };
       case 'list_accounts': return accounts;
       case 'diff_view':
       case 'file_diff': return diff;
       case 'rules_list': return rules;
       case 'rule_run': return args.id === 'feature-merge'
         ? [
-          { branch: 'feature/CICD-17755-account-memory', code: args.apply ? 'merged' : 'would_merge', count: 2, files: [], changed: !!args.apply, blocked: false },
-          { branch: 'feature/CICD-17802-search', code: 'up_to_date', count: 0, files: [], changed: false, blocked: false },
-          { branch: 'feature/CICD-17811-dossier-filter', code: 'conflict', count: 3, files: ['src/app/dossier/filter.ts'], changed: false, blocked: true },
+          { branch: 'feature/TRAIL-142-offline-maps', code: args.apply ? 'merged' : 'would_merge', count: 2, files: [], changed: !!args.apply, blocked: false },
+          { branch: 'feature/maps/TRAIL-150-place-search', code: 'up_to_date', count: 0, files: [], changed: false, blocked: false },
+          { branch: 'feature/maps/TRAIL-153-route-filter', code: 'conflict', count: 3, files: ['src/map/route-filter.ts'], changed: false, blocked: true },
         ]
         : [{ branch: 'main', code: 'fast_forwarded', count: 2, files: [], changed: true, blocked: false }];
-      case 'pipelines_info': return { repo: 'topicus/hypotheken-portaal', accountId: 'werk', hasToken: true };
+      case 'pipelines_info': return { repo: 'MaartenTrekop/trailmap', accountId: 'personal', hasToken: true };
       case 'account_has_token': return true;
       case 'pipelines_runs': return plRuns;
       case 'pipelines_jobs': return plJobs;
       case 'pipelines_log': return { lines: [
         { kind: 'group', text: 'Run npm test' },
-        { kind: 'normal', text: ' PASS  src/app/accounts/account-picker.spec.ts' },
-        { kind: 'normal', text: ' FAIL  src/app/top-bar/top-bar.spec.ts' },
-        { kind: 'error', text: '   ● TopBar › shows the linked account' },
-        { kind: 'normal', text: '     Expected: "werk · GitHub"' },
-        { kind: 'normal', text: '     Received: "prive · GitHub"' },
-        { kind: 'normal', text: 'Tests: 1 failed, 214 passed, 215 total' },
+        { kind: 'normal', text: ' PASS  src/map/tile-cache.spec.ts' },
+        { kind: 'normal', text: ' FAIL  src/ui/top-bar.spec.ts' },
+        { kind: 'error', text: '   ● TopBar › shows the offline badge' },
+        { kind: 'normal', text: '     Expected: "Offline"' },
+        { kind: 'normal', text: '     Received: "Online"' },
+        { kind: 'normal', text: 'Tests: 1 failed, 96 passed, 97 total' },
         { kind: 'error', text: 'Process completed with exit code 1.' },
       ], truncated: false };
-      case 'pipelines_workflows': return [{ id: 1, name: 'CI', path: '.github/workflows/ci.yml' }, { id: 2, name: 'Deploy test', path: '.github/workflows/deploy.yml' }];
+      case 'pipelines_workflows': return [{ id: 1, name: 'CI', path: '.github/workflows/ci.yml' }, { id: 2, name: 'Deploy preview', path: '.github/workflows/deploy.yml' }];
       case 'pipelines_inputs': return null;
       case 'push_state': return { ahead: 0, behind: 0, needsForce: false, overwritten: [], expected: null };
-      case 'merge_check': return { incoming: 4, outgoing: 3, outgoingPushed: 3, conflicts: ['src/app/accounts/workspace.ts'], dirty: false, fastForward: false };
-      case 'merge': return { conflicts: ['src/app/accounts/workspace.ts'] };
+      case 'merge_check': return { incoming: 4, outgoing: 3, outgoingPushed: 3, conflicts: ['src/map/offline-store.ts'], dirty: false, fastForward: false };
+      case 'merge': return { conflicts: ['src/map/offline-store.ts'] };
       case 'conflict_file': return {
         path: args.file, hasOurs: true, hasTheirs: true,
         segments: [
-          { kind: 'text', text: 'export class WorkspaceStore {\n  private readonly key = "tak.workspaces";\n\n', ours: '', base: null, theirs: '', oursLabel: '', theirsLabel: '' },
-          { kind: 'conflict', text: '', ours: '  open(repo: string, account: AccountId) {\n    const ws = this.byAccount.get(account) ?? emptyWorkspace();\n    ws.lastRepo = repo;\n', base: null, theirs: '  open(repo: string) {\n    this.recent.unshift(repo);\n    this.recent = this.recent.slice(0, 10);\n', oursLabel: 'HEAD', theirsLabel: 'main' },
-          { kind: 'text', text: '    this.save();\n  }\n', ours: '', base: null, theirs: '', oursLabel: '', theirsLabel: '' },
-          { kind: 'conflict', text: '', ours: '  restore(account: AccountId) {\n    return this.byAccount.get(account) ?? null;\n', base: null, theirs: '  restore() {\n    return this.recent[0] ?? null;\n', oursLabel: 'HEAD', theirsLabel: 'main' },
+          { kind: 'text', text: 'export class OfflineStore {\n  private readonly db = openTileDb("trailmap");\n\n', ours: '', base: null, theirs: '', oursLabel: '', theirsLabel: '' },
+          { kind: 'conflict', text: '', ours: '  async save(region: Region, device: DeviceId) {\n    const list = this.byDevice.get(device) ?? [];\n    list.push(region.id);\n', base: null, theirs: '  async save(region: Region) {\n    this.regions.add(region.id);\n    await this.prefetch(region, { zoom: [10, 16] });\n', oursLabel: 'HEAD', theirsLabel: 'main' },
+          { kind: 'text', text: '    await this.db.put(region.tiles);\n  }\n\n', ours: '', base: null, theirs: '', oursLabel: '', theirsLabel: '' },
+          { kind: 'conflict', text: '', ours: '  regionsFor(device: DeviceId) {\n    return this.byDevice.get(device) ?? [];\n', base: null, theirs: '  regionsFor() {\n    return [...this.regions];\n', oursLabel: 'HEAD', theirsLabel: 'main' },
           { kind: 'text', text: '  }\n}\n', ours: '', base: null, theirs: '', oursLabel: '', theirsLabel: '' },
         ],
       };
@@ -184,15 +184,15 @@
         return { result: groups.reverse(), conflictAt: null, conflictFiles: [], sameFiles: !args.steps.some((s) => s.action === 'drop'), changed: true, rewritesPushed: false };
       }
       case 'commit_details': return {
-        id: args.id, shortId: args.id.slice(0, 7), parents: ['b'.repeat(40)], author: 'Maarten Trekop', email: 'maarten@werk.example', time: ago(4),
-        committer: 'Maarten Trekop', commitTime: ago(4), subject: 'CICD-17755 Remember the last used account per repository',
-        body: 'Switching accounts now reopens the repository, page and branch you\nleft off with. Stored per account in the workspace store.',
-        branches: ['feature/CICD-17755-account-memory'], tags: [], isHead: true,
+        id: args.id, shortId: args.id.slice(0, 7), parents: ['b'.repeat(40)], author: 'Maarten Trekop', email: 'maarten@example.com', time: ago(4),
+        committer: 'Maarten Trekop', commitTime: ago(4), subject: 'TRAIL-142 Cache map tiles for offline use',
+        body: 'Tiles of downloaded regions are kept in IndexedDB, so the map keeps\nworking on the trail without a connection.',
+        branches: ['feature/TRAIL-142-offline-maps'], tags: [], isHead: true,
         files: [
-          { status: 'modified', path: 'src/app/accounts/workspace.ts', oldPath: null, added: 7, removed: 3 },
-          { status: 'added', path: 'src/app/accounts/remember.ts', oldPath: null, added: 42, removed: 0 },
-          { status: 'renamed', path: 'src/app/accounts/account-picker.ts', oldPath: 'src/app/picker.ts', added: 2, removed: 2 },
-          { status: 'deleted', path: 'src/app/legacy/session.ts', oldPath: null, added: 0, removed: 18 },
+          { status: 'modified', path: 'src/map/offline-store.ts', oldPath: null, added: 7, removed: 3 },
+          { status: 'added', path: 'src/map/regions.ts', oldPath: null, added: 42, removed: 0 },
+          { status: 'renamed', path: 'src/map/tile-cache.ts', oldPath: 'src/tiles.ts', added: 2, removed: 2 },
+          { status: 'deleted', path: 'src/legacy/tiles-v1.ts', oldPath: null, added: 0, removed: 18 },
         ],
       };
       case 'commit_diff': return diff;
