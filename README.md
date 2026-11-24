@@ -2,8 +2,8 @@
 
 **A calm, safe desktop git client, built in Rust on top of git itself.**
 
-[![CI](https://github.com/MaartenTrekop/git-client-rust/actions/workflows/ci.yml/badge.svg)](https://github.com/MaartenTrekop/git-client-rust/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/MaartenTrekop/git-client-rust)](https://github.com/MaartenTrekop/git-client-rust/releases/latest)
+[![CI](https://github.com/MaartenTrekop/Tak/actions/workflows/ci.yml/badge.svg)](https://github.com/MaartenTrekop/Tak/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/MaartenTrekop/Tak)](https://github.com/MaartenTrekop/Tak/releases/latest)
 
 ![The Tak window: branches grouped by type and team, local changes with a per-line preview, and the history with its commit graph](docs/images/history.webp)
 
@@ -50,7 +50,7 @@ Tak does not reimplement git. Every action runs the real `git` on your machine, 
 
 ## Download
 
-Get the latest version from the [releases page](https://github.com/MaartenTrekop/git-client-rust/releases/latest).
+Get the latest version from the [releases page](https://github.com/MaartenTrekop/Tak/releases/latest).
 
 | File | For |
 |---|---|
