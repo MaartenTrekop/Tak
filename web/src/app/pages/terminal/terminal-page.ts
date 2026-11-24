@@ -8,17 +8,12 @@ import { Terminals } from './terminals.service';
 @Component({
   selector: 'div[takTerminalPage]',
   template: `
-    @let visible = store.page() === 'terminal';
-    @let tab = store.termTab();
     <section class="terminal" id="terminal" [attr.aria-label]="t('Terminal')">
       <div class="term-bar">
-        <button type="button" id="tab-lazygit" class="tab mono" [class.on]="visible && tab === 'lazygit'" [attr.aria-pressed]="visible && tab === 'lazygit'" (click)="terminals.show('lazygit')">lazygit</button>
-        <button type="button" id="tab-shell" class="tab mono" [class.on]="visible && tab === 'shell'" [attr.aria-pressed]="visible && tab === 'shell'" (click)="terminals.show('shell')">shell</button>
         <span id="term-note" class="small muted grow">{{ store.snap() ? t('Runs in {folder}', { folder: store.snap()!.name }) : '' }}</span>
       </div>
       <div #body id="term-body" class="term-body" (focusout)="left()">
-        <div id="term-lazygit" class="term-view" [hidden]="tab !== 'lazygit'"></div>
-        <div id="term-shell" class="term-view" [hidden]="tab !== 'shell'"></div>
+        <div id="term-shell" class="term-view"></div>
       </div>
     </section>
   `,

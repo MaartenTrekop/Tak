@@ -244,7 +244,7 @@ export class App {
   private shortcut(event: KeyboardEvent): void {
     const s = this.store;
     if (event.key === 'Escape' && s.menu()) this.ui.closeMenu();
-    // On the Terminal page the keys belong to lazygit or the shell.
+    // On the Terminal page the keys belong to the shell.
     if (s.page() === 'terminal' || document.querySelector('dialog[open]')) return;
     const mod = event.ctrlKey || event.metaKey;
     const key = (event.key || '').toLowerCase();

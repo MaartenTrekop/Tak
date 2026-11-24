@@ -47,7 +47,7 @@ Tak does not reimplement git. Every action runs the real `git` on your machine, 
 - **Rules.** Let branches keep themselves up to date: fast-forward to the upstream, merge the base branch in, or clean up after a merge. Rules run on demand or after every fetch, never force-push, and stop on a conflict. "Check" is a dry run.
 - **Pipelines.** Follow and start GitHub Actions, read job logs, re-run failed jobs and cancel runs, without leaving Tak.
 - **Clone** from the repository list of your GitHub account.
-- **Terminal.** lazygit and a shell in the repository folder, on a page of their own.
+- **Terminal.** A shell in the repository folder, on a page of its own, to run git commands yourself.
 - **Keyboard first.** Shortcuts per platform (press <kbd>?</kbd> for the overview), a context menu everywhere (also via the menu key or <kbd>Shift</kbd>+<kbd>F10</kbd>), and back/forward with the mouse buttons or <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd>.
 
 ## Download
@@ -61,7 +61,7 @@ Get the latest version from the [releases page](https://github.com/MaartenTrekop
 | `tak-<version>-windows-x86_64.exe`, `tak-<version>-linux-x86_64`, `tak-<version>-macos-arm64` | Command line only |
 | `SHA256SUMS.txt` | Checksums of all files |
 
-**Requirements:** git on your `PATH`. On Windows also the WebView2 runtime, which ships with Windows 10 and 11. lazygit is optional and only needed for the Terminal page.
+**Requirements:** git on your `PATH`. On Windows also the WebView2 runtime, which ships with Windows 10 and 11.
 
 The desktop app is currently Windows only; macOS and Linux get the command line for now. Tak is not code-signed, so Windows SmartScreen may warn on first start: choose "More info" → "Run anyway".
 

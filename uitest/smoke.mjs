@@ -451,7 +451,7 @@ await tick(); await tick();
 assert.equal($('toast-text').textContent, 'git push failed (exit code 1): rejected');
 $('settings-close').click();
 
-// 18. Terminal: start lazygit, show output, send keys back and report the end.
+// 18. Terminal: start a shell, show output, send keys back and report the end.
 const terminals = [];
 class FakeTerminal {
   constructor() { this.cols = 100; this.rows = 30; this.written = []; this.options = {}; terminals.push(this); }
@@ -467,13 +467,14 @@ window.Terminal = FakeTerminal;
 window.FitAddon = { FitAddon: class { fit() {} } };
 
 assert.equal($('page-terminal').hidden, true);
-$('lazygit-btn').click();
+assert.equal(document.getElementById('lazygit-btn'), null, 'no lazygit button');
+$('nav-terminal').click();
 await tick(); await tick();
 assert.equal($('page-terminal').hidden, false);
 assert.equal($('page-history').hidden, true);
 assert.equal($('nav-terminal').getAttribute('aria-current'), 'page');
-assert.equal($('tab-lazygit').getAttribute('aria-pressed'), 'true');
-assert.deepEqual(plain(last('term_open').args), { path: '/work/customer-portal', program: 'lazygit', cols: 100, rows: 30 });
+assert.equal(document.getElementById('tab-lazygit'), null, 'no lazygit tab');
+assert.deepEqual(plain(last('term_open').args), { path: '/work/customer-portal', program: 'shell', cols: 100, rows: 30 });
 handlers['term-data']({ payload: { id: 7, data: Buffer.from('status: done').toString('base64') } });
 assert.equal(terminals[0].written.join(''), 'status: done');
 terminals[0].dataHandler('q');
@@ -486,25 +487,21 @@ handlers['term-exit']({ payload: { id: 7 } });
 await tick();
 assert.match(terminals[0].written.join(''), /\[process ended\]/);
 
-// The shell tab starts its own terminal; a stopped lazygit starts again.
-$('tab-shell').click();
+// A stopped shell starts again; output that arrives before the number is known is not lost.
+handlers['term-data']({ payload: { id: 8, data: Buffer.from('early').toString('base64') } });
+$('nav-terminal').click();
 await tick(); await tick();
+assert.equal(terminals.length, 2);
 assert.equal(last('term_open').args.program, 'shell');
-assert.equal($('term-shell').hidden, false);
-assert.equal($('term-lazygit').hidden, true);
-// Output that arrives before the number is known is not lost.
-handlers['term-data']({ payload: { id: 9, data: Buffer.from('early').toString('base64') } });
-$('tab-lazygit').click();
-await tick(); await tick();
 assert.equal(terminals.at(-1).written.join(''), 'early');
 
-// lazygit not installed: a clear message.
-handlers['term-exit']({ payload: { id: 9 } });
+// The shell cannot start: a clear message.
+handlers['term-exit']({ payload: { id: 8 } });
 await tick();
-failNext = { command: 'term_open', error: { code: 'terminal_spawn', message: 'could not start lazygit: not found', arg: 'lazygit' } };
-$('lazygit-btn').click();
+failNext = { command: 'term_open', error: { code: 'terminal_spawn', message: 'could not start bash: not found', arg: 'bash' } };
+$('nav-terminal').click();
 await tick(); await tick();
-assert.equal($('toast-text').textContent, 'Could not start lazygit. Is it installed and on your PATH?');
+assert.equal($('toast-text').textContent, 'Could not start bash. Is it installed and on your PATH?');
 
 // The terminal is a page of its own: going back to History hides it and refreshes the repository.
 const snapshotsBefore = calls.filter((c) => c.command === 'snapshot').length;
@@ -577,7 +574,7 @@ await tick(); await tick();
 assert.deepEqual(plain(last('rule_run').args), { path: '/work/customer-portal', id: 'update-feature-branches', apply: false });
 assert.equal($('rule-result').hidden, false);
 assert.match($('rule-result-kind').textContent, /^Check \(nothing was changed\) · last run /);
-assert.equal($('rule-lazygit').hidden, false);
+assert.equal($('rule-terminal').hidden, false);
 assert.match($('rule-steps').textContent, /feature\/cleanWould merge 2 commits from the base/);
 assert.match($('rule-steps').textContent, /feature\/clashStopped: conflict in 2 filessrc\/a\.rssrc\/b\.rs/);
 assert.match(document.querySelector('.rule-status').textContent, /Stopped for 1 branch/);
@@ -1627,7 +1624,6 @@ await tick();
 assert.equal($('amend-row').hidden, true, 'amend checkbox gone');
 assert.equal($('nav-terminal').hidden, true);
 assert.equal($('nav-rules').hidden, true);
-assert.equal($('lazygit-btn').hidden, true);
 $('settings-close').click();
 // Fetching runs no rules and does not check GitHub.
 const featRunsBefore = calls.filter((c) => c.command === 'rule_run').length;

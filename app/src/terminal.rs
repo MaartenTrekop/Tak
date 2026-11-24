@@ -1,4 +1,4 @@
-//! The terminals (lazygit and a shell) in the window.
+//! The terminal (a shell) in the window.
 
 use std::collections::HashMap;
 use std::io::Read;
@@ -45,7 +45,7 @@ pub(crate) struct TermExit {
     id: u32,
 }
 
-/// Starts lazygit or a shell in the repository directory and returns the terminal number.
+/// Starts a shell in the repository directory and returns the terminal number.
 /// The output arrives as event `term-data`; the end as `term-exit`.
 #[tauri::command(async)]
 pub fn term_open(
@@ -57,7 +57,6 @@ pub fn term_open(
 ) -> CmdResult<u32> {
     let repo = open(&path)?;
     let program = match program.as_str() {
-        "lazygit" => "lazygit".to_string(),
         "shell" => default_shell(),
         _ => return Err(notice("unknown_program", "unknown terminal program")),
     };

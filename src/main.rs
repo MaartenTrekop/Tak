@@ -318,7 +318,7 @@ fn write(path: &str, command: &str, args: &[String]) -> CliResult {
             PullOutcome::FastForwarded { commits } => println!("pulled {commits} commits"),
             PullOutcome::Diverged { ahead, behind } => {
                 println!("nothing changed: your branch is {ahead} ahead and {behind} behind");
-                println!("choose yourself: rebase or merge (for example in lazygit)");
+                println!("choose yourself: rebase or merge");
             }
         },
         "push" => report_push(&repo)?,

@@ -17,7 +17,6 @@ interface Place {
   stash: boolean;
   file: string | null;
   from: string;
-  tab: 'lazygit' | 'shell';
 }
 
 /// Pages and back/forward. Like in a browser: every page (and every opened commit or
@@ -58,7 +57,7 @@ export class Nav {
 
   private here(): Place {
     const insp = this.inspect().raw;
-    return { page: this.store.page(), id: insp.commitId, stash: insp.isStash, file: insp.file, from: insp.fileFrom, tab: this.store.termTab() };
+    return { page: this.store.page(), id: insp.commitId, stash: insp.isStash, file: insp.file, from: insp.fileFrom };
   }
 
   private samePlace(a: Place | undefined, b: Place): boolean {
@@ -116,7 +115,7 @@ export class Nav {
     try {
       if (place.page === 'commit') this.inspect().openCommit(place.id!, { stash: place.stash });
       else if (place.page === 'file') this.inspect().openFile(place.file!, place.from);
-      else if (place.page === 'terminal') this.terminals().show(place.tab);
+      else if (place.page === 'terminal') this.terminals().show();
       else if (place.page === 'pipelines') this.pipelines().show();
       else if (place.page === 'cleanup') this.showPage(this.cleanup().raw.info ? 'cleanup' : 'history');
       else this.showPage(place.page);

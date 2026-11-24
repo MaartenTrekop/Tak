@@ -39,7 +39,7 @@ export class KeysDialogService {
           }
         }
       </tbody></table></div>
-      <p class="small muted">{{ t('On the Terminal page, keys go to lazygit or the shell, so these shortcuts do not work there.') }}</p>
+      <p class="small muted">{{ t('On the Terminal page, keys go to the shell, so these shortcuts do not work there.') }}</p>
     </dialog>
   `,
 })

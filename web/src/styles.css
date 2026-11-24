@@ -218,11 +218,9 @@ input.mono{font-family:ui-monospace,'Cascadia Mono',Consolas,monospace}
 /* Terminal: a page of its own that uses the full height */
 .terminal{flex:1 1 auto;min-height:320px;display:flex;flex-direction:column;background:var(--term);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .term-bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;background:var(--panel);border-bottom:1px solid var(--line)}
-.tab{min-height:44px;padding:0 16px;background:transparent;border:1px solid transparent;border-radius:8px}
-.tab.on{background:var(--term);border-color:var(--line);font-weight:650}
 .term-body{flex:1 1 auto;min-height:0;padding:8px}
 .term-view{height:100%}
-#rule-lazygit{margin-top:12px}
+#rule-terminal{margin-top:12px}
 
 /* Notification */
 .toast{position:fixed;z-index:30;left:50%;bottom:20px;transform:translateX(-50%);width:560px;max-width:calc(100vw - 32px);display:flex;align-items:flex-start;gap:12px;padding:12px 12px 12px 16px;background:var(--panel);border:1px solid var(--line2);border-radius:12px;box-shadow:0 16px 40px var(--shadow);overflow-wrap:anywhere}

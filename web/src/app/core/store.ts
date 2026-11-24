@@ -54,7 +54,6 @@ export class Store {
   readonly amend = signal<Amend | null>(null); // set when "amend last commit" is on
   readonly commitMsg = signal(''); // the commit message
   readonly pushAfter = signal<boolean>(this.prefs.get('tak.pushAfter', false));
-  readonly termTab = signal<'lazygit' | 'shell'>('lazygit');
 
   readonly busyNow = computed(() => !!this.busy());
   readonly currentAccount = computed(() => this.accounts().find((a) => a.id === this.account()) || null);

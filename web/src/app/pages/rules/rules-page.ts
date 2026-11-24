@@ -82,7 +82,7 @@ import { RulesService, Tone } from './rules.service';
           }
         </div>
       }
-      <button type="button" id="rule-lazygit" class="btn primary start" [hidden]="!showLazygit()" (click)="terminals.show('lazygit')">{{ t('Resolve in lazygit') }}</button>
+      <button type="button" id="rule-terminal" class="btn primary start" [hidden]="!showTerminal()" (click)="terminals.show()">{{ t('Resolve in the terminal') }}</button>
     </section>
   `,
 })
@@ -110,7 +110,7 @@ export class RulesPage {
     const rule = this.selectedRule();
     return (rule && this.store.results()[rule.id]) || null;
   });
-  protected readonly showLazygit = computed(() => {
+  protected readonly showTerminal = computed(() => {
     const result = this.result();
     return !!result && this.store.feat('terminal') && result.steps.some((x) => x.code === 'conflict');
   });

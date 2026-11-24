@@ -14,7 +14,6 @@ import { Icon } from '../../shared/icon';
 import { keyText } from '../../shared/shortcuts';
 import { Conflicts } from '../conflicts/conflicts.service';
 import { Inspect } from '../inspect/inspect.service';
-import { Terminals } from '../terminal/terminals.service';
 import { Preview } from './preview.service';
 
 const MARK: Record<string, string> = { added: '+', removed: '−', hunk: '', context: '' };
@@ -176,7 +175,6 @@ interface GraphRow {
           <button type="button" id="switch-btn" class="btn" [hidden]="!selectedBranch || selectedBranch.isHead" [disabled]="store.busyNow()" (click)="work.switchBranch(store.selected()!)">{{ selectedBranch ? t('Check out: {name}', { name: selectedBranch.name }) : t('Check out') }}</button>
           <button type="button" id="pull-btn" class="btn" [disabled]="store.busyNow() || !snap.upstream" [title]="snap.upstream ? t('Pull') + ' (' + keyText('pull') + ')' : t('This branch has no upstream')" (click)="work.pull()">{{ t('Pull') }}</button>
           <button type="button" id="push-btn" class="btn" [disabled]="store.busyNow() || !snap.branch || !snap.hasRemote" (click)="manage.smartPush()">{{ t('Push') }}</button>
-          <button type="button" id="lazygit-btn" class="btn" [hidden]="!store.feat('terminal')" [disabled]="!snap" (click)="terminals.show('lazygit')">{{ t('Open in lazygit') }}</button>
           <button type="button" id="hist-toggle" class="btn icon" [attr.aria-expanded]="!closed" aria-controls="commit-wrap" [attr.aria-label]="toggleLabel()" [title]="toggleLabel()" (click)="store.histClosed.set(!closed)"><svg [takIcon]="closed ? 'up' : 'down'" [size]="14"></svg></button>
         </div>
         @let search = inspect.state().search;
@@ -246,7 +244,6 @@ export class HistoryPage {
   protected readonly preview = inject(Preview);
   protected readonly inspect = inject(Inspect);
   protected readonly conflicts = inject(Conflicts);
-  protected readonly terminals = inject(Terminals);
   private readonly render = inject(Render);
   protected readonly i18n = inject(I18n);
   protected readonly t = this.i18n.t;

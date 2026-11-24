@@ -41,7 +41,7 @@ interface Group {
         <span>{{ t('Rules') }}</span>
         <span id="nav-rules-badge" class="pill warn" [hidden]="!rules.stopped() || !store.feat('rules')">{{ t('{n} stopped', { n: rules.stopped() }) }}</span>
       </button>
-      <button type="button" id="nav-terminal" class="nav-item" [class.on]="on('terminal')" [attr.aria-current]="on('terminal') ? 'page' : null" [hidden]="!store.feat('terminal')" (click)="terminals.show(store.termTab())">
+      <button type="button" id="nav-terminal" class="nav-item" [class.on]="on('terminal')" [attr.aria-current]="on('terminal') ? 'page' : null" [hidden]="!store.feat('terminal')" (click)="terminals.show()">
         <svg [takIcon]="['M5 8l4 4-4 4', 'M12 16h7']"></svg>
         <span>{{ t('Terminal') }}</span>
       </button>

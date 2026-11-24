@@ -11,8 +11,6 @@ import { Tauri } from '../../core/tauri';
 import { Ui } from '../../core/ui';
 import { Workspace } from '../../core/workspace';
 
-export type Tab = 'lazygit' | 'shell';
-
 interface Session {
   id: number | null;
   term: Terminal;
@@ -27,7 +25,7 @@ function decode(base64: string): Uint8Array {
   return bytes;
 }
 
-/// lazygit and a shell run on the Rust side in a pseudo terminal. The UI
+/// A shell runs on the Rust side in a pseudo terminal. The UI
 /// shows the output with xterm.js and sends keystrokes back.
 @Injectable({ providedIn: 'root' })
 export class Terminals {
@@ -39,7 +37,7 @@ export class Terminals {
   private readonly nav = lazy(Nav);
   private readonly workspace = lazy(Workspace);
 
-  private sessions: Partial<Record<Tab, Session>> = {};
+  private session: Session | null = null;
   private readonly pendingData = new Map<number, Uint8Array[]>(); // output that arrives before the terminal number is known
   private readonly pendingExit = new Set<number>();
 
@@ -65,13 +63,11 @@ export class Terminals {
   }
 
   applyTheme(): void {
-    for (const session of Object.values(this.sessions)) {
-      if (session) session.term.options.theme = this.theme();
-    }
+    if (this.session) this.session.term.options.theme = this.theme();
   }
 
   private byId(id: number): Session | undefined {
-    return Object.values(this.sessions).find((x) => x && x.id === id);
+    return this.session && this.session.id === id ? this.session : undefined;
   }
 
   private end(session: Session): void {
@@ -81,8 +77,8 @@ export class Terminals {
     this.workspace().quietRefresh();
   }
 
-  fit(tab: Tab = this.store.termTab()): void {
-    const session = this.sessions[tab];
+  fit(): void {
+    const session = this.session;
     const page = document.getElementById('page-terminal');
     if (!session || session.dead || !page || page.hidden) return;
     try {
@@ -92,15 +88,15 @@ export class Terminals {
     }
   }
 
-  private async ensure(tab: Tab): Promise<void> {
-    let session = this.sessions[tab];
+  private async ensure(): Promise<void> {
+    let session = this.session;
     if (session && !session.dead) {
-      this.fit(tab);
+      this.fit();
       session.term.focus();
       return;
     }
     if (session) session.term.dispose();
-    const view = document.getElementById(`term-${tab}`);
+    const view = document.getElementById('term-shell');
     if (!view) return;
     view.replaceChildren();
     // A terminal on window takes precedence (the smoke test puts a fake one there).
@@ -116,10 +112,10 @@ export class Terminals {
     term.open(view);
     const created: Session = { id: null, term, fit, dead: false };
     session = created;
-    this.sessions[tab] = created;
-    this.fit(tab);
+    this.session = created;
+    this.fit();
     try {
-      created.id = await this.tauri.invoke<number>('term_open', { path: this.store.repo(), program: tab, cols: term.cols, rows: term.rows });
+      created.id = await this.tauri.invoke<number>('term_open', { path: this.store.repo(), program: 'shell', cols: term.cols, rows: term.rows });
     } catch (e) {
       created.dead = true;
       term.write(`${this.i18n.noticeText(e)}\r\n`);
@@ -140,23 +136,22 @@ export class Terminals {
     term.focus();
   }
 
-  show(tab: Tab): void {
+  show(): void {
     if (!this.store.repo() || !this.store.feat('terminal')) return;
     this.store.page.set('terminal');
-    this.store.termTab.set(tab);
     this.nav().track();
     this.render.now();
-    this.ensure(tab);
+    this.ensure();
   }
 
   closeAll(): void {
-    for (const session of Object.values(this.sessions)) {
-      if (!session) continue;
+    const session = this.session;
+    if (session) {
       if (session.id != null && !session.dead) this.tauri.invoke('term_close', { id: session.id }).catch(() => {});
       session.dead = true;
       session.term.dispose();
     }
-    this.sessions = {};
-    for (const tab of ['lazygit', 'shell']) document.getElementById(`term-${tab}`)?.replaceChildren();
+    this.session = null;
+    document.getElementById('term-shell')?.replaceChildren();
   }
 }

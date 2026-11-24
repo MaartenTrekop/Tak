@@ -1,6 +1,6 @@
 //! A program in a pseudo terminal, for the built-in terminal of the window.
 //!
-//! lazygit (or a shell) runs here as if it were in a real terminal window.
+//! A shell runs here as if it were in a real terminal window.
 //! This module knows nothing about the UI: it delivers the output as bytes and accepts
 //! keystrokes as bytes.
 
@@ -100,7 +100,7 @@ pub fn spawn(
     let mut command = CommandBuilder::new(program);
     command.args(args);
     command.cwd(dir);
-    // Programs like lazygit look at this to pick the right colours and keys.
+    // Programs like git's pager look at this to pick the right colours and keys.
     command.env("TERM", "xterm-256color");
     let child = pair
         .slave
