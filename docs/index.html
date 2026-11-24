@@ -194,7 +194,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         <article class="card">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M6 4v6c0 4 6 4 6 8v2M18 4v6c0 4-6 4-6 8"/></svg></div>
           <h3 data-nl="Mergen, rebasen en conflicten">Merge, rebase and conflicts</h3>
-          <p data-nl="Tak voorspelt conflicten vóór je begint. Lukt het niet vanzelf, dan kies je per blok: jouw kant, de inkomende of allebei.">Tak predicts conflicts before you start. When it doesn't resolve on its own, choose per block: yours, incoming or both.</p>
+          <p data-nl="Tak voorspelt conflicten vóór je begint. Lukt het niet vanzelf, dan zie je de voorouder, jouw kant en de inkomende naast elkaar, en kies je per conflict A, B of C.">Tak predicts conflicts before you start. When it doesn't resolve on its own, you see the ancestor, your side and the incoming side next to each other and choose A, B or C per conflict.</p>
           <ul>
             <li data-nl="Cherry-pick, revert en reset met controle vooraf">Cherry-pick, revert and reset with a check first</li>
             <li data-nl="Afbreken kan altijd">You can always abort</li>
@@ -364,7 +364,7 @@ function setLang(t) {
 }
 const captions = {
   cleanup: { en: 'Clean up commits: squash, fixup, reword, drop or reorder. Tak replays the result first and shows the checks.', nl: 'Commits opschonen: samenvoegen, fixup, bericht aanpassen, weglaten of verplaatsen. Tak speelt het eerst na en toont de controles.' },
-  conflicts: { en: 'Conflicts: choose per block — your branch, incoming or both — and see the result right away.', nl: 'Conflicten: kies per blok — jouw branch, de inkomende of allebei — en zie meteen het resultaat.' },
+  conflicts: { en: 'Conflicts in three panes, like KDiff3: ancestor, your branch and incoming, with the result below.', nl: 'Conflicten in drie vensters, zoals KDiff3: voorouder, jouw branch en de inkomende, met het resultaat eronder.' },
   commit: { en: 'Commit details: message, author, changed files and the diff, with file history and blame one click away.', nl: 'Commitdetails: bericht, auteur, gewijzigde bestanden en de diff, met bestandshistorie en blame één klik verder.' },
   pipelines: { en: 'Pipelines: follow GitHub Actions for your branch, read the log of a failed job and re-run it.', nl: 'Pipelines: volg GitHub Actions voor je branch, lees het log van een mislukte job en start hem opnieuw.' },
   rules: { en: 'Rules: keep branches up to date after every fetch. “Check” shows what would happen and changes nothing.', nl: 'Regels: houd branches bij na elke keer ophalen. "Check" laat zien wat er zou gebeuren en verandert niets.' },

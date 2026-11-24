@@ -5,8 +5,8 @@
 
 use serde::Serialize;
 use tak::git::{
-    Commit, ConflictSegment, Operation, OperationKind, Outcome, Repo, ResetMode, Side, StashEntry,
-    StashScope,
+    Commit, ConflictSegment, Operation, OperationKind, Origin, Outcome, Repo, ResetMode, Side,
+    StashEntry, StashScope, ThreeWayPart,
 };
 
 use super::{diff_dto, notice, open, CmdResult, CommitDto, DiffDto, Notice};
@@ -436,8 +436,56 @@ pub struct SegmentDto {
 pub struct ConflictFileDto {
     path: String,
     segments: Vec<SegmentDto>,
+    /// Base (A), ours (B) and theirs (C) lined up; `None` when a side is missing or binary.
+    three_way: Option<Vec<PartDto>>,
     has_ours: bool,
     has_theirs: bool,
+}
+
+/// A piece of the three-way view. Lines keep their line endings.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PartDto {
+    /// "same", "auto" or "conflict".
+    kind: &'static str,
+    /// For "auto": "ours", "theirs" or "both".
+    from: &'static str,
+    base: Vec<String>,
+    ours: Vec<String>,
+    theirs: Vec<String>,
+}
+
+fn part_dto(part: ThreeWayPart) -> PartDto {
+    match part {
+        ThreeWayPart::Same(lines) => PartDto {
+            kind: "same",
+            from: "",
+            base: lines.clone(),
+            ours: lines.clone(),
+            theirs: lines,
+        },
+        ThreeWayPart::Auto { from, base, lines } => {
+            let (from, ours, theirs) = match from {
+                Origin::Ours => ("ours", lines, base.clone()),
+                Origin::Theirs => ("theirs", base.clone(), lines),
+                Origin::Both => ("both", lines.clone(), lines),
+            };
+            PartDto {
+                kind: "auto",
+                from,
+                base,
+                ours,
+                theirs,
+            }
+        }
+        ThreeWayPart::Conflict { base, ours, theirs } => PartDto {
+            kind: "conflict",
+            from: "",
+            base,
+            ours,
+            theirs,
+        },
+    }
 }
 
 #[tauri::command(async)]
@@ -475,6 +523,9 @@ pub fn conflict_file(path: String, file: String) -> CmdResult<ConflictFileDto> {
                 },
             })
             .collect(),
+        three_way: f
+            .three_way
+            .map(|parts| parts.into_iter().map(part_dto).collect()),
         has_ours: f.has_ours,
         has_theirs: f.has_theirs,
     })

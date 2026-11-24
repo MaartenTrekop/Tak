@@ -170,6 +170,17 @@
           { kind: 'conflict', text: '', ours: '  regionsFor(device: DeviceId) {\n    return this.byDevice.get(device) ?? [];\n', base: null, theirs: '  regionsFor() {\n    return [...this.regions];\n', oursLabel: 'HEAD', theirsLabel: 'main' },
           { kind: 'text', text: '  }\n}\n', ours: '', base: null, theirs: '', oursLabel: '', theirsLabel: '' },
         ],
+        threeWay: [
+          { kind: 'same', from: '', base: ["import { openTileDb } from \"./db\";\n"], ours: ["import { openTileDb } from \"./db\";\n"], theirs: ["import { openTileDb } from \"./db\";\n"] },
+          { kind: 'auto', from: 'theirs', base: [], ours: [], theirs: ["import { prefetch } from \"./prefetch\";\n"] },
+          { kind: 'same', from: '', base: ["\n", "export class OfflineStore {\n", "  private readonly db = openTileDb(\"trailmap\");\n", "  private readonly regions = new Set<RegionId>();\n"], ours: ["\n", "export class OfflineStore {\n", "  private readonly db = openTileDb(\"trailmap\");\n", "  private readonly regions = new Set<RegionId>();\n"], theirs: ["\n", "export class OfflineStore {\n", "  private readonly db = openTileDb(\"trailmap\");\n", "  private readonly regions = new Set<RegionId>();\n"] },
+          { kind: 'auto', from: 'ours', base: [], ours: ["  private readonly byDevice = new Map<DeviceId, RegionId[]>();\n"], theirs: [] },
+          { kind: 'same', from: '', base: ["\n"], ours: ["\n"], theirs: ["\n"] },
+          { kind: 'conflict', from: '', base: ["  async save(region: Region) {\n", "    this.regions.add(region.id);\n"], ours: ["  async save(region: Region, device: DeviceId) {\n", "    const list = this.byDevice.get(device) ?? [];\n", "    list.push(region.id);\n"], theirs: ["  async save(region: Region) {\n", "    this.regions.add(region.id);\n", "    await this.prefetch(region, { zoom: [10, 16] });\n"] },
+          { kind: 'same', from: '', base: ["    await this.db.put(region.tiles);\n", "  }\n", "\n"], ours: ["    await this.db.put(region.tiles);\n", "  }\n", "\n"], theirs: ["    await this.db.put(region.tiles);\n", "  }\n", "\n"] },
+          { kind: 'conflict', from: '', base: ["  regionsFor() {\n", "    return [...this.regions];\n"], ours: ["  regionsFor(device: DeviceId) {\n", "    return this.byDevice.get(device) ?? [];\n"], theirs: ["  regionsFor(): RegionId[] {\n", "    return [...this.regions].sort();\n"] },
+          { kind: 'same', from: '', base: ["  }\n", "\n", "  clear() {\n", "    this.regions.clear();\n", "  }\n", "}\n"], ours: ["  }\n", "\n", "  clear() {\n", "    this.regions.clear();\n", "  }\n", "}\n"], theirs: ["  }\n", "\n", "  clear() {\n", "    this.regions.clear();\n", "  }\n", "}\n"] },
+        ],
       };
       case 'cleanup_default': return '6'.repeat(40);
       case 'cleanup_info': return cleanupInfo;

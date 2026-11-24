@@ -54,6 +54,8 @@ export class Store {
   readonly amend = signal<Amend | null>(null); // set when "amend last commit" is on
   readonly commitMsg = signal(''); // the commit message
   readonly pushAfter = signal<boolean>(this.prefs.get('tak.pushAfter', false));
+  // How conflicts are shown: three-way (A, B, C like KDiff3) or the two sides next to each other.
+  readonly conflictView = signal<'three' | 'two'>(this.prefs.get<string>('tak.conflictView', 'three') === 'two' ? 'two' : 'three');
 
   readonly busyNow = computed(() => !!this.busy());
   readonly currentAccount = computed(() => this.accounts().find((a) => a.id === this.account()) || null);

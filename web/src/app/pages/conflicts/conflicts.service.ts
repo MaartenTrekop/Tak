@@ -12,6 +12,7 @@ import { Dialogs } from '../../dialogs/dialogs.service';
 
 export type Choice = 'ours' | 'theirs' | 'both' | null;
 
+/// A piece of the file for the two-sided view: plain text or a conflict block.
 export interface Segment {
   kind: 'text' | 'conflict';
   text?: string;
@@ -21,17 +22,36 @@ export interface Segment {
   theirsLabel: string;
 }
 
+/// The three versions, as in KDiff3: A the common ancestor, B ours, C theirs.
+export type Version = 'A' | 'B' | 'C';
+
+/// A piece of the three-way view. Lines keep their line endings.
+export interface Part {
+  kind: 'same' | 'auto' | 'conflict';
+  from: '' | 'ours' | 'theirs' | 'both';
+  base: string[];
+  ours: string[];
+  theirs: string[];
+}
+
 export interface ConflictData {
   path: string;
   hasOurs: boolean;
   hasTheirs: boolean;
   segments: Segment[];
+  /// Null when a side is missing (deleted) or the file is binary.
+  threeWay: Part[] | null;
 }
 
 interface CfState {
   file: string | null;
   data: ConflictData | null;
-  choices: Choice[];
+  /// Per conflict the chosen versions, in the order they were clicked.
+  choices: Version[][];
+  /// The two-sided view: per conflict block ours, theirs or both.
+  sideChoices: Choice[];
+  /// The conflict the toolbar acts on.
+  current: number;
   editing: boolean;
   text: string;
   error: unknown;
@@ -51,11 +71,11 @@ export class Conflicts extends Versioned<CfState> {
   private readonly nav = lazy(Nav);
 
   constructor() {
-    super({ file: null, data: null, choices: [], editing: false, text: '', error: null, loadingFor: null });
+    super({ file: null, data: null, choices: [], sideChoices: [], current: 0, editing: false, text: '', error: null, loadingFor: null });
   }
 
   setFile(file: string | null): void {
-    this.patch({ file, data: null, error: null, loadingFor: null, editing: false });
+    this.patch({ file, data: null, error: null, loadingFor: null, editing: false, current: 0 });
   }
 
   files = (): string[] => {
@@ -73,7 +93,9 @@ export class Conflicts extends Versioned<CfState> {
       const data = await this.tauri.invoke<ConflictData>('conflict_file', { path: this.store.repo(), file });
       if (cf.file !== file) return;
       cf.data = data;
-      cf.choices = data.segments.filter((x) => x.kind === 'conflict').map(() => null);
+      cf.choices = (data.threeWay || []).filter((x) => x.kind === 'conflict').map(() => []);
+      cf.sideChoices = data.segments.filter((x) => x.kind === 'conflict').map(() => null);
+      cf.current = 0;
     } catch (e) {
       if (cf.file !== file) return;
       cf.error = e;
@@ -83,13 +105,35 @@ export class Conflicts extends Versioned<CfState> {
     this.touch();
   }
 
+  /// The lines of one version of a part.
+  static lines(part: Part, v: Version): string[] {
+    return v === 'A' ? part.base : v === 'B' ? part.ours : part.theirs;
+  }
+
+  /// The resulting file. An open conflict is written with conflict markers.
   result = (): string => {
+    const cf = this.state();
+    const parts = cf.data?.threeWay;
+    if (!parts) return '';
+    const names = this.sideNames();
+    let i = 0;
+    return parts.map((p) => {
+      if (p.kind !== 'conflict') return (p.from === 'theirs' ? p.theirs : p.ours).join('');
+      const picked = cf.choices[i++] || [];
+      if (picked.length) return picked.map((v) => Conflicts.lines(p, v).join('')).join('');
+      const end = (lines: string[]) => lines.join('') + (lines.length && !lines[lines.length - 1].endsWith('\n') ? '\n' : '');
+      return `<<<<<<< ${names.ours}\n${end(p.ours)}||||||| ${this.i18n.t('Common ancestor')}\n${end(p.base)}=======\n${end(p.theirs)}>>>>>>> ${names.theirs}\n`;
+    }).join('');
+  };
+
+  /// The resulting file in the two-sided view.
+  sideResult = (): string => {
     const cf = this.state();
     if (!cf.data) return '';
     let i = 0;
     return cf.data.segments.map((s) => {
       if (s.kind === 'text') return s.text;
-      const c = cf.choices[i++];
+      const c = cf.sideChoices[i++];
       if (c === 'ours') return s.ours;
       if (c === 'theirs') return s.theirs;
       if (c === 'both') return s.ours + s.theirs;
@@ -97,21 +141,65 @@ export class Conflicts extends Versioned<CfState> {
     }).join('');
   };
 
+  choose(index: number, choice: Choice): void {
+    this.raw.sideChoices[index] = choice;
+    this.touch();
+  }
+
+  conflictCount = (): number => this.state().choices.length;
+  openCount = (): number => this.state().choices.filter((c) => !c.length).length;
+
+  /// Turns a version on or off for the current conflict; several are kept in click order.
+  toggle(v: Version, index = this.raw.current): void {
+    const now = this.raw.choices[index];
+    if (!now) return;
+    this.raw.choices[index] = now.includes(v) ? now.filter((x) => x !== v) : [...now, v];
+    this.touch();
+  }
+
+  /// Every conflict that is still open gets version `v`.
+  rest(v: Version): void {
+    this.raw.choices = this.raw.choices.map((c) => (c.length ? c : [v]));
+    this.touch();
+  }
+
+  clearChoices(): void {
+    this.raw.choices = this.raw.choices.map(() => []);
+    this.touch();
+  }
+
+  goTo(index: number): void {
+    const n = this.raw.choices.length;
+    if (!n) return;
+    this.patch({ current: ((index % n) + n) % n });
+  }
+
+  /// The next open conflict after the current one, or else the next file with conflicts.
+  nextOpen(): void {
+    const cf = this.raw;
+    const n = cf.choices.length;
+    for (let step = 1; step <= n; step++) {
+      const i = (cf.current + step) % n;
+      if (!cf.choices[i].length) {
+        this.goTo(i);
+        return;
+      }
+    }
+    const files = this.files();
+    const other = files.find((f) => f !== cf.file);
+    if (other) this.setFile(other);
+  }
+
   sideNames = (): { ours: string; theirs: string } => {
     const t = this.i18n.t;
     const op = this.store.snap()?.operation;
-    if (op && op.kind === 'rebase') return { ours: t('Base'), theirs: t('Your commit') };
+    if (op && op.kind === 'rebase') return { ours: t('Target branch'), theirs: t('Your commit') };
     if (op) return { ours: t('Your branch'), theirs: t('Incoming') };
     return { ours: t('Current'), theirs: t('From the stash') };
   };
 
-  choose(index: number, choice: Choice): void {
-    this.raw.choices[index] = choice;
-    this.touch();
-  }
-
   edit(on: boolean): void {
-    if (on) this.raw.text = this.result();
+    if (on) this.raw.text = this.store.conflictView() === 'two' ? this.sideResult() : this.result();
     this.patch({ editing: on });
   }
 

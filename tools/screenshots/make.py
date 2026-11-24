@@ -72,7 +72,7 @@ def go_to_screen(pg, name):
             ] })""")
         click_button(pg, '#act-buttons', 'Merge')
         pg.wait_for_timeout(900)
-        click_button(pg, '#page-conflicts', 'Your branch')
+        pg.click('#cf-pick-B')  # first conflict: your branch; the second stays open
     elif name == 'pipelines':
         pg.click('#nav-pipelines')
         pg.wait_for_timeout(1200)

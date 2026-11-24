@@ -224,6 +224,11 @@ export class Work {
     this.i18n.setLang((lang === 'nl' ? 'nl' : 'en') as Lang);
   }
 
+  setConflictView(view: 'three' | 'two'): void {
+    this.store.conflictView.set(view);
+    this.prefs.set('tak.conflictView', view);
+  }
+
   setAutoFetch(minutes: number): void {
     this.store.autoFetch.set(minutes);
     this.prefs.set('tak.autoFetch', minutes);

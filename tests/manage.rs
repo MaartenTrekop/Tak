@@ -6,6 +6,7 @@ use std::process::Command;
 
 use tak::git::{
     ConflictSegment, GitError, OperationKind, Outcome, Repo, ResetMode, Side, StashScope,
+    ThreeWayPart,
 };
 
 struct Temp(PathBuf);
@@ -534,6 +535,21 @@ fn merge_with_conflict_and_resolve() {
         }
         _ => unreachable!(),
     }
+    // The three-way view: base, ours and theirs from the index.
+    assert_eq!(
+        file.three_way.as_deref(),
+        Some(
+            &[
+                ThreeWayPart::Same(vec!["begin\n".into()]),
+                ThreeWayPart::Conflict {
+                    base: vec!["middle\n".into()],
+                    ours: vec!["main\n".into()],
+                    theirs: vec!["side\n".into()],
+                },
+                ThreeWayPart::Same(vec!["end\n".into()]),
+            ][..]
+        )
+    );
     assert_eq!(
         refused(repo.resolve_blocks("a.txt", &[]).unwrap_err()),
         "conflict_choices"
@@ -544,6 +560,7 @@ fn merge_with_conflict_and_resolve() {
     // Deleted on one side: no text hunks, but a side can be chosen.
     let gone = repo.conflict_file("gone.txt").unwrap();
     assert!(gone.segments.is_empty());
+    assert!(gone.three_way.is_none());
     assert!(!gone.has_ours && gone.has_theirs);
     repo.resolve_side("gone.txt", Side::Ours).unwrap();
     assert!(!work.join("gone.txt").exists());

@@ -34,6 +34,10 @@ const FEATURE_TEXT: Record<Feature, [string, string]> = {
               <option [value]="'' + m" [selected]="store.autoFetch() === m">{{ m ? t('Every {m} minutes'.replace('{m}', '' + m)) : t('Off') }}</option>
             }
           </select></div>
+        <div class="field"><label for="s-conflicts">{{ t('Resolving conflicts') }}</label>
+          <select id="s-conflicts" (change)="work.setConflictView($any($event.target).value === 'two' ? 'two' : 'three')">
+            <option value="three" [selected]="store.conflictView() === 'three'">{{ t('Three-way: A, B and C (like KDiff3)') }}</option><option value="two" [selected]="store.conflictView() === 'two'">{{ t('Two sides next to each other') }}</option>
+          </select></div>
         <div class="field"><label for="s-theme">{{ t('Theme') }}</label>
           <select id="s-theme" (change)="work.setTheme($any($event.target).value === 'light')">
             <option value="dark" [selected]="!store.light()">{{ t('Dark') }}</option><option value="light" [selected]="store.light()">{{ t('Light') }}</option>

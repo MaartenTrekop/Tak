@@ -115,11 +115,43 @@ pub enum ConflictSegment {
     },
 }
 
+/// Where an automatically taken change comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Origin {
+    Ours,
+    Theirs,
+    /// Both sides made the same change.
+    Both,
+}
+
+/// A piece of the three-way view: base (A), ours (B) and theirs (C) lined up.
+/// Lines keep their line endings.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ThreeWayPart {
+    /// The same in all three versions.
+    Same(Vec<String>),
+    /// Changed on one side only, or the same way on both: taken over without asking.
+    Auto {
+        from: Origin,
+        base: Vec<String>,
+        lines: Vec<String>,
+    },
+    /// Changed differently on both sides: the user chooses.
+    Conflict {
+        base: Vec<String>,
+        ours: Vec<String>,
+        theirs: Vec<String>,
+    },
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConflictFile {
     pub path: String,
     /// Empty if the file has no text conflict (for example deleted on one side).
     pub segments: Vec<ConflictSegment>,
+    /// The three-way view, built from the versions in the index (base, ours,
+    /// theirs). `None` when a side is missing or the file is binary.
+    pub three_way: Option<Vec<ThreeWayPart>>,
     /// Which versions exist: our own (`ours`) and the incoming one (`theirs`).
     pub has_ours: bool,
     pub has_theirs: bool,
@@ -207,7 +239,7 @@ mod stash;
 mod tests;
 
 #[cfg(test)]
-use conflicts::parse_conflicts;
+use conflicts::{parse_conflicts, three_way};
 
 impl Repo {
     fn log_of(&self, args: &[&str]) -> Result<Vec<Commit>> {

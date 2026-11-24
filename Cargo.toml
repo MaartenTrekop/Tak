@@ -16,6 +16,8 @@ portable-pty = { version = "0.9", optional = true }
 ureq = { version = "3", optional = true, default-features = false, features = ["rustls", "platform-verifier", "gzip", "win-system-proxy"] }
 serde_json = { version = "1", optional = true }
 yaml-rust2 = { version = "0.13", optional = true }
+# Line diffs for the three-way view of a conflict.
+similar = "2"
 
 # The command line and library live in the root; the program with a window in app/.
 # `cargo test` and `cargo build` in the root only build the library and the command line,

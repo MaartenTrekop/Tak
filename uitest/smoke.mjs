@@ -222,6 +222,12 @@ async function invoke(command, args) {
         { kind: 'conflict', text: '', ours: 'my <b>line</b>\n', base: null, theirs: 'their line\n', oursLabel: 'HEAD', theirsLabel: 'main' },
         { kind: 'text', text: 'end\n', ours: '', base: null, theirs: '', oursLabel: '', theirsLabel: '' },
       ],
+      threeWay: [
+        { kind: 'auto', from: 'theirs', base: [], ours: [], theirs: ['// header\n'] },
+        { kind: 'same', from: '', base: ['begin\n'], ours: ['begin\n'], theirs: ['begin\n'] },
+        { kind: 'conflict', from: '', base: ['old line\n'], ours: ['my <b>line</b>\n'], theirs: ['their line\n'] },
+        { kind: 'same', from: '', base: ['end\n'], ours: ['end\n'], theirs: ['end\n'] },
+      ],
     };
     case 'cleanup_default': return 'd'.repeat(40);
     case 'cleanup_info': return cleanupInfo;
@@ -1356,8 +1362,52 @@ assert.deepEqual(plain(last('merge').args), { path: '/work/customer-portal', oth
 assert.equal($('page-conflicts').hidden, false);
 assert.equal($('cf-title').textContent, 'Merging into feature/x');
 assert.equal($('cf-finish').disabled, true);
-assert.equal($('cf-body').querySelectorAll('.cf-block').length, 1);
+// Three-way view (the default): A, B and C side by side, the result below.
+assert.equal($('cf-body').querySelectorAll('.cf-pane').length, 3);
 assert.equal($('cf-body').querySelectorAll('b').length, 0, 'content is text');
+assert.equal($('cf-pos').textContent, 'Conflict 1 of 1');
+assert.equal($('cf-resolve').disabled, true);
+assert.match($('cf-result').textContent, /C\/\/ header/, 'one-sided change taken over, marked C');
+assert.match($('cf-result').textContent, /<Conflict: choose A, B or C>/);
+assert.match($('cf-status').textContent, /1 conflict open/);
+assert.match($('cf-body').textContent, /1 change from one side taken over automatically/);
+const panes = [...$('cf-body').querySelectorAll('.cf-pane')];
+assert.match(panes[0].textContent, /Common ancestor.*old line/s);
+assert.match(panes[1].textContent, /Your branch.*my <b>line<\/b>/s);
+assert.match(panes[2].textContent, /Incoming.*their line/s);
+$('cf-pick-C').click();
+await tick();
+assert.equal($('cf-pick-C').getAttribute('aria-pressed'), 'true');
+assert.match($('cf-result').textContent, /Ctheir line/);
+assert.equal($('cf-resolve').disabled, false);
+// Two versions: in the order clicked.
+$('cf-pick-B').click();
+await tick();
+assert.match($('cf-result').textContent, /Ctheir lineBmy <b>line<\/b>/);
+assert.match($('cf-pick-B').textContent, /\(2\)/);
+$('cf-pick-B').click();
+// Ctrl+1 turns A on.
+$('cf-toolbar').dispatchEvent(new window.KeyboardEvent('keydown', { key: '1', ctrlKey: true, bubbles: true }));
+await tick();
+assert.equal($('cf-pick-A').getAttribute('aria-pressed'), 'true');
+$('cf-clear').click();
+await tick();
+assert.equal($('cf-resolve').disabled, true);
+$('cf-rest-c').click();
+await tick();
+assert.equal($('cf-pick-C').getAttribute('aria-pressed'), 'true');
+$('cf-resolve').click();
+await tick(); await tick(); await tick();
+assert.deepEqual(plain(last('resolve_text').args), { path: '/work/customer-portal', file: 'src/a.rs', content: '// header\nbegin\ntheir line\nend\n' });
+
+// The two-sided view, chosen in Settings.
+$('settings-btn').click();
+assert.equal($('s-conflicts').value, 'three');
+$('s-conflicts').value = 'two';
+$('s-conflicts').dispatchEvent(new window.Event('change'));
+$('settings-close').click();
+await tick();
+assert.equal($('cf-body').querySelectorAll('.cf-block').length, 1);
 const markBtn = () => [...$('cf-body').querySelectorAll('button')].find((b) => b.textContent === 'Mark as resolved');
 assert.equal(markBtn().disabled, true);
 [...$('cf-body').querySelectorAll('.cf-choices .seg')].find((b) => b.textContent === 'Incoming').click();

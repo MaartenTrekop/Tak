@@ -31,8 +31,9 @@ pub use inspect::{
 };
 pub use log::Commit;
 pub use manage::{
-    ConflictFile, ConflictSegment, DeleteCheck, MergeCheck, Operation, OperationKind, Outcome,
-    PushState, RemoveCheck, ResetCheck, ResetMode, Side, StashEntry, StashScope,
+    ConflictFile, ConflictSegment, DeleteCheck, MergeCheck, Operation, OperationKind, Origin,
+    Outcome, PushState, RemoveCheck, ResetCheck, ResetMode, Side, StashEntry, StashScope,
+    ThreeWayPart,
 };
 pub use refs::TrialMerge;
 pub use status::{Change, ChangeKind, Status};
