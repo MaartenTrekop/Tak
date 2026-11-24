@@ -7,7 +7,7 @@
 <meta name="description" content="Tak is a free desktop git client built in Rust on top of git itself. History and graph, commit cleanup, conflicts, multiple accounts and a safety net for everything you undo.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314171D'/%3E%3Cpath d='M22 14v36M22 40c0-10 20-8 20-20' stroke='%236AA5FF' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='14' r='5' fill='%2314171D' stroke='%236AA5FF' stroke-width='4'/%3E%3Ccircle cx='22' cy='50' r='5' fill='%2314171D' stroke='%236AA5FF' stroke-width='4'/%3E%3Ccircle cx='42' cy='20' r='5' fill='%2314171D' stroke='%236AA5FF' stroke-width='4'/%3E%3C/svg%3E">
 <style>
-/* Kleuren uit de app (web/src/styles.css): donker standaard, licht volgt het systeem. */
+/* Colours from the app (web/src/styles.css): dark by default, light follows the system. */
 :root{--bg:#0F1115;--side:#14171D;--panel:#171A21;--raised:#1F232D;--active:#2A3040;--line:#2C3140;--line2:#6B7488;--text:#E8EAF0;--muted:#A9AFBD;--ok:#5FD0A5;--warn:#FF9B85;--blue:#6AA5FF;--orange:#F2A65A;--violet:#B79CFF;--accent:#6AA5FF;--on-accent:#0F1115;--glow:rgba(106,165,255,.16);color-scheme:dark}
 @media (prefers-color-scheme:light){:root{--bg:#F4F5F7;--side:#ECEEF2;--panel:#FFFFFF;--raised:#EEF0F4;--active:#DDE3F0;--line:#D3D7E0;--line2:#7B8496;--text:#15181E;--muted:#555C6B;--ok:#0E7A53;--warn:#B3361B;--blue:#1D5FD1;--orange:#A85800;--violet:#6B45C6;--accent:#1D5FD1;--on-accent:#FFFFFF;--glow:rgba(29,95,209,.10);color-scheme:light}}
 *{box-sizing:border-box}
@@ -20,7 +20,7 @@ code,.mono{font-family:ui-monospace,'Cascadia Mono','SF Mono',Menlo,Consolas,mon
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
 
-/* Bovenbalk */
+/* Top bar */
 header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 header .wrap{display:flex;align-items:center;gap:24px;height:64px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-weight:700;font-size:19px;letter-spacing:-.01em}
@@ -32,7 +32,7 @@ nav a:hover{color:var(--text)}
 .lang:hover{color:var(--text);border-color:var(--line2)}
 @media (max-width:720px){nav{display:none}.lang{margin-left:auto}}
 
-/* Knoppen */
+/* Buttons */
 .btn{display:inline-flex;align-items:center;gap:10px;padding:12px 20px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid transparent;font-size:15px;line-height:1.2}
 .btn.primary{background:var(--accent);color:var(--on-accent)}
 .btn.primary:hover{filter:brightness(1.08)}
@@ -49,7 +49,7 @@ h1{font-size:clamp(36px,6vw,60px);line-height:1.08;letter-spacing:-.03em;margin:
 .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .under{margin-top:14px;font-size:13px;color:var(--muted)}
 
-/* Schermafdrukken */
+/* Screenshots */
 .shot{margin:56px auto 0;max-width:1120px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel);box-shadow:0 30px 80px rgba(0,0,0,.35)}
 .shot img{display:block;width:100%;height:auto}
 .gallery{margin-top:24px}
@@ -58,7 +58,7 @@ h1{font-size:clamp(36px,6vw,60px);line-height:1.08;letter-spacing:-.03em;margin:
 .tabs button{font:inherit;font-size:15px;background:var(--panel);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 16px;cursor:pointer}
 .tabs button:hover{color:var(--text)}
 .tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
-/* Secties */
+/* Sections */
 section{padding:88px 0}
 .alt{background:var(--side);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 h2{font-size:clamp(28px,4vw,38px);letter-spacing:-.02em;line-height:1.15;margin:0 0 12px}
@@ -73,7 +73,7 @@ h2{font-size:clamp(28px,4vw,38px);letter-spacing:-.02em;line-height:1.15;margin:
 .ic svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 kbd{font-family:ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:12px;border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--bg);color:var(--text)}
 
-/* Veiligheid */
+/* Safety */
 .safe{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
 .list{display:flex;flex-direction:column;gap:18px}
 .item{display:flex;gap:14px}
@@ -143,8 +143,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
       <figure class="shot">
         <picture>
-          <source srcset="beelden/history-light.webp" media="(prefers-color-scheme: light)">
-          <img src="beelden/history.webp" width="1984" height="1240" alt="The Tak window: branches grouped by type and team on the left, local changes with a per-line preview, and the history with its commit graph." data-nl-alt="Het venster van Tak: branches per type en team links, lokale wijzigingen met een voorbeeld per regel, en de historie met de commitgraph.">
+          <source srcset="images/history-light.webp" media="(prefers-color-scheme: light)">
+          <img src="images/history.webp" width="1984" height="1240" alt="The Tak window: branches grouped by type and team on the left, local changes with a per-line preview, and the history with its commit graph." data-nl-alt="Het venster van Tak: branches per type en team links, lokale wijzigingen met een voorbeeld per regel, en de historie met de commitgraph.">
         </picture>
       </figure>
     </div>
@@ -162,7 +162,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         <button role="tab" aria-selected="false" data-img="rules" data-nl="Regels">Rules</button>
       </div>
       <figure class="shot gallery">
-        <img id="gal-img" src="beelden/cleanup.webp" width="1984" height="1240" alt="">
+        <img id="gal-img" src="images/cleanup.webp" width="1984" height="1240" alt="">
         <figcaption id="gal-cap"></figcaption>
       </figure>
     </div>
@@ -312,57 +312,57 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 </footer>
 
 <script>
-// Pas alleen deze twee regels aan bij een nieuwe release.
-const VERSIE = '4.0.0';
+// Only change these two lines for a new release.
+const VERSION = '4.0.0';
 const REPO = 'https://github.com/MaartenTrekop/Tak';
 
-const rel = REPO + '/releases/download/v' + VERSIE + '/';
-const vul = () => {
-  document.querySelectorAll('[data-asset]').forEach(a => { a.href = rel + a.dataset.asset.replace('{v}', VERSIE); });
+const rel = REPO + '/releases/download/v' + VERSION + '/';
+const fill = () => {
+  document.querySelectorAll('[data-asset]').forEach(a => { a.href = rel + a.dataset.asset.replace('{v}', VERSION); });
   document.querySelectorAll('a.sums').forEach(a => { a.href = rel + 'SHA256SUMS.txt'; });
   document.querySelectorAll('a.all').forEach(a => { a.href = REPO + '/releases'; });
 };
-document.getElementById('ver').textContent = 'v' + VERSIE;
-document.getElementById('notes').href = REPO + '/releases/tag/v' + VERSIE;
+document.getElementById('ver').textContent = 'v' + VERSION;
+document.getElementById('notes').href = REPO + '/releases/tag/v' + VERSION;
 
-// Systeem herkennen
+// Detect the system
 const p = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent).toLowerCase();
 const os = /win/.test(p) ? 'windows' : /mac|iphone|ipad/.test(p) ? 'mac' : /linux|x11|cros/.test(p) && !/android/.test(p) ? 'linux' : null;
 
-// Taal: Engels standaard, Nederlands als keuze (zoals in de app)
-let taal = 'en';
-try { taal = localStorage.getItem('tak-site-taal') || (navigator.language || '').startsWith('nl') && 'nl' || 'en'; } catch (e) {}
+// Language: English by default, Dutch as an option (like in the app)
+let lang = 'en';
+try { lang = localStorage.getItem('tak-site-lang') || (navigator.language || '').startsWith('nl') && 'nl' || 'en'; } catch (e) {}
 const els = [...document.querySelectorAll('[data-nl]')];
 els.forEach(el => { el.dataset.en = el.innerHTML; });
 
-const teksten = {
+const texts = {
   en: { dl: 'Download for ', sub: { windows: 'Installer · Windows 10 and 11', mac: 'Command line · Apple silicon', linux: 'Command line · x86_64' }, under: 'Version ', btn: 'NL', lbl: 'Nederlands', html: 'en', none: 'Download Tak' },
   nl: { dl: 'Download voor ', sub: { windows: 'Installer · Windows 10 en 11', mac: 'Opdrachtregel · Apple silicon', linux: 'Opdrachtregel · x86_64' }, under: 'Versie ', btn: 'EN', lbl: 'English', html: 'nl', none: 'Download Tak' }
 };
-const naam = { windows: 'Windows', mac: 'macOS', linux: 'Linux' };
+const osName = { windows: 'Windows', mac: 'macOS', linux: 'Linux' };
 
-function zet(t) {
-  taal = t;
-  const T = teksten[t];
+function setLang(t) {
+  lang = t;
+  const T = texts[t];
   els.forEach(el => { el.innerHTML = t === 'nl' ? el.dataset.nl : el.dataset.en; });
   document.documentElement.lang = T.html;
   const b = document.getElementById('lang'); b.textContent = T.btn; b.setAttribute('aria-label', T.lbl);
   const hero = document.getElementById('heroDl');
   if (os) {
-    document.getElementById('heroLabel').textContent = T.dl + naam[os];
+    document.getElementById('heroLabel').textContent = T.dl + osName[os];
     document.getElementById('heroSub').textContent = T.sub[os];
-    hero.href = rel + document.querySelector('[data-os="' + os + '"] .file.main').dataset.asset.replace('{v}', VERSIE);
+    hero.href = rel + document.querySelector('[data-os="' + os + '"] .file.main').dataset.asset.replace('{v}', VERSION);
   } else {
     document.getElementById('heroLabel').textContent = T.none;
     hero.href = '#download';
   }
-  document.getElementById('heroVer').innerHTML = T.under + 'v' + VERSIE + ' · <a href="#download">' + (t === 'nl' ? 'Andere systemen' : 'Other systems') + '</a>';
-  vul();
+  document.getElementById('heroVer').innerHTML = T.under + 'v' + VERSION + ' · <a href="#download">' + (t === 'nl' ? 'Andere systemen' : 'Other systems') + '</a>';
+  fill();
   document.querySelectorAll('[data-nl-alt]').forEach(el => { if (!el.dataset.enAlt) el.dataset.enAlt = el.alt; el.alt = t === 'nl' ? el.dataset.nlAlt : el.dataset.enAlt; });
-  toon(gal);
-  try { localStorage.setItem('tak-site-taal', t); } catch (e) {}
+  show(gal);
+  try { localStorage.setItem('tak-site-lang', t); } catch (e) {}
 }
-const bijschrift = {
+const captions = {
   cleanup: { en: 'Clean up commits: squash, fixup, reword, drop or reorder. Tak replays the result first and shows the checks.', nl: 'Commits opschonen: samenvoegen, fixup, bericht aanpassen, weglaten of verplaatsen. Tak speelt het eerst na en toont de controles.' },
   conflicts: { en: 'Conflicts: choose per block — your branch, incoming or both — and see the result right away.', nl: 'Conflicten: kies per blok — jouw branch, de inkomende of allebei — en zie meteen het resultaat.' },
   commit: { en: 'Commit details: message, author, changed files and the diff, with file history and blame one click away.', nl: 'Commitdetails: bericht, auteur, gewijzigde bestanden en de diff, met bestandshistorie en blame één klik verder.' },
@@ -370,21 +370,21 @@ const bijschrift = {
   rules: { en: 'Rules: keep branches up to date after every fetch. “Check” shows what would happen and changes nothing.', nl: 'Regels: houd branches bij na elke keer ophalen. "Check" laat zien wat er zou gebeuren en verandert niets.' },
 };
 let gal = 'cleanup';
-function toon(k) {
+function show(k) {
   gal = k;
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.img === k)));
   const img = document.getElementById('gal-img');
-  img.src = 'beelden/' + k + '.webp';
-  img.alt = document.getElementById('gal-cap').textContent = bijschrift[k][taal];
+  img.src = 'images/' + k + '.webp';
+  img.alt = document.getElementById('gal-cap').textContent = captions[k][lang];
 }
-document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => toon(b.dataset.img)));
-document.getElementById('lang').addEventListener('click', () => zet(taal === 'nl' ? 'en' : 'nl'));
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => show(b.dataset.img)));
+document.getElementById('lang').addEventListener('click', () => setLang(lang === 'nl' ? 'en' : 'nl'));
 if (os) {
   const c = document.querySelector('[data-os="' + os + '"]');
   c.classList.add('me');
   c.parentNode.prepend(c);
 }
-zet(taal);
+setLang(lang);
 </script>
 </body>
 </html>

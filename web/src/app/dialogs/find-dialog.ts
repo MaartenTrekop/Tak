@@ -8,7 +8,7 @@ import { shortName, when } from '../shared/format';
 import { Icon } from '../shared/icon';
 import { OutsideClose } from '../shared/outside-close';
 
-/// Een remote branch zoeken en uitchecken.
+/// Find and check out a remote branch.
 @Injectable({ providedIn: 'root' })
 export class FindService {
   private readonly store = inject(Store);
@@ -85,7 +85,7 @@ export class FindDialog {
   protected readonly locals = computed(() => new Set((this.store.snap()?.branches || []).filter((b) => !b.remote).map((b) => b.name)));
 
   constructor() {
-    // De gekozen branch blijft in beeld.
+    // The selected branch stays in view.
     effect(() => {
       this.index();
       queueMicrotask(() => {

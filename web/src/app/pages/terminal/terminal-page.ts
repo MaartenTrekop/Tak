@@ -40,7 +40,7 @@ export class TerminalPage implements OnDestroy {
     });
   }
 
-  /// De focus verlaat de terminal: wat daar gedaan is, moet in de rest van het scherm te zien zijn.
+  /// Focus leaves the terminal: what was done there must show up in the rest of the UI.
   protected left(): void {
     setTimeout(() => this.workspace.quietRefresh(), 300);
   }

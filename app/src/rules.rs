@@ -1,4 +1,4 @@
-//! Commando's voor de regels van een repository.
+//! Commands for the rules of a repository.
 
 use serde::{Deserialize, Serialize};
 use tak::rules::{Action, Rule, RuleStore, Trigger};
@@ -74,7 +74,7 @@ pub fn rule_remove(path: String, id: String) -> CmdResult<()> {
     Ok(store.remove(&id)?)
 }
 
-/// Voert een regel uit. Met `apply = false` is het een droogloop die niets wijzigt.
+/// Runs a rule. With `apply = false` it is a dry run that changes nothing.
 #[tauri::command(async)]
 pub fn rule_run(path: String, id: String, apply: bool) -> CmdResult<Vec<StepDto>> {
     let repo = open(&path)?;

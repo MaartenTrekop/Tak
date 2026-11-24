@@ -1,4 +1,4 @@
-//! De HTTPS-client voor de REST-API van GitHub, met ETags per adres.
+//! The HTTPS client for GitHub's REST API, with ETags per URL.
 
 use std::collections::HashMap;
 use std::io::Read;
@@ -11,18 +11,18 @@ use ureq::tls::{RootCerts, TlsConfig};
 use super::parse::*;
 use super::*;
 
-/// Praat met GitHub namens één token.
+/// Talks to GitHub on behalf of one token.
 pub struct Client {
     agent: ureq::Agent,
     base: String,
     token: String,
-    /// Laatste antwoord per adres, met zijn ETag.
+    /// Last response per URL, with its ETag.
     cache: Mutex<HashMap<String, (String, Value)>>,
 }
 
 impl fmt::Debug for Client {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // Het token komt nooit in een debug-uitvoer.
+        // The token never ends up in debug output.
         f.debug_struct("Client")
             .field("base", &self.base)
             .finish_non_exhaustive()
@@ -30,19 +30,19 @@ impl fmt::Debug for Client {
 }
 
 impl Client {
-    /// Een client voor github.com.
+    /// A client for github.com.
     pub fn new(token: &str) -> Client {
         Client::with_base(API, token)
     }
 
-    /// Een client voor een ander adres, bijvoorbeeld een testserver.
+    /// A client for another address, for example a test server.
     pub fn with_base(base: &str, token: &str) -> Client {
         let config = ureq::Agent::config_builder()
-            // Statussen handelt de client zelf af, zodat 304 en 404 geen fouten van ureq zijn.
+            // The client handles statuses itself, so 304 and 404 are not ureq errors.
             .http_status_as_error(false)
             .timeout_global(Some(Duration::from_secs(30)))
             .user_agent(concat!("tak/", env!("CARGO_PKG_VERSION")))
-            // Certificaten uit het systeem, zodat het ook werkt achter een bedrijfsproxy.
+            // Certificates from the system, so it also works behind a corporate proxy.
             .tls_config(
                 TlsConfig::builder()
                     .root_certs(RootCerts::PlatformVerifier)
@@ -65,7 +65,7 @@ impl Client {
         format!("Bearer {}", self.token)
     }
 
-    /// GET met ETag: een onveranderd antwoord komt uit het geheugen.
+    /// GET with ETag: an unchanged response comes from memory.
     fn get_json(&self, path: &str) -> Result<Value> {
         let url = self.url(path);
         let etag = self
@@ -119,14 +119,14 @@ impl Client {
         check(status, &response, &text)
     }
 
-    /// De gebruikersnaam bij het token. Dient ook om een nieuw token te controleren.
+    /// The username for the token. Also used to validate a new token.
     pub fn login(&self) -> Result<String> {
         let user = self.get_json("/user")?;
         str_field(&user, "login").ok_or_else(|| ApiError::Parse("no login".into()))
     }
 
-    /// De repositories die het token kan zien (eigen, samenwerking en organisatie),
-    /// laatst gepusht eerst. Hooguit 500.
+    /// The repositories the token can see (own, collaborator and organisation),
+    /// most recently pushed first. At most 500.
     pub fn repos(&self) -> Result<Vec<RemoteRepo>> {
         let mut all = Vec::new();
         for page in 1..=REPO_PAGES {
@@ -138,7 +138,7 @@ impl Client {
                 .ok_or_else(|| ApiError::Parse("no list of repositories".into()))?;
             for r in items {
                 let full_name = str_field(r, "full_name").unwrap_or_default();
-                // Alleen namen die ook als remote kloppen; zo komt er niets vreemds in een adres.
+                // Only names that also work as a remote; this way nothing odd ends up in an address.
                 if repo_from_remote(&format!("https://github.com/{full_name}")).is_none() {
                     continue;
                 }
@@ -163,7 +163,7 @@ impl Client {
         Ok(all)
     }
 
-    /// De laatste runs, nieuwste eerst; met `branch` alleen die van een branch.
+    /// The latest runs, newest first; with `branch` only those of one branch.
     pub fn runs(&self, repo: &RepoRef, branch: Option<&str>, count: u32) -> Result<Vec<Run>> {
         let mut path = format!(
             "/repos/{repo}/actions/runs?per_page={}",
@@ -180,7 +180,7 @@ impl Client {
             .collect()
     }
 
-    /// De jobs van een run, met hun stappen.
+    /// The jobs of a run, with their steps.
     pub fn jobs(&self, repo: &RepoRef, run: u64) -> Result<Vec<Job>> {
         let value = self.get_json(&format!(
             "/repos/{repo}/actions/runs/{run}/jobs?per_page=100"
@@ -188,10 +188,10 @@ impl Client {
         list(&value, "jobs")?.iter().map(parse_job).collect()
     }
 
-    /// Het log van een job. GitHub geeft het pas als de job klaar is.
+    /// The log of a job. GitHub only provides it once the job has finished.
     pub fn job_log(&self, repo: &RepoRef, job: u64) -> Result<Log> {
-        // Het adres stuurt door naar een tijdelijke downloadlink; ureq stuurt het token
-        // bij zo'n doorverwijzing niet mee.
+        // The URL redirects to a temporary download link; ureq does not send the token
+        // along on such a redirect.
         let mut response = self
             .agent
             .get(&self.url(&format!("/repos/{repo}/actions/jobs/{job}/logs")))
@@ -214,7 +214,7 @@ impl Client {
         Ok(parse_log(&text))
     }
 
-    /// De workflows van de repository.
+    /// The workflows of the repository.
     pub fn workflows(&self, repo: &RepoRef) -> Result<Vec<Workflow>> {
         let value = self.get_json(&format!("/repos/{repo}/actions/workflows?per_page=100"))?;
         list(&value, "workflows")?
@@ -230,8 +230,8 @@ impl Client {
             .collect()
     }
 
-    /// De invoervelden van een workflow op een branch, of `None` als hij niet met de hand
-    /// te starten is (geen `workflow_dispatch`).
+    /// The input fields of a workflow on a branch, or `None` if it cannot be started
+    /// by hand (no `workflow_dispatch`).
     pub fn dispatch_inputs(
         &self,
         repo: &RepoRef,
@@ -255,7 +255,7 @@ impl Client {
         dispatch_inputs(&yaml).map_err(ApiError::Parse)
     }
 
-    /// Start een workflow met `workflow_dispatch`.
+    /// Starts a workflow with `workflow_dispatch`.
     pub fn dispatch(
         &self,
         repo: &RepoRef,
@@ -274,7 +274,7 @@ impl Client {
         )
     }
 
-    /// Draait een run opnieuw; met `failed_only` alleen de mislukte jobs.
+    /// Re-runs a run; with `failed_only` only the failed jobs.
     pub fn rerun(&self, repo: &RepoRef, run: u64, failed_only: bool) -> Result<()> {
         let what = if failed_only {
             "rerun-failed-jobs"
@@ -284,7 +284,7 @@ impl Client {
         self.post(&format!("/repos/{repo}/actions/runs/{run}/{what}"), None)
     }
 
-    /// Breekt een lopende run af.
+    /// Cancels a running run.
     pub fn cancel(&self, repo: &RepoRef, run: u64) -> Result<()> {
         self.post(&format!("/repos/{repo}/actions/runs/{run}/cancel"), None)
     }
@@ -309,7 +309,7 @@ fn read_text(body: &mut ureq::Body) -> Result<String> {
         .map_err(|e| ApiError::Network(e.to_string()))
 }
 
-/// Zet een foutstatus om naar een `ApiError`.
+/// Turns an error status into an `ApiError`.
 fn check(status: u16, response: &ureq::http::Response<ureq::Body>, text: &str) -> Result<()> {
     if (200..300).contains(&status) {
         return Ok(());

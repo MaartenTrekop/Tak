@@ -1,6 +1,6 @@
-// De teksten van Tak. Het scherm is standaard Engels: NL vertaalt de Engelse teksten,
-// NOTICES zet de vaste codes van de Rust-kant om naar een zin per taal.
-// (Alleen gegevens.)
+// Tak's texts. The UI is English by default: NL translates the English texts,
+// NOTICES maps the fixed codes from the Rust side to a sentence per language.
+// (Data only.)
 
 export const NL: Record<string, string> = {
   'No repository': 'Geen repository',
@@ -243,7 +243,7 @@ export const NL: Record<string, string> = {
   'The terminal is not available in this window.': 'De terminal is niet beschikbaar in dit venster.',
 };
 
-// Meldingen van de Rust-kant, per vaste code. Zonder vertaling geldt de Engelse tekst van de Rust-kant.
+// Messages from the Rust side, per fixed code. Without a translation the English text from the Rust side is used.
 export const NOTICES: Record<'en' | 'nl', Record<string, string>> = {
   en: {
     git_missing: 'Could not start git. Is git installed?',

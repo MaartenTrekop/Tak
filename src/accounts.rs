@@ -1,11 +1,11 @@
-//! Accounts: profielen (werk, persoonlijk) en de koppeling van een repository aan een profiel.
+//! Accounts: profiles (work, personal) and linking a repository to a profile.
 //!
-//! Een profiel bevat geen geheimen. Het bevat alleen wie je bent (naam, e-mail) en
-//! welke SSH-sleutel of gebruikersnaam erbij hoort. De sleutel zelf blijft bij de
-//! SSH-agent en tokens blijven bij git's credential helper.
+//! A profile holds no secrets. It only holds who you are (name, email) and
+//! which SSH key or username goes with it. The key itself stays with the
+//! SSH agent and tokens stay with git's credential helper.
 //!
-//! Profielen staan in één bestand in git-config-formaat en worden gelezen en
-//! geschreven met `git config --file`, zodat er geen eigen bestandsformaat nodig is.
+//! Profiles live in a single file in git-config format and are read and
+//! written with `git config --file`, so no custom file format is needed.
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -16,23 +16,23 @@ use crate::git::{absent_on, run_plain, GitError, Repo};
 pub enum AccountError {
     Git(GitError),
     Io(std::io::Error),
-    /// Een veld van het profiel is ongeldig.
+    /// A field of the profile is invalid.
     Invalid(Problem),
-    /// Er bestaat geen profiel met deze naam.
+    /// There is no profile with this name.
     Unknown(String),
 }
 
-/// Wat er mis is met een profiel. Elke soort heeft een vaste code voor vertaling.
+/// What is wrong with a profile. Each kind has a fixed code for translation.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Problem {
-    /// De korte naam bevat andere tekens dan kleine letters, cijfers en streepjes.
+    /// The short name contains characters other than lowercase letters, digits and dashes.
     Id,
-    /// Een verplicht veld is leeg.
+    /// A required field is empty.
     Empty(&'static str),
-    /// Een veld bevat een regeleinde of begint met een streepje.
+    /// A field contains a line break or starts with a dash.
     ForbiddenChars(&'static str),
     EmailWithoutAt,
-    /// Een pad is geen geldige tekst.
+    /// A path is not valid text.
     PathNotText,
 }
 
@@ -66,7 +66,7 @@ impl fmt::Display for Problem {
 }
 
 impl AccountError {
-    /// Vaste code van de fout, voor vertaling in het scherm.
+    /// Fixed code of the error, for translation in the UI.
     pub fn code(&self) -> &'static str {
         match self {
             AccountError::Git(e) => e.code(),
@@ -76,7 +76,7 @@ impl AccountError {
         }
     }
 
-    /// Het veranderlijke deel van de melding: het veld of de naam van het account.
+    /// The variable part of the message: the field or the name of the account.
     pub fn arg(&self) -> Option<String> {
         match self {
             AccountError::Git(e) => e.arg(),
@@ -141,8 +141,8 @@ impl Provider {
         }
     }
 
-    /// Leidt de provider af uit een remote-URL, in elk van de drie gangbare vormen:
-    /// `https://host/pad`, `ssh://git@host/pad` en `git@host:pad`.
+    /// Derives the provider from a remote URL, in each of the three common forms:
+    /// `https://host/path`, `ssh://git@host/path` and `git@host:path`.
     pub fn from_url(url: &str) -> Provider {
         let host = host_of(url).unwrap_or("").to_ascii_lowercase();
         if host == "github.com" || host.ends_with(".github.com") {
@@ -161,35 +161,35 @@ impl Provider {
 fn host_of(url: &str) -> Option<&str> {
     let rest = match url.split_once("://") {
         Some((_, rest)) => rest.split('/').next()?,
-        // scp-vorm: git@host:pad
+        // scp form: git@host:path
         None => url.split_once(':')?.0,
     };
     let host = rest.rsplit_once('@').map_or(rest, |(_, h)| h);
-    let host = host.split(':').next()?; // poortnummer weg
+    let host = host.split(':').next()?; // drop the port number
     (!host.is_empty()).then_some(host)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Account {
-    /// Korte naam zoals `werk` of `prive`: kleine letters, cijfers en streepjes.
+    /// Short name such as `work` or `personal`: lowercase letters, digits and dashes.
     pub id: String,
-    /// Naam die in commits komt.
+    /// Name that goes into commits.
     pub name: String,
-    /// E-mailadres dat in commits komt.
+    /// Email address that goes into commits.
     pub email: String,
     pub provider: Provider,
-    /// Pad naar de private SSH-sleutel van dit account. Alleen het pad; de sleutel wordt niet gelezen.
+    /// Path to the private SSH key of this account. Only the path; the key is never read.
     pub ssh_key: Option<PathBuf>,
-    /// Gebruikersnaam voor HTTPS, zodat de credential helper het juiste account kiest.
+    /// Username for HTTPS, so the credential helper picks the right account.
     pub username: Option<String>,
 }
 
-/// Iets wat niet fout is, maar waarschijnlijk niet gaat werken.
+/// Something that is not wrong, but probably will not work.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Warning {
-    /// Het sleutelbestand bestaat niet.
+    /// The key file does not exist.
     KeyMissing(PathBuf),
-    /// Azure DevOps accepteert via SSH alleen RSA-sleutels.
+    /// Azure DevOps only accepts RSA keys over SSH.
     AzureNeedsRsa { found: String },
 }
 
@@ -232,8 +232,8 @@ fn valid_id(id: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
-/// Waarden gaan als los argument naar git. Regeleinden en een streepje vooraan
-/// houden we tegen, zodat een waarde nooit als optie of als tweede regel gelezen wordt.
+/// Values go to git as a separate argument. We reject line breaks and a leading
+/// dash, so a value is never read as an option or as a second line.
 fn check_value(field: &'static str, value: &str) -> Result<()> {
     if value.trim().is_empty() {
         return Err(AccountError::Invalid(Problem::Empty(field)));
@@ -266,8 +266,8 @@ impl Account {
         Ok(())
     }
 
-    /// Controleert de sleutel zonder de private sleutel te openen: alleen of het
-    /// bestand bestaat en, via het `.pub`-bestand ernaast, van welk type hij is.
+    /// Checks the key without opening the private key: only whether the
+    /// file exists and, via the `.pub` file next to it, what type it is.
     pub fn warnings(&self) -> Vec<Warning> {
         let mut warnings = Vec::new();
         let Some(key) = &self.ssh_key else {
@@ -293,18 +293,18 @@ impl Account {
         warnings
     }
 
-    /// De waarde voor `core.sshCommand`. `IdentitiesOnly` zorgt dat ssh alleen deze
-    /// sleutel aanbiedt, ook als de agent er meer heeft; anders kiest de server
-    /// het account van de eerste sleutel die past.
+    /// The value for `core.sshCommand`. `IdentitiesOnly` makes ssh offer only this
+    /// key, even if the agent holds more; otherwise the server picks
+    /// the account of the first key that matches.
     fn ssh_command(&self) -> Option<String> {
         let key = self.ssh_key.as_ref()?.to_str()?;
         Some(format!("ssh -i {} -o IdentitiesOnly=yes", shell_quote(key)))
     }
 }
 
-/// Kloont met de sleutel en de HTTPS-gebruikersnaam van `account` en koppelt de
-/// nieuwe repository meteen aan dat account. Geeft de repository en eventuele
-/// waarschuwingen over het account terug.
+/// Clones with the key and HTTPS username of `account` and links the
+/// new repository to that account right away. Returns the repository and any
+/// warnings about the account.
 pub fn clone_as(
     account: &Account,
     url: &str,
@@ -324,12 +324,12 @@ pub fn clone_as(
     Ok((repo, warnings))
 }
 
-/// git voert `core.sshCommand` uit via een shell, dus het pad moet als één woord gequote zijn.
+/// git runs `core.sshCommand` through a shell, so the path must be quoted as one word.
 fn shell_quote(text: &str) -> String {
     format!("'{}'", text.replace('\'', r"'\''"))
 }
 
-/// De opgeslagen profielen.
+/// The stored profiles.
 #[derive(Debug, Clone)]
 pub struct AccountStore {
     file: PathBuf,
@@ -340,7 +340,7 @@ impl AccountStore {
         AccountStore { file: file.into() }
     }
 
-    /// De standaardplek: `TAK_CONFIG` als die gezet is, anders de configuratiemap van de gebruiker.
+    /// The default location: `TAK_CONFIG` if set, otherwise the user's config directory.
     pub fn default_path() -> Option<PathBuf> {
         let env = |name: &str| {
             std::env::var_os(name)
@@ -372,7 +372,7 @@ impl AccountStore {
         }
         let out = run_plain(&["config", "--file", self.file_arg()?, "--null", "--list"])?;
         let mut accounts: Vec<Account> = Vec::new();
-        // Met --null is elk record "sleutel\nwaarde", afgesloten met een NUL.
+        // With --null every record is "key\nvalue", terminated by a NUL.
         for record in out.split('\0').filter(|r| !r.is_empty()) {
             let (key, value) = record.split_once('\n').unwrap_or((record, ""));
             let Some(rest) = key.strip_prefix("account.") else {
@@ -416,7 +416,7 @@ impl AccountStore {
             .ok_or_else(|| AccountError::Unknown(id.to_string()))
     }
 
-    /// Voegt een profiel toe of overschrijft het profiel met dezelfde naam.
+    /// Adds a profile or overwrites the profile with the same name.
     pub fn save(&self, account: &Account) -> Result<()> {
         account.validate()?;
         if let Some(dir) = self.file.parent() {
@@ -463,14 +463,14 @@ impl AccountStore {
     }
 }
 
-/// Naam en e-mail waarmee git in deze repository commits zou maken.
+/// Name and email git would use for commits in this repository.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Identity {
     pub name: Option<String>,
     pub email: Option<String>,
 }
 
-/// Sleutels die Tak in de lokale git-config van een repository zet.
+/// Keys Tak sets in the local git config of a repository.
 const MARKER: &str = "tak.account";
 const MANAGED: [&str; 5] = [
     "user.name",
@@ -493,8 +493,8 @@ impl Repo {
         Ok(())
     }
 
-    /// Koppelt deze repository aan een account. Schrijft alleen in de lokale
-    /// config van deze repository; de globale git-config blijft onaangeroerd.
+    /// Links this repository to an account. Only writes to the local
+    /// config of this repository; the global git config is left untouched.
     pub fn apply_account(&self, account: &Account) -> Result<Vec<Warning>> {
         account.validate()?;
         self.run(&["config", "--local", "user.name", &account.name])?;
@@ -515,13 +515,13 @@ impl Repo {
         Ok(account.warnings())
     }
 
-    /// De naam van het account waaraan deze repository gekoppeld is.
+    /// The name of the account this repository is linked to.
     pub fn account_id(&self) -> Result<Option<String>> {
         self.config_get(&["--local"], MARKER)
     }
 
-    /// Maakt de koppeling ongedaan. Doet niets als Tak deze repository niet gekoppeld heeft,
-    /// zodat instellingen die je zelf hebt gezet blijven staan.
+    /// Removes the link. Does nothing if Tak did not link this repository,
+    /// so settings you made yourself stay in place.
     pub fn clear_account(&self) -> Result<bool> {
         if self.account_id()?.is_none() {
             return Ok(false);
@@ -532,7 +532,7 @@ impl Repo {
         Ok(true)
     }
 
-    /// De identiteit die git hier zou gebruiken, inclusief wat uit de globale config komt.
+    /// The identity git would use here, including what comes from the global config.
     pub fn identity(&self) -> Result<Identity> {
         Ok(Identity {
             name: self.config_get(&[], "user.name")?,
@@ -541,8 +541,8 @@ impl Repo {
     }
 }
 
-/// Accounts die bij de remote van een repository passen, op basis van de provider.
-/// `origin` gaat voor; zonder herkenbare remote is het resultaat leeg.
+/// Accounts that match the remote of a repository, based on the provider.
+/// `origin` comes first; without a recognisable remote the result is empty.
 pub fn suggest<'a>(accounts: &'a [Account], remotes: &[(String, String)]) -> Vec<&'a Account> {
     let url = remotes
         .iter()
@@ -557,7 +557,7 @@ pub fn suggest<'a>(accounts: &'a [Account], remotes: &[(String, String)]) -> Vec
     accounts.iter().filter(|a| a.provider == provider).collect()
 }
 
-/// De id's uit [`suggest`], maar alleen voor een repository die nog niet gekoppeld is.
+/// The ids from [`suggest`], but only for a repository that is not linked yet.
 pub fn suggested_ids(
     accounts: &[Account],
     linked: Option<&str>,
@@ -572,12 +572,12 @@ pub fn suggested_ids(
         .collect()
 }
 
-/// Aan welk account een repository bij het openen gekoppeld moet worden. Een repository
-/// hoort altijd bij een account, dus `None` alleen als hij al aan een bestaand account
-/// hangt of als er geen accounts zijn.
+/// Which account a repository should be linked to when it is opened. A repository
+/// always belongs to an account, so `None` only if it is already linked to an existing
+/// account or if there are no accounts.
 ///
-/// Volgorde: het account waar de gebruiker om vroeg, dan het enige account dat bij de
-/// remote past, dan het actieve account, en anders het eerste account.
+/// Order: the account the user asked for, then the only account that matches the
+/// remote, then the active account, and otherwise the first account.
 pub fn link_target<'a>(
     accounts: &'a [Account],
     linked: Option<&str>,

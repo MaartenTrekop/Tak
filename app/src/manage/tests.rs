@@ -1,7 +1,7 @@
-/// De prullenbak van Windows werkt; de map staat er daarna niet meer.
+/// The Windows recycle bin works; the directory is gone afterwards.
 #[test]
 #[cfg(windows)]
-fn map_naar_de_prullenbak() {
+fn directory_to_trash() {
     let dir = std::env::temp_dir().join(format!("tak-trash-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("sub")).unwrap();
     std::fs::write(dir.join("sub/a.txt"), "a").unwrap();

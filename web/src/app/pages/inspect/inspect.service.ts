@@ -69,25 +69,25 @@ interface Search {
 
 interface InspState {
   search: Search;
-  commit: CommitDetails | null; // details van de geopende commit
-  isStash: boolean; // de geopende "commit" is iets dat opzij is gezet
+  commit: CommitDetails | null; // details of the opened commit
+  isStash: boolean; // the opened "commit" is a stash
   commitId: string | null;
   commitError: unknown;
-  cfile: CommitFile | null; // geselecteerd bestand in de commit
+  cfile: CommitFile | null; // selected file in the commit
   cdiff: Diff | null;
-  file: string | null; // pad op de bestandspagina
-  fileFrom: string; // waar "terug" naartoe gaat
+  file: string | null; // path on the file page
+  fileFrom: string; // where "back" goes to
   fileTab: 'history' | 'blame';
   fhist: FileRow[] | null;
   fhistError: unknown;
-  fsel: FileRow | null; // gekozen commit in de bestandshistorie
+  fsel: FileRow | null; // selected commit in the file history
   fdiff: Diff | null;
   blame: Blame | null;
   blameError: unknown;
 }
 
-/// Alles hier leest alleen. De Historie-pagina krijgt een zoekbalk; een klik op een
-/// commit opent de details; vanuit een bestand open je de historie en blame.
+/// Everything here is read only. The History page gets a search bar; a click on a
+/// commit opens the details; from a file you open its history and blame.
 @Injectable({ providedIn: 'root' })
 export class Inspect extends Versioned<InspState> {
   private readonly store = inject(Store);
@@ -106,10 +106,10 @@ export class Inspect extends Versioned<InspState> {
     });
   }
 
-  /// De lijst waar de historie nu uit bestaat: zoekresultaten of de geladen commits.
+  /// The list the history currently consists of: search results or the loaded commits.
   historyList = (): Commit[] => this.state().search.results || this.store.snap()?.commits || [];
 
-  // --- Zoeken
+  // --- Search
 
   setQuery(query: string): void {
     this.raw.search.query = query;
@@ -142,7 +142,7 @@ export class Inspect extends Versioned<InspState> {
     this.touch();
     try {
       const results = await this.tauri.invoke<Commit[]>('history_search', { path: this.store.repo(), query, field: s.field, allBranches: s.allBranches });
-      if (seq !== this.searchSeq) return; // er is intussen verder getypt
+      if (seq !== this.searchSeq) return; // the user kept typing in the meantime
       s.results = results;
       s.error = null;
     } catch (e) {
@@ -170,7 +170,7 @@ export class Inspect extends Versioned<InspState> {
     return n ? t(n === 1 ? '{n} commit found' : '{n} commits found', { n }) : t('Nothing found.');
   };
 
-  // --- Commitdetails
+  // --- Commit details
 
   async openCommit(id: string, opts: { stash?: boolean } = {}): Promise<void> {
     this.patch({ isStash: !!opts.stash, commitId: id, commit: null, commitError: null, cfile: null, cdiff: null });
@@ -200,7 +200,7 @@ export class Inspect extends Versioned<InspState> {
     this.touch();
   }
 
-  /// Naar de nieuwere (-1) of oudere (+1) commit in de lijst.
+  /// To the newer (-1) or older (+1) commit in the list.
   stepCommit(delta: number): void {
     const list = this.historyList();
     const index = list.findIndex((c) => c.id === this.raw.commitId);
@@ -208,7 +208,7 @@ export class Inspect extends Versioned<InspState> {
     if (next) this.openCommit(next.id);
   }
 
-  // --- Bestand: historie en blame
+  // --- File: history and blame
 
   async openFile(path: string, from?: string): Promise<void> {
     this.patch({ file: path, fileFrom: from || 'history', fhist: null, fhistError: null, fsel: null, fdiff: null, blame: null, blameError: null });
@@ -269,7 +269,7 @@ export class Inspect extends Versioned<InspState> {
   }
 }
 
-/// Kleur van een blame-regel: hoe recenter de commit, hoe sterker.
+/// Colour of a blame line: the more recent the commit, the stronger.
 export function blameShades(commits: BlameCommit[]): Map<string, number> {
   const times = [...new Set(commits.filter((c) => !c.uncommitted).map((c) => c.time))].sort((a, b) => b - a);
   const shade = new Map<string, number>();

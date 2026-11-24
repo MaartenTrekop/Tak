@@ -1,7 +1,7 @@
-//! Commando's die de repository veranderen: branches, remotes, opzijzetten, weggooien,
-//! stagen per regel, amend, force-push met lease, reset, cherry-pick, revert, merge,
-//! rebase, conflicten en een repository verwijderen. Elke actie met risico heeft een
-//! eigen controle die het scherm eerst toont.
+//! Commands that change the repository: branches, remotes, stash, discard,
+//! staging by line, amend, force push with lease, reset, cherry-pick, revert, merge,
+//! rebase, conflicts and removing a repository. Every risky action has its
+//! own check that the UI shows first.
 
 use serde::Serialize;
 use tak::git::{
@@ -28,7 +28,7 @@ fn flat(c: Commit) -> CommitDto {
     }
 }
 
-/// Hoe een actie afliep: leeg is klaar, anders de bestanden met conflicten.
+/// How an action ended: empty means done, otherwise the files with conflicts.
 #[derive(Serialize)]
 pub struct OutcomeDto {
     conflicts: Vec<String>,
@@ -45,12 +45,12 @@ impl From<Outcome> for OutcomeDto {
     }
 }
 
-// ------------------------------------------------------------- Voor de momentopname
+// ------------------------------------------------------------- For the snapshot
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OperationDto {
-    /// "merge", "rebase", "cherrypick" of "revert"
+    /// "merge", "rebase", "cherrypick" or "revert"
     kind: &'static str,
     conflicts: Vec<String>,
     step: Option<u32>,
@@ -94,7 +94,7 @@ impl From<StashEntry> for StashDto {
     }
 }
 
-/// De lopende actie en de opzijgezette wijzigingen, voor in de momentopname.
+/// The action in progress and the stashed changes, for the snapshot.
 pub fn extras(repo: &Repo) -> CmdResult<(Option<OperationDto>, Vec<StashDto>)> {
     let op = repo.operation()?.map(OperationDto::from);
     let stashes = repo.stashes()?.into_iter().map(StashDto::from).collect();
@@ -103,7 +103,7 @@ pub fn extras(repo: &Repo) -> CmdResult<(Option<OperationDto>, Vec<StashDto>)> {
 
 // ------------------------------------------------------------- Branches
 
-/// Maakt een branch; met `publish` ook op de remote. Geeft de upstream terug als die er is.
+/// Creates a branch; with `publish` also on the remote. Returns the upstream if there is one.
 #[tauri::command(async)]
 pub fn branch_create(
     path: String,
@@ -121,7 +121,7 @@ pub fn branch_create(
     })
 }
 
-/// Zet een bestaande lokale branch op de remote en stelt de upstream in.
+/// Publishes an existing local branch to the remote and sets the upstream.
 #[tauri::command(async)]
 pub fn branch_publish(path: String, name: String) -> CmdResult<String> {
     Ok(open(&path)?.publish_branch(&name)?)
@@ -150,7 +150,7 @@ pub fn branch_delete_check(path: String, name: String) -> CmdResult<DeleteCheckD
     })
 }
 
-/// Verwijdert een branch en geeft de commit terug waar hij stond (om terug te zetten).
+/// Deletes a branch and returns the commit it pointed to (to restore it).
 #[tauri::command(async)]
 pub fn branch_delete(path: String, name: String, on_remote: bool) -> CmdResult<String> {
     Ok(open(&path)?.delete_branch(&name, on_remote)?)
@@ -198,7 +198,7 @@ pub fn remote_remove(path: String, name: String) -> CmdResult<()> {
     Ok(open(&path)?.remove_remote(&name)?)
 }
 
-// ------------------------------------------------------------- Pushen met force en amend
+// ------------------------------------------------------------- Force push and amend
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -239,14 +239,14 @@ pub fn last_commit(path: String) -> CmdResult<LastCommitDto> {
     Ok(LastCommitDto { message, pushed })
 }
 
-/// Past de laatste commit aan; geeft de nieuwe korte hash terug.
+/// Amends the last commit; returns the new short hash.
 #[tauri::command(async)]
 pub fn amend(path: String, message: String) -> CmdResult<String> {
     let id = open(&path)?.amend(&message)?;
     Ok(id.chars().take(7).collect())
 }
 
-// ------------------------------------------------------------- Opzijzetten en weggooien
+// ------------------------------------------------------------- Stash and discard
 
 #[tauri::command(async)]
 pub fn stash_push(
@@ -288,7 +288,7 @@ pub fn discard_all(path: String) -> CmdResult<()> {
     Ok(open(&path)?.discard_all()?)
 }
 
-// ------------------------------------------------------------- Per regel
+// ------------------------------------------------------------- By line
 
 #[tauri::command(async)]
 pub fn diff_view(path: String, file: String, staged: bool) -> CmdResult<DiffDto> {
@@ -310,7 +310,7 @@ pub fn discard_lines(path: String, file: String, lines: Vec<usize>) -> CmdResult
     Ok(open(&path)?.discard_lines(&file, &lines)?)
 }
 
-// ------------------------------------------------------------- Reset, cherry-pick en revert
+// ------------------------------------------------------------- Reset, cherry-pick and revert
 
 #[derive(Serialize)]
 pub struct ResetCheckDto {
@@ -329,7 +329,7 @@ pub fn reset_check(path: String, target: String) -> CmdResult<ResetCheckDto> {
     })
 }
 
-/// `mode` is "soft", "mixed" of "hard".
+/// `mode` is "soft", "mixed" or "hard".
 #[tauri::command(async)]
 pub fn reset(path: String, target: String, mode: String) -> CmdResult<()> {
     let mode = match mode.as_str() {
@@ -356,7 +356,7 @@ pub fn revert(path: String, id: String) -> CmdResult<OutcomeDto> {
     Ok(open(&path)?.revert(&id)?.into())
 }
 
-// ------------------------------------------------------------- Merge, rebase en conflicten
+// ------------------------------------------------------------- Merge, rebase and conflicts
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -405,7 +405,7 @@ pub fn op_abort(path: String) -> CmdResult<()> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SegmentDto {
-    /// "text" of "conflict"
+    /// "text" or "conflict"
     kind: &'static str,
     text: String,
     ours: String,
@@ -492,7 +492,7 @@ pub fn resolve_side(path: String, file: String, choice: String) -> CmdResult<()>
     Ok(open(&path)?.resolve_side(&file, side(&choice)?)?)
 }
 
-// ------------------------------------------------------------- Repository verwijderen
+// ------------------------------------------------------------- Removing a repository
 
 #[derive(Serialize)]
 pub struct UnpushedDto {
@@ -521,7 +521,7 @@ pub fn repo_remove_check(path: String) -> CmdResult<RemoveCheckDto> {
     })
 }
 
-/// Zet de hele map van de repository in de prullenbak. Nooit definitief verwijderen.
+/// Moves the whole repository directory to the trash. Never deletes permanently.
 #[tauri::command(async)]
 pub fn repo_trash(path: String) -> CmdResult<()> {
     let root = open(&path)?.root().to_path_buf();

@@ -1,11 +1,11 @@
-//! Repository verwijderen, branches en remotes.
+//! Removing a repository, branches and remotes.
 
 use super::*;
 
 impl Repo {
-    // ------------------------------------------------------------- Repository verwijderen
+    // ------------------------------------------------------------- Removing a repository
 
-    /// Wat er alleen in deze map staat: lokale wijzigingen, ongepushte commits en stashes.
+    /// What exists only in this directory: local changes, unpushed commits and stashes.
     pub fn remove_check(&self) -> Result<RemoveCheck> {
         let mut unpushed = Vec::new();
         for b in self
@@ -28,8 +28,8 @@ impl Repo {
 
     // ------------------------------------------------------------- Branches
 
-    /// Maakt een branch vanaf `start` (branch, remote branch, HEAD of commit-id), zonder
-    /// upstream. Met `checkout` wisselt Tak er meteen naartoe.
+    /// Creates a branch from `start` (branch, remote branch, HEAD or commit id), without
+    /// upstream. With `checkout` Tak switches to it right away.
     pub fn create_branch(&self, name: &str, start: &str, checkout: bool) -> Result<()> {
         check_branch_name(self, name)?;
         self.check_start(start)?;
@@ -43,7 +43,7 @@ impl Repo {
         Ok(())
     }
 
-    /// Zet een lokale branch op de remote en stelt de upstream in.
+    /// Publishes a local branch to the remote and sets the upstream.
     pub fn publish_branch(&self, name: &str) -> Result<String> {
         check_branch_name(self, name)?;
         let remote = self.default_remote_name()?;
@@ -61,8 +61,8 @@ impl Repo {
             .ok_or_else(|| refused(Refusal::NoRemote))
     }
 
-    /// Hernoemt een lokale branch. Met `on_remote` krijgt ook de remote de nieuwe naam:
-    /// de nieuwe naam wordt gepusht, de oude verwijderd en de upstream bijgewerkt.
+    /// Renames a local branch. With `on_remote` the remote gets the new name too:
+    /// the new name is pushed, the old one deleted and the upstream updated.
     pub fn rename_branch(&self, old: &str, new: &str, on_remote: bool) -> Result<()> {
         if !self.local_branch_exists(old)? {
             return Err(refused(Refusal::UnknownBranch(old.to_string())));
@@ -80,13 +80,13 @@ impl Repo {
         Ok(())
     }
 
-    /// Wat verloren gaat als een branch verwijderd wordt.
+    /// What gets lost when a branch is deleted.
     pub fn delete_check(&self, name: &str) -> Result<DeleteCheck> {
         if !self.local_branch_exists(name)? {
             return Err(refused(Refusal::UnknownBranch(name.to_string())));
         }
         let own = format!("refs/heads/{name}");
-        // Bij --branches staat het patroon zonder "refs/heads/".
+        // With --branches the pattern goes without "refs/heads/".
         let exclude = format!("--exclude={name}");
         let only_here = self.log_of(&[&own, "--not", &exclude, "--branches", "--remotes"])?;
         Ok(DeleteCheck {
@@ -96,8 +96,8 @@ impl Repo {
         })
     }
 
-    /// Verwijdert een lokale branch en geeft de commit terug waar hij stond, zodat hij
-    /// terug te zetten is. Met `on_remote` ook de upstream op de remote.
+    /// Deletes a local branch and returns the commit it pointed to, so it
+    /// can be restored. With `on_remote` also the upstream on the remote.
     pub fn delete_branch(&self, name: &str, on_remote: bool) -> Result<String> {
         let check = self.delete_check(name)?;
         if check.is_current {
@@ -112,7 +112,7 @@ impl Repo {
         Ok(tip.trim().to_string())
     }
 
-    /// Verwijdert een branch op de remote, bijvoorbeeld `origin/feature/x`.
+    /// Deletes a branch on the remote, for example `origin/feature/x`.
     pub fn delete_remote_branch(&self, full: &str) -> Result<()> {
         let branch = self
             .branches()?

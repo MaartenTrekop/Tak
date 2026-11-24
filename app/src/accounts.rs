@@ -1,4 +1,4 @@
-//! Commando's voor accounts en de koppeling van een repository aan een account.
+//! Commands for accounts and linking a repository to an account.
 
 use std::path::PathBuf;
 
@@ -45,7 +45,7 @@ impl AccountDto {
     }
 }
 
-/// Koppelt de repository aan een account; geeft waarschuwingen terug.
+/// Links the repository to an account; returns warnings.
 #[tauri::command(async)]
 pub fn use_account(path: String, id: String) -> CmdResult<Vec<Notice>> {
     let account = store()?.get(&id).map_err(Notice::from)?;
@@ -61,7 +61,7 @@ pub(crate) struct RepoAccountDto {
     suggested: Vec<String>,
 }
 
-/// Bij welk account een repository hoort, zonder de hele stand op te halen.
+/// Which account a repository belongs to, without fetching the whole state.
 #[tauri::command(async)]
 pub fn repo_account(path: String) -> CmdResult<RepoAccountDto> {
     let repo = open(&path)?;
@@ -90,7 +90,7 @@ pub fn list_accounts() -> CmdResult<Vec<AccountDto>> {
         .collect())
 }
 
-/// Slaat een account op; geeft waarschuwingen terug.
+/// Saves an account; returns warnings.
 #[tauri::command(async)]
 pub fn save_account(account: AccountDto) -> CmdResult<Vec<Notice>> {
     let account = account.into_account()?;

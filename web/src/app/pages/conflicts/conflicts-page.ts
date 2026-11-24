@@ -108,7 +108,7 @@ export class ConflictsPage {
   protected readonly t = this.i18n.t;
 
   constructor() {
-    // Op de pagina: altijd een bestand gekozen (zolang er conflicten zijn) en geladen.
+    // On the page: a file is always selected (as long as there are conflicts) and loaded.
     effect(() => {
       if (this.store.page() !== 'conflicts') return;
       const files = this.cf.files();

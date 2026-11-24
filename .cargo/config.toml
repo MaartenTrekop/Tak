@@ -1,5 +1,5 @@
-# Op Windows de C-runtime in de executable zelf opnemen. Zonder dit start tak.exe
-# alleen op een machine waar de Visual C++-runtime (VCRUNTIME140.dll) al staat.
+# On Windows, link the C runtime into the executable itself. Without this tak.exe
+# only starts on a machine where the Visual C++ runtime (VCRUNTIME140.dll) is already installed.
 [target.x86_64-pc-windows-msvc]
 rustflags = ["-C", "target-feature=+crt-static"]
 

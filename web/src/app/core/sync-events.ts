@@ -3,9 +3,9 @@ import { EventManagerPlugin } from '@angular/platform-browser';
 
 import { Render } from './render';
 
-/// Elke handeling in het scherm wordt meteen bijgetekend, nog voordat de gebeurtenis klaar is.
-/// Zo ziet code die direct na een klik of invoer het scherm leest (een focus, de rooktest)
-/// al het nieuwe scherm, net als in de eerste versie die alles meteen tekende.
+/// Every interaction in the UI is re-rendered right away, even before the event has finished.
+/// This way code that reads the UI right after a click or input (focus, the smoke test)
+/// already sees the new UI, just like in the first version that rendered everything immediately.
 @Injectable()
 export class SyncEvents extends EventManagerPlugin {
   private render: Render | null = null;

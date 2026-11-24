@@ -14,7 +14,7 @@ export function baseName(path: string): string {
   return parts.length ? parts[parts.length - 1] : String(path);
 }
 
-/// Tijd van vandaag als uur:minuut, anders de datum (met jaar als dat niet dit jaar is).
+/// Today's time as hour:minute, otherwise the date (with the year if it is not this year).
 export function when(seconds: number | null | undefined, lang: string): string {
   if (!seconds) return '';
   const locale = lang === 'nl' ? 'nl-NL' : 'en-GB';
@@ -28,7 +28,7 @@ export function when(seconds: number | null | undefined, lang: string): string {
   return date.toLocaleDateString(locale, options);
 }
 
-// Naam zonder de remote ervoor: 'origin/feature/x' wordt 'feature/x'.
+// Name without the remote in front: 'origin/feature/x' becomes 'feature/x'.
 export const shortName = (b: Branch): string => (b.remote ? b.name.slice(b.name.indexOf('/') + 1) : b.name);
 export const remoteOf = (b: Branch): string => b.name.slice(0, b.name.indexOf('/'));
 
@@ -37,20 +37,20 @@ export const ROW = 36;
 export const laneX = (lane: number): number => 12 + lane * 16;
 export const laneColor = (lane: number): string => LANE_COLORS[lane % LANE_COLORS.length];
 
-/// Is de focus in een plek waar je tekst typt? Dan is '?' gewoon een vraagteken.
+/// Is the focus in a place where you type text? Then '?' is just a question mark.
 export function typing(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
   return !!el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
 }
 
-/// Een ticketnummer uit de branchnaam, zoals ABC-123 in "feature/team/ABC-123-iets".
+/// A ticket number from the branch name, such as ABC-123 in "feature/team/ABC-123-something".
 export function ticketOf(branch: string | null | undefined): string | null {
   const m = /(?:^|\/)([A-Za-z][A-Za-z0-9]{1,9}-\d+)(?=$|[-_./])/.exec(branch || '');
   if (!m || /^(release|hotfix|version|v|rc)-/i.test(m[1])) return null;
   return m[1];
 }
 
-/// Hoe een branch zich verhoudt tot zijn upstream, in woorden.
+/// How a branch relates to its upstream, in words.
 export function trackingText(b: Branch, t: (s: string, v?: Record<string, unknown>) => string): string {
   if (b.remote) return t('Remote');
   if (b.tracking === 'none') return t('No upstream');

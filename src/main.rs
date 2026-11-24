@@ -1,24 +1,24 @@
-//! Kleine opdrachtregel om de git-laag te proberen:
+//! Small command line to try out the git layer:
 //!
-//!     tak status   [pad]
-//!     tak branches [pad]
-//!     tak log      [pad] [aantal]
+//!     tak status   [path]
+//!     tak branches [path]
+//!     tak log      [path] [count]
 //!
-//!     tak [-C pad] fetch
-//!     tak [-C pad] pull                      alleen fast-forward
-//!     tak [-C pad] push                      nooit met force
-//!     tak [-C pad] stage   <bestanden…|--all>
-//!     tak [-C pad] unstage <bestanden…|--all>
-//!     tak [-C pad] commit -m <bericht> [--push]
-//!     tak [-C pad] switch <branch>
+//!     tak [-C path] fetch
+//!     tak [-C path] pull                      fast-forward only
+//!     tak [-C path] push                      never with force
+//!     tak [-C path] stage   <files…|--all>
+//!     tak [-C path] unstage <files…|--all>
+//!     tak [-C path] commit -m <message> [--push]
+//!     tak [-C path] switch <branch>
 //!
 //!     tak account list
-//!     tak account add <naam> --name <naam in commits> --email <e-mail> --provider <github|azure|other>
-//!                            [--ssh-key <pad>] [--username <gebruikersnaam>]
-//!     tak account remove <naam>
-//!     tak account use <naam> [pad]     koppel een repository aan een account
-//!     tak account show [pad]           welk account hoort bij deze repository
-//!     tak account clear [pad]          maak de koppeling ongedaan
+//!     tak account add <name> --name <name in commits> --email <email> --provider <github|azure|other>
+//!                            [--ssh-key <path>] [--username <username>]
+//!     tak account remove <name>
+//!     tak account use <name> [path]    link a repository to an account
+//!     tak account show [path]          which account belongs to this repository
+//!     tak account clear [path]         remove the link
 
 use std::process::ExitCode;
 
@@ -33,14 +33,14 @@ const USAGE: &str = "usage: tak <status|branches|log> [path] [count]\n       tak
 
 fn main() -> ExitCode {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
-    // `-C <pad>` vooraan kiest de repository, net als bij git.
+    // A leading `-C <path>` picks the repository, just like git.
     let mut dir: Option<String> = None;
     if args.first().map(String::as_str) == Some("-C") && args.len() >= 2 {
         dir = Some(args.remove(1));
         args.remove(0);
     }
     let command = args.first().map(String::as_str).unwrap_or("");
-    // De leescommando's accepteren het pad ook als eerste argument.
+    // The read commands also accept the path as the first argument.
     let positional = if dir.is_some() { 1 } else { 2 };
     let path = dir
         .as_deref()
@@ -166,8 +166,8 @@ fn store() -> Result<AccountStore, Box<dyn std::error::Error>> {
     Ok(AccountStore::at(file))
 }
 
-/// Maakt van `~/.ssh/sleutel` of een relatief pad een volledig pad, zodat de
-/// koppeling vanuit elke map blijft werken.
+/// Turns `~/.ssh/key` or a relative path into a full path, so the
+/// link keeps working from any directory.
 fn absolute(path: &str) -> PathBuf {
     if let Some(rest) = path.strip_prefix("~/") {
         if let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) {

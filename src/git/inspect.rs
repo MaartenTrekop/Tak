@@ -1,15 +1,15 @@
-//! Alleen lezen: details van een commit, zoeken in de historie, de historie van één
-//! bestand en blame. Niets hier verandert de repository.
+//! Read only: details of a commit, searching the history, the history of a single
+//! file and blame. Nothing here changes the repository.
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path};
 
 use super::{diff, log, Commit, FileDiff, GitError, Refusal, Repo, Result};
 
-/// Hoeveel regels blame maximaal teruggeeft.
+/// The maximum number of lines blame returns.
 const BLAME_LINES: usize = 20_000;
 
-/// Hoe een bestand in een commit veranderde.
+/// How a file changed in a commit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FileStatus {
     Added,
@@ -34,68 +34,68 @@ impl FileStatus {
     }
 }
 
-/// Eén bestand in een commit.
+/// One file in a commit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileChange {
     pub status: FileStatus,
     pub path: String,
-    /// Het oude pad bij een hernoeming of kopie.
+    /// The old path for a rename or copy.
     pub old_path: Option<String>,
-    /// Toegevoegde en verwijderde regels; `None` bij een binair bestand.
+    /// Added and removed lines; `None` for a binary file.
     pub added: Option<u32>,
     pub removed: Option<u32>,
 }
 
-/// Alles over één commit.
+/// Everything about one commit.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CommitDetails {
     pub id: String,
     pub parents: Vec<String>,
     pub author: String,
     pub email: String,
-    /// Tijdstip van de auteur (seconden sinds 1970).
+    /// Author time (seconds since 1970).
     pub time: i64,
     pub committer: String,
     pub commit_time: i64,
     pub subject: String,
-    /// Het bericht na de eerste regel, zonder lege regels aan het eind.
+    /// The message after the first line, without empty lines at the end.
     pub body: String,
     pub branches: Vec<String>,
     pub tags: Vec<String>,
     pub is_head: bool,
-    /// De bestanden ten opzichte van de eerste ouder (bij een merge: wat de merge binnenhaalde).
+    /// The files compared to the first parent (for a merge: what the merge brought in).
     pub files: Vec<FileChange>,
 }
 
-/// Waarin zoeken.
+/// What to search in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SearchField {
-    /// Bericht, auteur of bestandsnaam.
+    /// Message, author or file name.
     All,
     Message,
     Author,
     File,
 }
 
-/// Een commit in de historie van één bestand.
+/// A commit in the history of a single file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileCommit {
     pub commit: Commit,
-    /// Het pad van het bestand in deze commit (het kan later hernoemd zijn).
+    /// The path of the file in this commit (it may have been renamed later).
     pub path: String,
     pub old_path: Option<String>,
     pub added: Option<u32>,
     pub removed: Option<u32>,
 }
 
-/// Wie een regel het laatst veranderde.
+/// Who last changed a line.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BlameCommit {
     pub id: String,
     pub author: String,
     pub time: i64,
     pub summary: String,
-    /// Nog niet gecommit (regels uit de werkmap).
+    /// Not committed yet (lines from the working tree).
     pub uncommitted: bool,
 }
 
@@ -109,13 +109,13 @@ pub struct BlameLine {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Blame {
     pub lines: Vec<BlameLine>,
-    /// De commits die in `lines` voorkomen, in volgorde van eerste voorkomen.
+    /// The commits that appear in `lines`, in order of first appearance.
     pub commits: Vec<BlameCommit>,
     pub truncated: bool,
 }
 
-/// Een commit-id: 4 tot 64 hexadecimale tekens. Zo kan er nooit een optie of
-/// iets anders dan een commit als argument naar git gaan.
+/// A commit id: 4 to 64 hexadecimal characters. This way an option or anything
+/// other than a commit can never reach git as an argument.
 pub(super) fn check_rev(rev: &str) -> Result<()> {
     let ok = (4..=64).contains(&rev.len()) && rev.chars().all(|c| c.is_ascii_hexdigit());
     if ok {
@@ -125,7 +125,7 @@ pub(super) fn check_rev(rev: &str) -> Result<()> {
     }
 }
 
-/// Een pad binnen de werkmap: relatief, zonder `..` of een stationsletter.
+/// A path inside the working tree: relative, without `..` or a drive letter.
 pub(super) fn check_path(path: &str) -> Result<()> {
     let ok = !path.is_empty()
         && Path::new(path)
@@ -146,7 +146,7 @@ fn check_query(query: &str) -> Result<&str> {
     Ok(q)
 }
 
-/// Tekens die in een glob iets betekenen, voorafgegaan door een backslash.
+/// Characters that mean something in a glob, preceded by a backslash.
 fn glob_escape(s: &str) -> String {
     let mut out = String::new();
     for c in s.chars() {
@@ -158,10 +158,10 @@ fn glob_escape(s: &str) -> String {
     out
 }
 
-/// Eén regel van `--numstat`: toegevoegd, verwijderd, nieuw pad en het oude pad bij een hernoeming.
+/// One line of `--numstat`: added, removed, new path and the old path for a rename.
 type Numstat = (Option<u32>, Option<u32>, String, Option<String>);
 
-/// `a\tb\tpad` of, bij een hernoeming, `a\tb\tmap/{oud => nieuw}/x`.
+/// `a\tb\tpath` or, for a rename, `a\tb\tdir/{old => new}/x`.
 fn parse_numstat(line: &str) -> Option<Numstat> {
     let mut parts = line.splitn(3, '\t');
     let added = parts.next()?;
@@ -171,7 +171,7 @@ fn parse_numstat(line: &str) -> Option<Numstat> {
     Some((added.parse().ok(), removed.parse().ok(), new, old))
 }
 
-/// `map/{oud => nieuw}/x` wordt (`map/oud/x`, `map/nieuw/x`); `oud => nieuw` wordt (`oud`, `nieuw`).
+/// `dir/{old => new}/x` becomes (`dir/old/x`, `dir/new/x`); `old => new` becomes (`old`, `new`).
 fn split_rename(path: &str) -> (Option<String>, String) {
     if let (Some(open), Some(close)) = (path.find('{'), path.rfind('}')) {
         if let Some((a, b)) = path[open + 1..close].split_once(" => ") {
@@ -187,8 +187,8 @@ fn split_rename(path: &str) -> (Option<String>, String) {
 }
 
 impl Repo {
-    /// De boom waartegen een commit vergeleken wordt: de eerste ouder, of een lege boom
-    /// bij de allereerste commit.
+    /// The tree a commit is compared against: the first parent, or an empty tree
+    /// for the very first commit.
     fn base_of(&self, parents: &[String]) -> Result<String> {
         match parents.first() {
             Some(p) => Ok(p.clone()),
@@ -199,7 +199,7 @@ impl Repo {
         }
     }
 
-    /// Alle details van één commit, met de gewijzigde bestanden.
+    /// All details of one commit, with the changed files.
     pub fn commit_details(&self, rev: &str) -> Result<CommitDetails> {
         check_rev(rev)?;
         let out = self.run(&[
@@ -269,7 +269,7 @@ impl Repo {
                 removed: None,
             });
         }
-        // Aantallen regels: per nieuw pad. Met -z staat een hernoeming als "a\tb\t\0oud\0nieuw".
+        // Line counts: per new path. With -z a rename looks like "a\tb\t\0old\0new".
         let counts = self.run(&[
             "diff-tree",
             "-r",
@@ -304,8 +304,8 @@ impl Repo {
         Ok(files)
     }
 
-    /// De wijzigingen in één bestand van een commit, ten opzichte van de eerste ouder.
-    /// Bij een hernoeming hoort `old_path` erbij, anders lijkt het een nieuw bestand.
+    /// The changes in one file of a commit, compared to the first parent.
+    /// For a rename `old_path` belongs to it, otherwise it looks like a new file.
     pub fn commit_diff(&self, rev: &str, path: &str, old_path: Option<&str>) -> Result<FileDiff> {
         check_rev(rev)?;
         check_path(path)?;
@@ -332,8 +332,8 @@ impl Repo {
         Ok(diff::parse(&self.run(&args)?))
     }
 
-    /// Zoekt commits. Zonder `all_branches` alleen in de geschiedenis van HEAD.
-    /// Hoofdletters tellen niet; de zoektekst is letterlijk, geen patroon.
+    /// Searches commits. Without `all_branches` only in the history of HEAD.
+    /// Case-insensitive; the search text is literal, not a pattern.
     pub fn search(
         &self,
         query: &str,
@@ -355,7 +355,7 @@ impl Repo {
             args.extend_from_slice(paths);
             match self.run(&args) {
                 Ok(out) => log::parse(&out),
-                // Nog geen commits: niets gevonden.
+                // No commits yet: nothing found.
                 Err(GitError::Failed { .. }) if self.is_unborn() => Ok(Vec::new()),
                 Err(e) => Err(e),
             }
@@ -383,7 +383,7 @@ impl Repo {
         Ok(found)
     }
 
-    /// De commits die een bestand veranderden, nieuwste eerst, ook van voor een hernoeming.
+    /// The commits that changed a file, newest first, including from before a rename.
     pub fn file_history(&self, path: &str, limit: usize) -> Result<Vec<FileCommit>> {
         check_path(path)?;
         let n = format!("-n{}", limit.clamp(1, 1000));
@@ -416,7 +416,7 @@ impl Repo {
             let numstat = lines.find(|l| !l.trim().is_empty()).and_then(parse_numstat);
             let (added, removed, file_path, old_path) = match numstat {
                 Some((a, r, p, o)) => (a, r, p, o),
-                // Een merge zonder eigen wijziging in dit bestand: het pad van de nieuwere commit.
+                // A merge without its own change to this file: the path of the newer commit.
                 None => (
                     None,
                     None,
@@ -437,7 +437,7 @@ impl Repo {
         Ok(result)
     }
 
-    /// Per regel van een bestand (zoals het in HEAD staat) de commit die hem het laatst veranderde.
+    /// For each line of a file (as it is in HEAD) the commit that last changed it.
     pub fn blame(&self, path: &str) -> Result<Blame> {
         check_path(path)?;
         let out = self.run(&["blame", "--porcelain", "HEAD", "--", path])?;

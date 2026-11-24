@@ -12,8 +12,8 @@ export interface Toast {
   action?: { label: string; run: () => void } | null;
 }
 
-/// Eén regel in het rechtermuismenu: tekst, actie, extra klasse en of hij uit staat.
-/// `null` is een scheidingslijn.
+/// One line in the context menu: text, action, extra class and whether it is disabled.
+/// `null` is a separator.
 export type CtxItem = [string, () => void, string?, boolean?] | null;
 
 export interface CtxMenu {
@@ -23,7 +23,7 @@ export interface CtxMenu {
   origin: HTMLElement | null;
 }
 
-/// Meldingen, de actie die loopt en de menu's.
+/// Messages, the action in progress and the menus.
 @Injectable({ providedIn: 'root' })
 export class Ui {
   private readonly store = inject(Store);
@@ -37,11 +37,11 @@ export class Ui {
   note(text: string, kind: NoteKind = 'info', action: Toast['action'] = null): void {
     clearTimeout(this.toastTimer);
     this.toast.set({ text, kind, action });
-    // Een fout blijft staan tot je hem sluit; de rest verdwijnt vanzelf.
+    // An error stays until you close it; the rest disappears by itself.
     if (kind !== 'error') this.toastTimer = setTimeout(() => this.hideNote(), 6000);
   }
 
-  /// Een melding met een knop, bijvoorbeeld "Ongedaan maken".
+  /// A message with a button, for example "Undo".
   noteAction(text: string, label: string, fn: () => void): void {
     this.note(text, 'ok', { label, run: () => { this.hideNote(); fn(); } });
   }
@@ -51,7 +51,7 @@ export class Ui {
     this.toast.set(null);
   }
 
-  /// Voert één actie tegelijk uit, toont wat er loopt en meldt fouten.
+  /// Runs one action at a time, shows what is running and reports errors.
   async act(label: string, fn: () => Promise<unknown> | unknown): Promise<void> {
     if (this.store.busy()) return;
     this.store.busy.set(label);
@@ -68,7 +68,7 @@ export class Ui {
     this.store.menu.set(this.store.menu() === name ? null : name);
   }
 
-  /// Sluit het open menu en zet de focus terug op de knop die het opende.
+  /// Closes the open menu and puts the focus back on the button that opened it.
   closeMenu(): void {
     const menu = this.store.menu();
     if (!menu) return;
@@ -94,7 +94,7 @@ export class Ui {
     button?.focus();
   }
 
-  /// Opent het rechtermuismenu bij de muis, of bij het element met de focus (menutoets of Shift+F10).
+  /// Opens the context menu at the mouse, or at the focused element (menu key or Shift+F10).
   openCtx(event: MouseEvent, items: () => CtxItem[]): void {
     if (this.store.busy()) return;
     event.preventDefault();
@@ -113,7 +113,7 @@ export class Ui {
     this.ctx.set({ items: list, x, y, origin });
     this.store.menu.set('ctx');
     this.render.now();
-    // Binnen het venster houden, en de focus op het eerste item.
+    // Keep it inside the window, and focus the first item.
     const menu = document.getElementById('ctx-menu');
     if (!menu) return;
     const w = menu.offsetWidth || 260;

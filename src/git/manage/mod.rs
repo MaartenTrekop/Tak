@@ -1,12 +1,12 @@
-//! Acties die de repository veranderen, met een controle vooraf waar dat kan:
-//! branches, remotes, opzijzetten (stash), weggooien, amend, force-push met lease,
-//! reset, cherry-pick, revert, merge, rebase en het oplossen van conflicten.
+//! Actions that change the repository, with a check beforehand where possible:
+//! branches, remotes, stash, discard, amend, force push with lease,
+//! reset, cherry-pick, revert, merge, rebase and resolving conflicts.
 //!
-//! Uitgangspunten:
-//! - elke naam, commit-id en elk pad wordt gecontroleerd voordat het naar git gaat;
-//! - weggooien en een harde reset bewaren eerst een kopie bij de opzijgezette wijzigingen;
-//! - force-pushen alleen met een lease op de stand die de gebruiker heeft gezien;
-//! - nooit een editor: berichten worden meegegeven of hergebruikt.
+//! Principles:
+//! - every name, commit id and path is validated before it goes to git;
+//! - discard and a hard reset first keep a copy in the stashed changes;
+//! - force push only with a lease on the state the user has seen;
+//! - never an editor: messages are passed in or reused.
 
 use std::path::Path;
 
@@ -17,34 +17,34 @@ fn refused(reason: Refusal) -> GitError {
     GitError::Refused(reason)
 }
 
-/// Hoe een actie afliep die conflicten kan geven.
+/// How an action that can cause conflicts ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Outcome {
     Done,
-    /// Er zijn conflicten in deze bestanden; de actie wacht op oplossen, afronden of afbreken.
+    /// There are conflicts in these files; the action waits to be resolved, continued or aborted.
     Conflicts(Vec<String>),
 }
 
-/// Wat er gebeurt als een branch verwijderd wordt.
+/// What happens when a branch is deleted.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeleteCheck {
-    /// Commits die alleen op deze branch staan (niet op een andere branch of remote).
+    /// Commits that exist only on this branch (not on another branch or remote).
     pub only_here: Vec<Commit>,
     pub is_current: bool,
-    /// De upstream, bijvoorbeeld `origin/feature/x`.
+    /// The upstream, for example `origin/feature/x`.
     pub upstream: Option<String>,
 }
 
-/// De stand van de huidige branch ten opzichte van zijn upstream, voor het pushen.
+/// The state of the current branch compared to its upstream, for pushing.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PushState {
     pub ahead: u32,
     pub behind: u32,
-    /// Lokaal en remote zijn uiteengelopen: pushen kan alleen met force.
+    /// Local and remote have diverged: pushing is only possible with force.
     pub needs_force: bool,
-    /// De commits op de remote die bij een force-push verdwijnen.
+    /// The commits on the remote that disappear with a force push.
     pub overwritten: Vec<Commit>,
-    /// De stand van de upstream die de gebruiker zag; de lease bij force-pushen.
+    /// The state of the upstream the user saw; the lease for force pushing.
     pub expected: Option<String>,
 }
 
@@ -55,30 +55,30 @@ pub enum ResetMode {
     Hard,
 }
 
-/// Wat een reset weghaalt.
+/// What a reset removes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResetCheck {
-    /// Commits die na de reset niet meer op de branch staan.
+    /// Commits that are no longer on the branch after the reset.
     pub removed: Vec<Commit>,
-    /// Hoeveel daarvan al gepusht zijn (dan is daarna een force-push nodig).
+    /// How many of them are already pushed (then a force push is needed afterwards).
     pub pushed: u32,
-    /// Er zijn lokale wijzigingen.
+    /// There are local changes.
     pub dirty: bool,
 }
 
-/// Wat een merge of rebase met een andere branch doet.
+/// What a merge or rebase with another branch does.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MergeCheck {
-    /// Commits van de andere branch die er nog niet in zitten.
+    /// Commits from the other branch that are not included yet.
     pub incoming: u32,
-    /// Eigen commits die de andere branch niet heeft (bij rebasen worden die herschreven).
+    /// Own commits the other branch does not have (a rebase rewrites them).
     pub outgoing: u32,
-    /// Hoeveel eigen commits al gepusht zijn.
+    /// How many own commits are already pushed.
     pub outgoing_pushed: u32,
-    /// Bestanden waarin conflicten te verwachten zijn.
+    /// Files where conflicts are expected.
     pub conflicts: Vec<String>,
     pub dirty: bool,
-    /// Alleen vooruitzetten is genoeg (geen eigen commits).
+    /// A fast-forward is enough (no own commits).
     pub fast_forward: bool,
 }
 
@@ -90,19 +90,19 @@ pub enum OperationKind {
     Revert,
 }
 
-/// Een merge, rebase, cherry-pick of revert die op conflicten wacht.
+/// A merge, rebase, cherry-pick or revert waiting on conflicts.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Operation {
     pub kind: OperationKind,
-    /// Bestanden die nog conflicten hebben.
+    /// Files that still have conflicts.
     pub conflicts: Vec<String>,
-    /// Bij een rebase: bij welke commit (1-based) en hoeveel in totaal.
+    /// For a rebase: at which commit (1-based) and how many in total.
     pub step: Option<(u32, u32)>,
-    /// De eerste regel van het bericht dat git klaarzet, bijvoorbeeld "Merge branch 'main'".
+    /// The first line of the message git prepares, for example "Merge branch 'main'".
     pub message: String,
 }
 
-/// Een stuk van een bestand met conflicten: gewone tekst of een conflict.
+/// A piece of a file with conflicts: plain text or a conflict.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ConflictSegment {
     Text(String),
@@ -118,14 +118,14 @@ pub enum ConflictSegment {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConflictFile {
     pub path: String,
-    /// Leeg als het bestand geen tekstconflict heeft (bijvoorbeeld aan één kant verwijderd).
+    /// Empty if the file has no text conflict (for example deleted on one side).
     pub segments: Vec<ConflictSegment>,
-    /// Welke versies bestaan: de eigen (`ours`) en de inkomende (`theirs`).
+    /// Which versions exist: our own (`ours`) and the incoming one (`theirs`).
     pub has_ours: bool,
     pub has_theirs: bool,
 }
 
-/// Welke kant van een conflict blijft.
+/// Which side of a conflict is kept.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Side {
     Ours,
@@ -133,17 +133,17 @@ pub enum Side {
     Both,
 }
 
-/// Een opzijgezette set wijzigingen.
-/// Wat [`Repo::stash_push`] opzijzet.
+/// A stashed set of changes.
+/// What [`Repo::stash_push`] puts aside.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StashScope {
-    /// Alle wijzigingen; de werkmap is daarna schoon. `keep_index` laat het gestagede
-    /// ook staan (en bewaart het toch).
+    /// All changes; the working tree is clean afterwards. `keep_index` also leaves the staged
+    /// changes in place (and still saves them).
     All {
         include_untracked: bool,
         keep_index: bool,
     },
-    /// Alleen wat gestaged is (`git stash push --staged`); de rest blijft staan.
+    /// Only what is staged (`git stash push --staged`); the rest stays.
     Staged,
 }
 
@@ -152,22 +152,22 @@ pub struct StashEntry {
     pub index: usize,
     pub id: String,
     pub time: i64,
-    /// Bijvoorbeeld "On main: WIP status" of "WIP on main: a41c9e2 …".
+    /// For example "On main: WIP status" or "WIP on main: a41c9e2 …".
     pub message: String,
 }
 
-/// Wat er verloren kan gaan als een repository verdwijnt.
+/// What could get lost if a repository disappears.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RemoveCheck {
-    /// Aantal bestanden met lokale wijzigingen.
+    /// Number of files with local changes.
     pub changes: usize,
-    /// Per lokale branch het aantal commits dat nergens anders staat.
+    /// Per local branch the number of commits that exist nowhere else.
     pub unpushed: Vec<(String, u32)>,
-    /// Aantal opzijgezette wijzigingen.
+    /// Number of stashes.
     pub stashes: usize,
 }
 
-/// Een naam voor een branch: geen optie, geen spaties, en goedgekeurd door git zelf.
+/// A name for a branch: not an option, no spaces, and approved by git itself.
 fn check_branch_name(repo: &Repo, name: &str) -> Result<()> {
     let bad = name.is_empty()
         || name.len() > 200
@@ -224,7 +224,7 @@ impl Repo {
             .any(|b| b.kind == BranchKind::Local && b.name == name))
     }
 
-    /// Een vertrekpunt: een bestaande branch (lokaal of remote), HEAD of een commit-id.
+    /// A starting point: an existing branch (local or remote), HEAD or a commit id.
     fn check_start(&self, start: &str) -> Result<()> {
         if start == "HEAD" || self.branches()?.iter().any(|b| b.name == start) {
             return Ok(());
@@ -243,7 +243,7 @@ impl Repo {
         .filter(|s| !s.is_empty())
     }
 
-    /// Remote en branchnaam op de remote voor de upstream van een lokale branch.
+    /// Remote and branch name on the remote for the upstream of a local branch.
     fn upstream_parts(&self, branch: &str) -> Option<(String, String)> {
         let remote = self
             .run(&["config", "--get", &format!("branch.{branch}.remote")])

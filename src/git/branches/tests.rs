@@ -5,7 +5,7 @@ fn line(fields: [&str; 7]) -> String {
 }
 
 #[test]
-fn leest_lokaal_en_remote() {
+fn reads_local_and_remote() {
     let out = line([
         "refs/heads/main",
         "aaa",
@@ -13,7 +13,7 @@ fn leest_lokaal_en_remote() {
         "",
         "*",
         "1700000000",
-        "eerste commit",
+        "first commit",
     ]) + &line([
         "refs/heads/feature/x",
         "bbb",
@@ -29,7 +29,7 @@ fn leest_lokaal_en_remote() {
         "",
         " ",
         "1700000000",
-        "eerste commit",
+        "first commit",
     ]) + &line([
         "refs/remotes/origin/main",
         "aaa",
@@ -37,10 +37,10 @@ fn leest_lokaal_en_remote() {
         "",
         " ",
         "1700000000",
-        "eerste commit",
+        "first commit",
     ]);
     let b = parse(&out).unwrap();
-    assert_eq!(b.len(), 3, "origin/HEAD telt niet mee");
+    assert_eq!(b.len(), 3, "origin/HEAD does not count");
     assert_eq!(b[0].name, "main");
     assert!(b[0].is_head);
     assert_eq!(
@@ -63,7 +63,7 @@ fn leest_lokaal_en_remote() {
 }
 
 #[test]
-fn leest_alleen_vooruit_alleen_achter_en_verdwenen() {
+fn reads_only_ahead_only_behind_and_gone() {
     assert_eq!(
         tracking("o/x", "ahead 4").unwrap(),
         Tracking::Counts {
@@ -80,11 +80,11 @@ fn leest_alleen_vooruit_alleen_achter_en_verdwenen() {
     );
     assert_eq!(tracking("o/x", "gone").unwrap(), Tracking::Gone);
     assert_eq!(tracking("", "").unwrap(), Tracking::None);
-    assert!(tracking("o/x", "iets raars").is_err());
+    assert!(tracking("o/x", "something odd").is_err());
 }
 
 #[test]
-fn onderwerp_mag_scheidingsteken_bevatten() {
+fn subject_may_contain_separator() {
     let out = line([
         "refs/heads/a",
         "aaa",
@@ -92,10 +92,10 @@ fn onderwerp_mag_scheidingsteken_bevatten() {
         "",
         " ",
         "1",
-        "titel\x1fmet teken",
+        "title\x1fwith separator",
     ]);
     assert_eq!(
         parse(&out).unwrap()[0].last_commit_subject,
-        "titel\x1fmet teken"
+        "title\x1fwith separator"
     );
 }

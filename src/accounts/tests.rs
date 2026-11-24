@@ -3,7 +3,7 @@ use super::*;
 fn account(id: &str, provider: Provider) -> Account {
     Account {
         id: id.into(),
-        name: "Test Persoon".into(),
+        name: "Test Person".into(),
         email: "test@example.invalid".into(),
         provider,
         ssh_key: None,
@@ -12,17 +12,17 @@ fn account(id: &str, provider: Provider) -> Account {
 }
 
 #[test]
-fn herkent_provider_uit_url() {
+fn detects_provider_from_url() {
     assert_eq!(
-        Provider::from_url("https://github.com/naam/repo.git"),
+        Provider::from_url("https://github.com/user/repo.git"),
         Provider::GitHub
     );
     assert_eq!(
-        Provider::from_url("git@github.com:naam/repo.git"),
+        Provider::from_url("git@github.com:user/repo.git"),
         Provider::GitHub
     );
     assert_eq!(
-        Provider::from_url("ssh://git@github.com:22/naam/repo.git"),
+        Provider::from_url("ssh://git@github.com:22/user/repo.git"),
         Provider::GitHub
     );
     assert_eq!(
@@ -38,25 +38,25 @@ fn herkent_provider_uit_url() {
         Provider::AzureDevOps
     );
     assert_eq!(
-        Provider::from_url("https://gitlab.com/naam/repo.git"),
+        Provider::from_url("https://gitlab.com/user/repo.git"),
         Provider::Other
     );
-    // Een host die alleen op github lijkt, telt niet.
+    // A host that only looks like github does not count.
     assert_eq!(
-        Provider::from_url("https://github.com.example.org/naam/repo.git"),
+        Provider::from_url("https://github.com.example.org/user/repo.git"),
         Provider::Other
     );
-    assert_eq!(Provider::from_url("/lokaal/pad/repo"), Provider::Other);
+    assert_eq!(Provider::from_url("/local/path/repo"), Provider::Other);
 }
 
 #[test]
-fn keurt_ongeldige_velden_af() {
-    assert!(account("werk", Provider::GitHub).validate().is_ok());
+fn rejects_invalid_fields() {
+    assert!(account("work", Provider::GitHub).validate().is_ok());
     assert!(account("Werk", Provider::GitHub).validate().is_err());
-    assert!(account("werk plek", Provider::GitHub).validate().is_err());
+    assert!(account("work place", Provider::GitHub).validate().is_err());
     assert!(account("-werk", Provider::GitHub).validate().is_err());
-    let mut a = account("werk", Provider::GitHub);
-    a.email = "geen-apenstaartje".into();
+    let mut a = account("work", Provider::GitHub);
+    a.email = "no-at-sign".into();
     assert!(a.validate().is_err());
     a.email = "a@b.example\nuser.name=x".into();
     assert!(a.validate().is_err());
@@ -66,25 +66,25 @@ fn keurt_ongeldige_velden_af() {
 }
 
 #[test]
-fn quote_het_sleutelpad_voor_de_shell() {
+fn quotes_the_key_path_for_the_shell() {
     assert_eq!(
-        shell_quote("/home/ik/.ssh/id werk"),
-        "'/home/ik/.ssh/id werk'"
+        shell_quote("/home/me/.ssh/id work"),
+        "'/home/me/.ssh/id work'"
     );
     assert_eq!(shell_quote("/pad/o'brien"), r"'/pad/o'\''brien'");
-    let mut a = account("werk", Provider::GitHub);
-    a.ssh_key = Some("/home/ik/.ssh/id; rm -rf x".into());
+    let mut a = account("work", Provider::GitHub);
+    a.ssh_key = Some("/home/me/.ssh/id; rm -rf x".into());
     assert_eq!(
         a.ssh_command().unwrap(),
-        "ssh -i '/home/ik/.ssh/id; rm -rf x' -o IdentitiesOnly=yes"
+        "ssh -i '/home/me/.ssh/id; rm -rf x' -o IdentitiesOnly=yes"
     );
 }
 
 #[test]
-fn stelt_accounts_voor_op_provider() {
+fn suggests_accounts_by_provider() {
     let accounts = vec![
-        account("werk", Provider::AzureDevOps),
-        account("prive", Provider::GitHub),
+        account("work", Provider::AzureDevOps),
+        account("personal", Provider::GitHub),
     ];
     let remotes = vec![
         (
@@ -93,12 +93,12 @@ fn stelt_accounts_voor_op_provider() {
         ),
         (
             "origin".to_string(),
-            "git@github.com:naam/repo.git".to_string(),
+            "git@github.com:user/repo.git".to_string(),
         ),
     ];
     let found = suggest(&accounts, &remotes);
     assert_eq!(found.len(), 1);
-    assert_eq!(found[0].id, "prive");
+    assert_eq!(found[0].id, "personal");
     assert!(suggest(&accounts, &[]).is_empty());
     assert!(suggest(
         &accounts,

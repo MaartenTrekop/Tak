@@ -36,7 +36,7 @@ export interface RuleForm {
   trigger: Rule['trigger'];
 }
 
-/// De regels van een repository: opslaan, controleren, uitvoeren en wat ze deden.
+/// The rules of a repository: save, check, run and what they did.
 @Injectable({ providedIn: 'root' })
 export class RulesService {
   private readonly store = inject(Store);
@@ -103,7 +103,7 @@ export class RulesService {
     });
   }
 
-  /// Voert na het ophalen de regels uit die daarop wachten.
+  /// After a fetch, runs the rules that are waiting for it.
   async runFetchRules(): Promise<{ count: number; changed: number; blocked: number }> {
     if (!this.store.feat('rules')) return { count: 0, changed: 0, blocked: 0 };
     const due = this.store.rules().filter((r) => r.enabled && r.trigger === 'after-fetch');
@@ -136,7 +136,7 @@ export class RulesService {
     });
   }
 
-  /// De regel uit het formulier. De korte naam volgt uit de naam; een bestaande krijgt een volgnummer.
+  /// The rule from the form. The short name follows from the name; an existing one gets a sequence number.
   fromForm(form: RuleForm): Rule {
     const name = form.name.trim();
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 36);
@@ -149,7 +149,7 @@ export class RulesService {
     };
   }
 
-  /// Slaat een nieuwe regel op. Geeft een foutmelding terug, of null als het lukte.
+  /// Saves a new rule. Returns an error message, or null if it succeeded.
   async save(rule: Rule): Promise<string | null> {
     try {
       await this.tauri.invoke('rule_save', { path: this.store.repo(), rule });

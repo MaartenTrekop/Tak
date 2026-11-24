@@ -82,14 +82,14 @@ interface PlState {
   jobsFor: number | null;
   jobsDone: boolean;
   jobId: number | null;
-  logs: Record<number, Log>; // job-id -> log van een afgeronde job
+  logs: Record<number, Log>; // job id -> log of a finished job
   error: any;
   loading: boolean;
-  loaded: number; // tijdstip van de laatste geslaagde lading
-  limited: boolean; // GitHub meldde dat het tegoed op is
+  loaded: number; // time of the last successful load
+  limited: boolean; // GitHub reported that the rate limit is exhausted
   form: StartForm | null;
   confirmRemove: boolean;
-  failed: number; // mislukte runs op de huidige branch, voor het menu
+  failed: number; // failed runs on the current branch, for the menu
   nextDelay: number;
 }
 
@@ -111,10 +111,10 @@ export function duration(from: string | null, to?: string | null): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 }
 
-/// GitHub Actions van de open repository. Het token staat aan de Rust-kant in de
-/// geheimenopslag van het systeem; het scherm weet alleen óf er een token is.
-/// Verversen gaat rustig: alleen als de pagina open is en het venster de focus heeft,
-/// elke 30 seconden zolang er iets loopt en anders elke 2 minuten.
+/// GitHub Actions of the open repository. The token lives on the Rust side in the system's
+/// secret store; the UI only knows whether there is a token.
+/// Refreshing is calm: only when the page is open and the window has focus,
+/// every 30 seconds while something is running and otherwise every 2 minutes.
 @Injectable({ providedIn: 'root' })
 export class Pipelines extends Versioned<PlState> {
   private readonly store = inject(Store);
@@ -130,7 +130,7 @@ export class Pipelines extends Versioned<PlState> {
       error: null, loading: false, loaded: 0, limited: false, form: null, confirmRemove: false, failed: 0, nextDelay: 0,
     });
     window.addEventListener('tak:pl-tick', () => { if (this.visible()) this.load(true); });
-    // Zonder focus ververst de pagina niet; terug in het venster haalt hij bij als het nodig is.
+    // Without focus the page does not refresh; back in the window it catches up if needed.
     window.addEventListener('blur', () => { this.store.focused = false; this.stopTimer(); });
     window.addEventListener('focus', () => {
       this.store.focused = true;
@@ -159,7 +159,7 @@ export class Pipelines extends Versioned<PlState> {
     } as Record<string, string>)[event] || event;
   };
 
-  // Alleen verversen als de pagina open is en het venster de focus heeft.
+  // Only refresh when the page is open and the window has focus.
   private visible(): boolean {
     return this.store.page() === 'pipelines' && !document.hidden && this.store.focused;
   }
@@ -179,7 +179,7 @@ export class Pipelines extends Versioned<PlState> {
     this.timer = setTimeout(() => window.dispatchEvent(new window.Event('tak:pl-tick')), pl.nextDelay);
   }
 
-  /// Telt de workflows waarvan de laatste run op de huidige branch mislukt is.
+  /// Counts the workflows whose last run on the current branch failed.
   private countFailed(runs: Run[]): number {
     const branch = this.store.snap()?.branch;
     const latest = new Map<number, Run>();
@@ -202,7 +202,7 @@ export class Pipelines extends Versioned<PlState> {
     this.touch();
   }
 
-  /// Haalt de runs (en van de gekozen run de jobs) op. `quiet`: geen laadtekst.
+  /// Fetches the runs (and the jobs of the selected run). `quiet`: no loading text.
   async load(quiet = false): Promise<void> {
     const pl = this.raw;
     const repo = this.store.repo();
@@ -240,7 +240,7 @@ export class Pipelines extends Versioned<PlState> {
       return;
     }
     const run = pl.runs.find((r) => r.id === pl.runId);
-    // Een afgeronde run verandert niet meer; zijn jobs hoeven niet opnieuw.
+    // A finished run does not change anymore; its jobs do not need to be fetched again.
     if (pl.jobs.length && pl.jobsFor === pl.runId && run && run.status === 'completed' && pl.jobsDone) return;
     const runId = pl.runId;
     const jobs = await this.tauri.invoke<Job[]>('pipelines_jobs', { path: this.store.repo(), run: runId });
@@ -290,7 +290,7 @@ export class Pipelines extends Versioned<PlState> {
     return this.ui.act(label, async () => {
       await fn();
       this.ui.note(done, 'ok');
-      // GitHub verwerkt het even; daarna verschijnt het in de lijst.
+      // GitHub needs a moment to process it; then it shows up in the list.
       setTimeout(() => this.load(true), 4000);
     });
   }
@@ -338,9 +338,9 @@ export class Pipelines extends Versioned<PlState> {
     this.ui.note(this.i18n.t('The token of {account} was removed from this computer.', { account }), 'ok');
   }
 
-  // --- Workflow starten
+  // --- Start workflow
 
-  /// Branches die op GitHub bestaan: de remote branches zonder de naam van de remote.
+  /// Branches that exist on GitHub: the remote branches without the remote name.
   private remoteBranchNames(): string[] {
     const names = (this.store.snap()?.branches || [])
       .filter((b) => b.remote && !b.name.endsWith('/HEAD'))
@@ -426,7 +426,7 @@ export class Pipelines extends Versioned<PlState> {
     else this.schedule();
   }
 
-  /// Een stille controle voor het getal in het menu: bij openen en na ophalen.
+  /// A silent check for the number in the menu: on opening and after fetching.
   async checkQuietly(): Promise<void> {
     if (!this.store.feat('pipelines')) return;
     await this.loadInfo();

@@ -1,11 +1,11 @@
-//! Force-pushen met lease en de laatste commit aanpassen (amend).
+//! Force push with lease and amending the last commit.
 
 use super::*;
 
 impl Repo {
-    // ------------------------------------------------------------- Pushen met force
+    // ------------------------------------------------------------- Force push
 
-    /// Hoe de huidige branch zich tot zijn upstream verhoudt, en wat een force-push zou overschrijven.
+    /// How the current branch relates to its upstream, and what a force push would overwrite.
     pub fn push_state(&self) -> Result<PushState> {
         let status = self.status()?;
         if status.branch.is_none() {
@@ -36,8 +36,8 @@ impl Repo {
         })
     }
 
-    /// Pusht met force, maar alleen als de remote nog op `expected` staat (de stand die de
-    /// gebruiker zag). Heeft iemand anders intussen gepusht, dan weigert git en verandert er niets.
+    /// Pushes with force, but only if the remote still points to `expected` (the state the
+    /// user saw). If someone else pushed in the meantime, git refuses and nothing changes.
     pub fn push_force_with_lease(&self, expected: &str) -> Result<()> {
         check_rev(expected)?;
         let branch = self.current_branch()?;
@@ -56,7 +56,7 @@ impl Repo {
 
     // ------------------------------------------------------------- Amend
 
-    /// Het bericht van de laatste commit en of die al gepusht is.
+    /// The message of the last commit and whether it has been pushed.
     pub fn last_commit(&self) -> Result<(String, bool)> {
         let message = self.run(&["log", "-1", "--format=%B"])?;
         let pushed = self
@@ -65,7 +65,7 @@ impl Repo {
         Ok((message.trim_end().to_string(), pushed))
     }
 
-    /// Past de laatste commit aan: nieuw bericht en wat er nu gestaged is.
+    /// Amends the last commit: new message and whatever is staged now.
     pub fn amend(&self, message: &str) -> Result<String> {
         if message.trim().is_empty() {
             return Err(refused(Refusal::EmptyMessage));

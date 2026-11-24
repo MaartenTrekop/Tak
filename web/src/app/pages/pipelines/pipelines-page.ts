@@ -219,7 +219,7 @@ export class PipelinesPage {
 
   private readonly token = viewChild<ElementRef<HTMLInputElement>>('token');
 
-  /// Is er eerst iets in te stellen (geen GitHub, geen account, geen token)?
+  /// Is there something to set up first (no GitHub, no account, no token)?
   protected readonly setup = computed(() => {
     const info = this.svc.state().info;
     return !info || !info.repo || !info.accountId || !info.hasToken;

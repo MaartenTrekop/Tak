@@ -1,4 +1,4 @@
-//! Tak: een git client die de `git` CLI aanroept in plaats van git opnieuw te implementeren.
+//! Tak: a git client that calls the `git` CLI instead of reimplementing git.
 
 pub mod accounts;
 pub mod git;

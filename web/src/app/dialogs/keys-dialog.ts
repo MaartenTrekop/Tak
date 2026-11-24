@@ -12,7 +12,7 @@ export class KeysDialogService {
   }
 }
 
-/// Alle sneltoetsen, met de toetsen van dit systeem.
+/// All keyboard shortcuts, with the keys of this system.
 @Component({
   selector: 'tak-keys-dialog',
   imports: [Icon, OutsideClose],
@@ -52,7 +52,7 @@ export class KeysDialog {
     return (this.mac ? row.mac : row.pc) || [];
   }
 
-  /// Pijltjes zijn twee losse toetsen, geen combinatie.
+  /// Arrows are two separate keys, not a combination.
   protected apart(row: ShortcutRow): boolean {
     const keys = this.keys(row);
     return keys.length === 2 && !['Ctrl', 'Shift', 'Alt', '⌘', '⇧', '⌥'].includes(keys[0]);

@@ -1,23 +1,23 @@
-//! Bouwstenen voor werk aan branches die niet uitgecheckt hoeven te zijn: tellen,
-//! proefmergen in de objectdatabase en een branch verplaatsen met een controle op
-//! waar hij stond. De regels (`crate::rules`) gebruiken deze in plaats van zelf
-//! git aan te roepen.
+//! Building blocks for work on branches that do not need to be checked out: counting,
+//! trial merges in the object database and moving a branch with a check on
+//! where it was. The rules (`crate::rules`) use these instead of calling
+//! git themselves.
 
 use std::path::PathBuf;
 
 use super::{ChangeKind, GitError, Repo, Result};
 
-/// De uitkomst van een merge die alleen in de objectdatabase is nagespeeld.
+/// The outcome of a merge that was only simulated in the object database.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TrialMerge {
-    /// Geen conflicten; `tree` is de boom van het resultaat.
+    /// No conflicts; `tree` is the tree of the result.
     Clean { tree: String },
-    /// Deze bestanden zouden conflicten geven.
+    /// These files would conflict.
     Conflicts(Vec<String>),
 }
 
 impl Repo {
-    /// De gedeelde `.git`-map, ook vanuit een worktree.
+    /// The shared `.git` directory, also from a worktree.
     pub fn common_dir(&self) -> Result<PathBuf> {
         let dir = self.run(&["rev-parse", "--git-common-dir"])?;
         let dir = PathBuf::from(dir.trim_end_matches(['\n', '\r']));
@@ -28,7 +28,7 @@ impl Repo {
         })
     }
 
-    /// Het aantal commits in `range`, bijvoorbeeld `main..feature`.
+    /// The number of commits in `range`, for example `main..feature`.
     pub fn count_commits(&self, range: &str) -> Result<u32> {
         let out = self.run(&["rev-list", "--count", range, "--"])?;
         out.trim()
@@ -36,7 +36,7 @@ impl Repo {
             .map_err(|_| GitError::Parse(format!("unreadable count: {out:?}")))
     }
 
-    /// De commit-id waar `rev` naar wijst.
+    /// The commit id `rev` points to.
     pub fn commit_id(&self, rev: &str) -> Result<String> {
         let spec = format!("{rev}^{{commit}}");
         Ok(self
@@ -45,7 +45,7 @@ impl Repo {
             .to_string())
     }
 
-    /// Zit `ancestor` al in de geschiedenis van `of`?
+    /// Is `ancestor` already in the history of `of`?
     pub fn is_ancestor(&self, ancestor: &str, of: &str) -> Result<bool> {
         let (code, _) = self.run_status(&["merge-base", "--is-ancestor", ancestor, of])?;
         match code {
@@ -57,7 +57,7 @@ impl Repo {
         }
     }
 
-    /// Heeft de werkmap wijzigingen in bestanden die git kent (nieuwe bestanden tellen niet)?
+    /// Does the working tree have changes in files git knows (new files do not count)?
     pub fn has_tracked_changes(&self) -> Result<bool> {
         Ok(self.status()?.changes.iter().any(|c| {
             c.conflicted
@@ -66,12 +66,12 @@ impl Repo {
         }))
     }
 
-    /// Speelt de merge van `theirs` in `ours` na zonder branch of werkmap aan te raken.
+    /// Simulates merging `theirs` into `ours` without touching a branch or the working tree.
     pub fn trial_merge(&self, ours: &str, theirs: &str) -> Result<TrialMerge> {
         self.trial_merge_with(&[ours, theirs])
     }
 
-    /// Als [`Repo::trial_merge`], met eigen argumenten voor `git merge-tree` (bijvoorbeeld `--merge-base`).
+    /// Like [`Repo::trial_merge`], with custom arguments for `git merge-tree` (for example `--merge-base`).
     pub(crate) fn trial_merge_with(&self, args: &[&str]) -> Result<TrialMerge> {
         let mut all = vec!["merge-tree", "--write-tree", "--name-only", "--no-messages"];
         all.extend_from_slice(args);
@@ -95,7 +95,7 @@ impl Repo {
         }
     }
 
-    /// Maakt een commit van `tree` met deze ouders, zonder een branch te verplaatsen.
+    /// Creates a commit from `tree` with these parents, without moving a branch.
     pub fn commit_tree(&self, tree: &str, parents: &[&str], message: &str) -> Result<String> {
         let mut args = vec!["commit-tree", tree];
         for parent in parents {
@@ -105,21 +105,21 @@ impl Repo {
         Ok(self.run(&args)?.trim().to_string())
     }
 
-    /// Zet branch `name` op `new`, alleen als hij nog op `expected` staat.
+    /// Sets branch `name` to `new`, only if it still points to `expected`.
     pub fn move_branch(&self, name: &str, new: &str, expected: &str, reason: &str) -> Result<()> {
         let reference = format!("refs/heads/{name}");
         self.run(&["update-ref", "-m", reason, &reference, new, expected])?;
         Ok(())
     }
 
-    /// Zet de uitgecheckte branch vooruit naar `target`. `false` als git dat weigert,
-    /// bijvoorbeeld omdat een lokale wijziging in de weg zit; dan is er niets veranderd.
+    /// Fast-forwards the checked-out branch to `target`. `false` if git refuses,
+    /// for example because a local change is in the way; then nothing has changed.
     pub fn fast_forward_head(&self, target: &str) -> Result<bool> {
         Ok(self.run(&["merge", "--ff-only", "--quiet", target]).is_ok())
     }
 
-    /// Merget `other` in de uitgecheckte branch met dit bericht. Gaat het mis, dan
-    /// wordt de merge afgebroken zodat de werkmap blijft zoals hij was.
+    /// Merges `other` into the checked-out branch with this message. If it fails,
+    /// the merge is aborted so the working tree stays as it was.
     pub fn merge_into_head(&self, other: &str, message: &str) -> Result<()> {
         if let Err(e) = self.run(&["merge", "--no-edit", "--quiet", "-m", message, other]) {
             let _ = self.run(&["merge", "--abort"]);

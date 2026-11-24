@@ -1,4 +1,4 @@
-//! De terminals (lazygit en een shell) in het venster.
+//! The terminals (lazygit and a shell) in the window.
 
 use std::collections::HashMap;
 use std::io::Read;
@@ -12,7 +12,7 @@ use tauri::{Emitter, Manager};
 
 use super::{notice, open, CmdResult};
 
-/// De open terminals van het venster.
+/// The open terminals of the window.
 #[derive(Default)]
 pub(crate) struct Terminals {
     next: AtomicU32,
@@ -36,7 +36,7 @@ impl Terminals {
 #[derive(Clone, Serialize)]
 pub(crate) struct TermData {
     id: u32,
-    /// De uitvoer als base64, omdat een stuk kan eindigen midden in een teken.
+    /// The output as base64, because a chunk can end in the middle of a character.
     data: String,
 }
 
@@ -45,8 +45,8 @@ pub(crate) struct TermExit {
     id: u32,
 }
 
-/// Start lazygit of een shell in de map van de repository en geeft het nummer van de terminal terug.
-/// De uitvoer komt als gebeurtenis `term-data`; het einde als `term-exit`.
+/// Starts lazygit or a shell in the repository directory and returns the terminal number.
+/// The output arrives as event `term-data`; the end as `term-exit`.
 #[tauri::command(async)]
 pub fn term_open(
     app: tauri::AppHandle,
@@ -86,8 +86,8 @@ pub fn term_open(
     let mut child = session.child;
     std::thread::spawn(move || {
         let _ = child.wait();
-        // Even wachten zodat de laatste uitvoer nog gelezen wordt; daarna de terminal
-        // sluiten, waardoor ook het lezen stopt.
+        // Wait a moment so the last output still gets read; then close the
+        // terminal, which also stops the reading.
         std::thread::sleep(std::time::Duration::from_millis(200));
         app.state::<Terminals>().remove(id);
         let _ = app.emit("term-exit", TermExit { id });

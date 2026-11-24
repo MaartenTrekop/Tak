@@ -27,8 +27,8 @@ function decode(base64: string): Uint8Array {
   return bytes;
 }
 
-/// lazygit en een shell draaien aan de Rust-kant in een pseudo-terminal. Het scherm
-/// toont de uitvoer met xterm.js en stuurt toetsaanslagen terug.
+/// lazygit and a shell run on the Rust side in a pseudo terminal. The UI
+/// shows the output with xterm.js and sends keystrokes back.
 @Injectable({ providedIn: 'root' })
 export class Terminals {
   private readonly store = inject(Store);
@@ -40,7 +40,7 @@ export class Terminals {
   private readonly workspace = lazy(Workspace);
 
   private sessions: Partial<Record<Tab, Session>> = {};
-  private readonly pendingData = new Map<number, Uint8Array[]>(); // uitvoer die binnenkomt voordat het nummer van de terminal bekend is
+  private readonly pendingData = new Map<number, Uint8Array[]>(); // output that arrives before the terminal number is known
   private readonly pendingExit = new Set<number>();
 
   constructor() {
@@ -88,7 +88,7 @@ export class Terminals {
     try {
       session.fit.fit();
     } catch {
-      // Passen kan pas als het paneel zichtbaar is; de volgende keer lukt het.
+      // Fitting only works once the panel is visible; it will succeed next time.
     }
   }
 
@@ -103,7 +103,7 @@ export class Terminals {
     const view = document.getElementById(`term-${tab}`);
     if (!view) return;
     view.replaceChildren();
-    // Een terminal op window gaat voor (de rooktest zet daar een nagebootste neer).
+    // A terminal on window takes precedence (the smoke test puts a fake one there).
     const w = window as unknown as { Terminal?: typeof Terminal; FitAddon?: { FitAddon: typeof FitAddon } };
     const TerminalClass = w.Terminal || Terminal;
     const FitClass = (w.FitAddon && w.FitAddon.FitAddon) || FitAddon;
@@ -132,8 +132,8 @@ export class Terminals {
     term.onResize(({ cols, rows }) => {
       if (!created.dead) this.tauri.invoke('term_resize', { id: created.id, cols, rows }).catch(() => {});
     });
-    // Pas nu de vroege uitvoer tonen: de terminal kan daarin een vraag stellen
-    // (bijvoorbeeld waar de cursor staat) en het antwoord moet terug kunnen.
+    // Only now show the early output: the terminal may ask a question in it
+    // (for example where the cursor is) and the answer must be able to get back.
     for (const chunk of this.pendingData.get(created.id) || []) term.write(chunk);
     this.pendingData.delete(created.id);
     if (this.pendingExit.delete(created.id)) this.end(created);

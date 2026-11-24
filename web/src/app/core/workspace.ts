@@ -31,9 +31,9 @@ export interface OpenOptions {
   restore?: Ws;
 }
 
-/// Openen en verversen van een repository, en de werkplek per account: elk account onthoudt
-/// zijn eigen lijst met repositories, de laatst geopende repository, de pagina en de
-/// geselecteerde branch. Wisselen van account zet die stand terug.
+/// Opening and refreshing a repository, and the workspace per account: every account remembers
+/// its own list of repositories, the last opened repository, the page and the
+/// selected branch. Switching accounts restores that state.
 @Injectable({ providedIn: 'root' })
 export class Workspace {
   private readonly store = inject(Store);
@@ -48,7 +48,7 @@ export class Workspace {
   private readonly terminals = lazy(Terminals);
   private readonly inspect = lazy(Inspect);
 
-  // ---------- Verversen ----------
+  // ---------- Refresh ----------
 
   applySnapshot(snap: Snapshot): void {
     const s = this.store;
@@ -68,17 +68,17 @@ export class Workspace {
     this.applySnapshot(await this.tauri.invoke<Snapshot>('snapshot', { path: repo }));
   }
 
-  /// Ververst zonder melding, bijvoorbeeld nadat er in de terminal iets is gedaan.
+  /// Refreshes without a message, for example after something was done in the terminal.
   async quietRefresh(): Promise<void> {
     if (!this.store.repo() || this.store.busy()) return;
     try {
       await this.refresh();
     } catch {
-      // Een mislukte stille verversing is geen melding waard; de volgende actie meldt het wel.
+      // A failed silent refresh is not worth a message; the next action will report it.
     }
   }
 
-  // ---------- Openen ----------
+  // ---------- Open ----------
 
   async openRepo(path: string, opts: OpenOptions = {}): Promise<void> {
     const s = this.store;
@@ -87,7 +87,7 @@ export class Workspace {
     let linkedTo: string | null = null;
     let switchedTo: string | null = null;
     await this.ui.act(t('Opening repository'), async () => {
-      // Een repository hoort altijd bij een account; Rust koppelt hem zo nodig bij het openen.
+      // A repository always belongs to an account; Rust links it on opening if needed.
       const opened = await this.tauri.invoke<{ snapshot: Snapshot; linked: string | null }>('open_repo', {
         path, requested: opts.account || null, active: s.account() || null,
       });
@@ -117,7 +117,7 @@ export class Workspace {
       s.repo.set(snap.root);
       s.selected.set(snap.branch);
       s.pins.set(this.prefs.get(`tak.pins.${snap.root}`, []));
-      // Oudere versies bewaarden een groep zonder sectie; die hoorde bij lokaal.
+      // Older versions stored a group without a section; it belonged to local.
       s.pinDirs.set(this.prefs.get<string[]>(`tak.pinDirs.${snap.root}`, []).map((k) => (k.includes('|') ? k : `local|${k}`)));
       s.recent.set([snap.root, ...s.recent().filter((p) => p !== snap.root)].slice(0, 8));
       this.prefs.set('tak.repo', snap.root);
@@ -146,7 +146,7 @@ export class Workspace {
     if (path) await this.openRepo(path);
   }
 
-  // ---------- Werkplekken ----------
+  // ---------- Workspaces ----------
 
   wsLoad(id: string): Ws {
     const w = this.prefs.get<Partial<Ws> | null>(wsKey(id), null) || {};
@@ -172,7 +172,7 @@ export class Workspace {
     this.wsSet(account, { ...this.wsLoad(account), recent: s.recent(), repo: s.repo(), page, branch: s.selected() });
   }
 
-  /// Een repository staat maar in de lijst van één account.
+  /// A repository is only in the list of one account.
   wsForgetElsewhere(path: string): void {
     for (const a of this.store.accounts()) {
       if (a.id === this.store.account()) continue;
@@ -183,9 +183,9 @@ export class Workspace {
     }
   }
 
-  /// Leest de accounts. De eerste keer worden de eerder geopende repositories over de
-  /// accounts verdeeld: naar het gekoppelde account, anders naar het account dat bij de
-  /// remote past, anders naar het eerste account.
+  /// Reads the accounts. The first time, the previously opened repositories are distributed
+  /// over the accounts: to the linked account, otherwise to the account that matches the
+  /// remote, otherwise to the first account.
   async loadAccounts(): Promise<void> {
     const s = this.store;
     try {
@@ -229,7 +229,7 @@ export class Workspace {
     s.recent.set(this.wsLoad(s.account()!).recent);
   }
 
-  /// Naar de werkplek van een ander account: de repository en pagina waar je daar was.
+  /// To the workspace of another account: the repository and page where you were there.
   async switchAccount(id: string): Promise<void> {
     const s = this.store;
     this.ui.closeMenu();
@@ -250,7 +250,7 @@ export class Workspace {
     if (!s.snap()) this.ui.note(this.i18n.t('Switched to account {id}.', { id }), 'ok');
   }
 
-  /// Zet de geopende repository bij een ander account; je blijft erin.
+  /// Moves the open repository to another account; you stay in it.
   moveRepo(id: string): Promise<void> {
     const s = this.store;
     const t = this.i18n.t;

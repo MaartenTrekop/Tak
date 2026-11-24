@@ -1,189 +1,179 @@
 # Tak
 
-Een eigen git client in Rust (werknaam "Tak"). De client roept de `git` CLI aan en implementeert git niet opnieuw.
+**A calm, safe desktop git client, built in Rust on top of git itself.**
 
-## Stand
+[![CI](https://github.com/MaartenTrekop/git-client-rust/actions/workflows/ci.yml/badge.svg)](https://github.com/MaartenTrekop/git-client-rust/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/MaartenTrekop/git-client-rust)](https://github.com/MaartenTrekop/git-client-rust/releases/latest)
 
-Stap 1: de git-laag die leest.
+![The Tak window: branches grouped by type and team, local changes with a per-line preview, and the history with its commit graph](docs/images/history.webp)
 
-- `status`: huidige branch, upstream, vooruit/achter en lokale wijzigingen (gestaged, niet gestaged, hernoemd, conflict)
-- `branches`: lokale en remote branches met vooruit/achter
-- `log`: commits met ouders en labels voor HEAD, branches en tags
+Tak does not reimplement git. Every action runs the real `git` on your machine, without a shell and without interactive prompts, and Tak shows you what will happen before anything changes. The UI is in English by default; Dutch is available in Settings.
 
-Stap 2: accounts.
+- [Features](#features)
+- [Download](#download)
+- [Using Tak](#using-tak)
+- [Command line](#command-line)
+- [Building from source](#building-from-source)
+- [Project layout](#project-layout)
+- [Releasing](#releasing)
 
-- profielen opslaan (naam, e-mail, provider, optioneel een SSH-sleutel en gebruikersnaam)
-- een repository aan een account koppelen: naam, e-mail en sleutel komen in de lokale git-config van die repository
-- een passend account voorstellen op basis van de remote (GitHub of Azure DevOps)
-- waarschuwen als de sleutel ontbreekt, of als Azure DevOps een sleutel krijgt die geen RSA is
+## Features
 
-Een profiel bevat geen geheimen. De sleutel blijft bij de SSH-agent en tokens blijven bij git's credential helper.
+### Safety first
 
-Stap 3: schrijven.
+- **Check first, then act.** Every action that changes something shows its consequences up front: commits that only exist on a branch, expected conflicts, pushed commits that would be rewritten.
+- **Nothing is ever thrown away for good.** Discarding changes and a hard reset always keep a copy under Stashes first. Removing a repository moves the folder to the trash.
+- **No careless force pushes.** Pull is fast-forward only. Force push happens only when the branch has diverged, after confirmation, and always with a lease: if someone else pushed in the meantime, nothing is overwritten.
+- **Secrets stay where they belong.** SSH goes through your own agent, HTTPS through git's credential helper. A GitHub token is stored in the system's secret store and never written to a file.
 
-- `fetch`: alle remotes ophalen, zonder een lokale branch te wijzigen
-- `pull`: alleen fast-forward; zijn lokaal en remote uit elkaar gegroeid, dan verandert er niets
-- `push`: nooit met force; een nieuwe branch krijgt bij de eerste push een upstream
-- `stage` en `unstage` per bestand of alles, `commit` met optioneel direct pushen
-- `switch`: wisselen van branch; een remote branch wordt een lokale branch die de remote volgt
+### Everyday git
 
-Stap 4: het programma met venster (Tauri).
+- **History and graph** with branches grouped by type and team (`feature/{team}/…`), pins, and ahead/behind per branch.
+- **Local changes** with a preview of the selected file. Stage, unstage or discard per file, per hunk or per line.
+- **Commit** with optional push right after, amend the last commit, and the ticket number from the branch name (`HYP-482` in `feature/team/HYP-482-status-filter`) filled in with Tab.
+- **Branches:** create, rename (also on the remote), push, delete with undo, and find a remote branch with <kbd>Ctrl</kbd>+<kbd>K</kbd>.
+- **Remotes:** add, change the URL, rename and remove (https and ssh only).
+- **Stash** everything or only what is staged, then view, restore or drop it.
+- **From a commit:** create a branch, cherry-pick, revert, or reset (soft, mixed or hard).
+- **Merge and rebase** with a check beforehand. On conflicts, the Conflicts page lets you pick a side per hunk, take both, edit by hand, or take a whole side per file, then finish or abort.
+- **Clean up commits (interactive rebase)** without a text editor: reword, squash, fixup, drop and reorder by dragging. Tak simulates the result first, applies it in one step and offers Undo.
+- **Inspect:** search the whole history (<kbd>Ctrl</kbd>+<kbd>F</kbd>) by message, author or file; commit details with diff; file history across renames; blame.
 
-- Historie-pagina: branches links (vastpinnen, inklappen), commitlijst met graph, lokale wijzigingen met stagen en committen
-- repository kiezen en onthouden, account per repository in de bovenbalk, accounts beheren
-- ophalen, pullen, pushen en uitchecken vanuit het scherm, lichte en donkere modus
+### Beyond the basics
 
-Stap 5: Engels als standaardtaal en de ingebouwde terminal.
+- **Multiple accounts.** Work and personal side by side. Every repository belongs to one account with its own name, email and SSH key, and every account remembers its own repositories, page and branch.
+- **Rules.** Let branches keep themselves up to date: fast-forward to the upstream, merge the base branch in, or clean up after a merge. Rules run on demand or after every fetch, never force-push, and stop on a conflict. "Check" is a dry run.
+- **Pipelines.** Follow and start GitHub Actions, read job logs, re-run failed jobs and cancel runs, without leaving Tak.
+- **Clone** from the repository list of your GitHub account.
+- **Terminal.** lazygit and a shell in the repository folder, on a page of their own.
+- **Keyboard first.** Shortcuts per platform (press <kbd>?</kbd> for the overview), a context menu everywhere (also via the menu key or <kbd>Shift</kbd>+<kbd>F10</kbd>), and back/forward with the mouse buttons or <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd>.
 
-- het programma is standaard Engels; via Settings kies je Nederlands. Meldingen van de Rust-kant hebben een vaste code en worden in het scherm vertaald
-- terminal onderaan het venster met tabbladen `lazygit` en `shell`, in de map van de repository; lazygit moet zelf geïnstalleerd zijn
-- de opdrachtregel `tak` spreekt Engels
+## Download
 
-Stap 6: regels en het bestandsvoorbeeld.
+Get the latest version from the [releases page](https://github.com/MaartenTrekop/git-client-rust/releases/latest).
 
-- regels houden branches bij: vooruitzetten naar de upstream, de basisbranch erin mergen, of opruimen na een merge
-- een regel force-pusht nooit en stopt bij een conflict of een uiteengelopen branch; "Check" is een droogloop die niets wijzigt
-- een branch die niet is uitgecheckt wordt bijgewerkt zonder de werkmap aan te raken
-- regels draaien op verzoek of na elke keer ophalen, en staan per repository in `.git/tak-rules`
-- naast de bestandenlijst staat een voorbeeld van de wijzigingen in het geselecteerde bestand
+| File | For |
+|---|---|
+| `Tak-<version>-windows-setup.exe` | Windows installer (recommended) |
+| `Tak-<version>-windows-portable.exe` | Windows, standalone program without installation |
+| `tak-<version>-windows-x86_64.exe`, `tak-<version>-linux-x86_64`, `tak-<version>-macos-arm64` | Command line only |
+| `SHA256SUMS.txt` | Checksums of all files |
 
-Stap 7: afwerking.
+**Requirements:** git on your `PATH`. On Windows also the WebView2 runtime, which ships with Windows 10 and 11. lazygit is optional and only needed for the Terminal page.
 
-- de terminal is een eigen pagina (History, Rules, Terminal in het menu links) in plaats van een balk onderaan
-- automatisch ophalen in Settings (uit, of elke 5, 15 of 30 minuten); daarna draaien de regels die op ophalen wachten
-- de laatste uitkomst per regel wordt per repository onthouden
-- GitHub Actions bouwt ook een installatieprogramma voor Windows (artifact `tak-installer-windows`)
+The desktop app is currently Windows only; macOS and Linux get the command line for now. Tak is not code-signed, so Windows SmartScreen may warn on first start: choose "More info" → "Run anyway".
 
-Nog niet: rebasen als regel (daar is een force-push voor nodig), ondertekenen van het programma, en inloggen bij GitHub of Azure DevOps voor pull requests.
+## Using Tak
 
-## Downloaden
+### Accounts
 
-De laatste versie staat op de [releases-pagina](https://github.com/MaartenTrekop/git-client-rust/releases/latest). Voor Windows is `Tak-<versie>-windows-setup.exe` de installer.
+Open the account menu at the top right to add accounts and switch between them. When you open a repository, Tak links it to the account that matches the remote (GitHub or Azure DevOps), otherwise to the active account. Opening a repository that belongs to another account switches along. Use "Move … to another account" to fix a wrong link.
 
-Een nieuwe release maken: zet de versie in `Cargo.toml`, `app/Cargo.toml` en `app/tauri.conf.json`, schrijf `release-notes/v<versie>.md` en push een tag `v<versie>` (of start de workflow "Release" met de hand). De workflow bouwt alles, hangt de bestanden met controlegetallen aan de release en publiceert die pas als alle builds geslaagd zijn.
+Linking writes the name, email and SSH key into the **local** git config of that repository only; your global git config is never touched. For SSH, Tak sets `core.sshCommand` with `IdentitiesOnly=yes`, so the server sees the right key even when your agent holds several. Tak warns if the key file is missing, or if an Azure DevOps account uses a key that is not RSA.
 
-## Programma met venster
+Per account you can choose a folder where your repositories live (repository menu → "Choose folder…"). Tak lists the repositories in it, up to two levels deep, and clones into it by default.
 
-GitHub Actions bouwt bij elke push `tak-gui.exe` voor Windows (artifact `tak-venster-windows`) en een installatieprogramma (artifact `tak-installer-windows`).
-Het programma heeft git nodig, en de WebView2-runtime die bij Windows 10 en 11 hoort.
+### Pipelines and cloning from GitHub
 
-Zelf bouwen kan met Node en Rust:
+Paste a GitHub token once per account on the Pipelines page or in the clone dialog. A fine-grained token with access to the repository and the permissions *Actions: read and write*, *Contents: read* and *Metadata: read* is enough; a classic token needs the `repo` scope.
 
+Tak validates the token with GitHub and stores it in Windows Credential Manager, the macOS Keychain or the Secret Service on Linux. The UI never gets it back. Refreshing is deliberately calm: only while the Pipelines page is open and the window has focus, every 30 seconds while a run is in progress and every 2 minutes otherwise, using ETags so unchanged responses do not count against your rate limit.
+
+### Rules
+
+Rules live per repository in `.git/tak-rules`, so they never end up in a commit. A branch that is not checked out is updated without touching your working tree. Rules never do anything that needs a force push.
+
+### Optional features
+
+Settings → "Extra features" switches Terminal, Pipelines, Rules and Amend on or off. A feature that is off disappears from the menu and stops working in the background (for example, Pipelines no longer contacts GitHub). Everything is on by default.
+
+## Command line
+
+The `tak` command line is a small front end to the same git layer, mainly for trying it out.
+
+```sh
+tak status   [path]
+tak branches [path]
+tak log      [path] [count]
+
+tak [-C path] fetch
+tak [-C path] pull                       # fast-forward only
+tak [-C path] push                       # never with force
+tak [-C path] stage   <files…|--all>
+tak [-C path] unstage <files…|--all>
+tak [-C path] commit -m <message> [--push]
+tak [-C path] switch <branch>
+
+tak account list
+tak account add <id> --name <name in commits> --email <email> --provider <github|azure|other> \
+                     [--ssh-key <path>] [--username <username>]
+tak account remove <id>
+tak account use <id> [path]              # link a repository to an account
+tak account show [path]                  # which account belongs to this repository
+tak account clear [path]                 # remove the link
 ```
-cd app
+
+Profiles are stored in `~/.config/tak/accounts`, or in the file set in `TAK_CONFIG`. A profile holds no secrets.
+
+## Building from source
+
+You need [Rust](https://rustup.rs) (stable), [Node.js](https://nodejs.org) 22 and git.
+
+```sh
+# Library and command line
+cargo test --all-features
+cargo run -- status /path/to/repo
+
+# UI (Angular, in web/)
+cd web
+npm ci
+npm run build
+
+# UI smoke test against a fake Rust side (after building the UI)
+cd ../uitest
+npm ci
+npm test
+
+# Desktop app (Tauri, in app/; bundles web/dist)
+cd ../app
 npx @tauri-apps/cli@2 build
 ```
 
-## Historie doorzoeken en commits bekijken
+`cargo build` and `cargo test` in the repository root only build the library and the command line, so no desktop libraries are needed for them. The desktop app is the `tak-gui` crate in `app/`.
 
-- **Zoeken:** boven de historie staat een zoekbalk (Ctrl+F). Zoek in berichten, auteurs, bestandsnamen of alles tegelijk, in alle branches of alleen de huidige. Git zoekt in de hele historie, niet alleen in de 300 geladen commits; hoofdletters tellen niet en de tekst is letterlijk.
-- **Commitdetails:** een klik op een commit toont bericht, auteur, datum, hash (te kopiëren), ouders, branches en tags, de gewijzigde bestanden met +/− en de wijzigingen per bestand. Bij een merge zijn dat de wijzigingen ten opzichte van de eerste ouder.
-- **Bestand:** vanuit een commit open je de historie van een bestand (ook van voor een hernoeming) en blame: per regel de commit die hem het laatst veranderde.
+Cargo features of the library:
 
-## Branches, remotes en wijzigingen beheren
+| Feature | What it adds |
+|---|---|
+| `terminal` | The built-in terminal (pseudo terminal via `portable-pty`) |
+| `github` | The GitHub Actions client (HTTPS via `ureq` with the system's certificates and proxy) |
 
-- **Branches:** de knop + naast "Find remote branch…" (Ctrl+B) maakt een branch, vanaf de huidige branch, een andere branch of een commit; optioneel meteen pushen. Het ⋯-menu per branch kan uitchecken, een branch vanaf daar maken, mergen of rebasen, hernoemen (ook op de remote), pushen en verwijderen. Voor verwijderen toont Tak welke commits alleen op die branch staan, en direct erna kun je het ongedaan maken.
-- **Remotes:** via het repositorymenu → Remotes… voeg je remotes toe (alleen https en ssh), wijzig je het adres, hernoem of verwijder je ze.
-- **Opzijzetten (stash):** "Put aside…" (Ctrl+Shift+S) zet lokale wijzigingen opzij; ze staan onder Stashes in de zijbalk, waar je ze bekijkt, terughaalt of weggooit.
-- **Weggooien:** per bestand of alles. Tak zet eerst altijd een kopie bij Stashes, zodat je je kunt bedenken.
-- **Per regel stagen:** in het voorbeeld kies je regels met een vinkje, of een heel blok, en stage, unstage of gooi je alleen die weg. Wissel tussen "Not staged" en "Staged".
-- **Laatste commit aanpassen (amend):** het vinkje onder het commitbericht. Is de commit al gepusht, dan waarschuwt Tak.
-- **Force push:** alleen als de branch en de remote uit elkaar zijn gelopen, na bevestiging, en altijd met een lease: heeft iemand anders intussen gepusht, dan wordt er niets overschreven.
-- **Vanaf een commit:** branch maken, cherry-pick, revert en terugzetten (soft, mixed of hard; bij hard bewaart Tak je lokale wijzigingen eerst). Elke actie toont vooraf wat er gebeurt, ook of er conflicten verwacht worden.
-- **Mergen en rebasen** met een controle vooraf. Bij conflicten opent de pagina Conflicten: kies per blok jouw versie, de binnenkomende of allebei, pas het resultaat met de hand aan, of kies een hele kant per bestand. Daarna Afronden, of Afbreken om alles terug te zetten.
-- **Repository verwijderen:** het prullenbakje bij een repository in het repositorymenu. Alleen uit de lijst halen, of de hele map naar de prullenbak, met eerst een overzicht van wat niet gepusht is.
+CI (`.github/workflows/ci.yml`) checks formatting and clippy, runs the tests on Linux, Windows and macOS, runs the UI smoke test, and builds the Windows desktop app and installer.
 
-## Accounts: werk en privé gescheiden
+## Project layout
 
-- Elk account heeft zijn eigen werkplek: de lijst met repositories, de laatst geopende repository, de pagina waar je was (Historie, Regels of Pipelines) en de geselecteerde branch.
-- Wisselen gaat via het accountmenu rechtsboven ("Switch account"). Tak opent dan waar je bij dat account gebleven was.
-- Een repository hoort altijd bij één account. Bij het openen koppelt Tak hem aan het account dat bij de remote past, anders aan het actieve account. Opent je een repository van een ander account, dan wisselt Tak mee.
-- Verkeerd ingedeeld? In hetzelfde menu: "Move … to another account".
-- De eerste keer verdeelt Tak de eerder geopende repositories over de accounts: naar het gekoppelde account, anders naar het account dat bij de remote past, anders naar het eerste account.
-- Zonder accounts werkt Tak zoals eerst, met één lijst.
-- Per account kies je een map waar je repositories al staan (repositorymenu → "Choose folder…"). Tak zoekt daarin tot twee niveaus diep naar repositories en toont ze in het repositorymenu en op het beginscherm, met zoeken. Klonen gaat standaard naar die map.
+| Path | What |
+|---|---|
+| `src/git/` | The only place where `git` is run. `run.rs` executes git (no shell, no prompts, fixed language); one parser per read command (`status.rs`, `branches.rs`, `log.rs`, `diff.rs`, `graph.rs`); `write.rs`, `clone.rs`, `patch.rs` (per-line staging), `inspect.rs`, `cleanup.rs` (interactive rebase), `refs.rs` (work on branches that are not checked out) and `manage/` (branches, remotes, stash, reset, cherry-pick, merge, rebase, conflicts) |
+| `src/accounts.rs` | Profiles, linking a repository to an account, and choosing the account when a repository is opened |
+| `src/rules.rs` | Rules, their storage and execution with dry run |
+| `src/github/` | GitHub Actions client (feature `github`) |
+| `src/terminal.rs` | A program in a pseudo terminal (feature `terminal`) |
+| `src/main.rs` | The `tak` command line |
+| `app/` | The desktop app: a thin layer of Tauri commands on top of the library, one file per topic |
+| `web/` | The UI in Angular (TypeScript). See [`web/ARCHITECTURE.md`](web/ARCHITECTURE.md) |
+| `uitest/` | Smoke test of the UI with a fake Rust side |
+| `tests/` | Integration tests against real, temporary repositories |
+| `docs/` | The product site, deployed to GitHub Pages |
+| `tools/screenshots/` | Generates the screenshots for the site |
+| `release-notes/` | Release notes per version |
 
-## Extra onderdelen aan of uit
+Unit tests live in a `tests.rs` file next to each module.
 
-In Settings → "Extra features" zet je Terminal, Pipelines en Regels aan of uit. Staat een onderdeel uit, dan verdwijnt het uit het menu (bij Terminal ook de knop "Open in lazygit"). Pipelines vraagt GitHub dan niets meer, en regels draaien niet meer na het ophalen; ze blijven wel bewaard. Standaard staat alles aan.
+## Releasing
 
-## Ticketnummer in het commitbericht
+1. Set the version in `Cargo.toml`, `app/Cargo.toml` and `app/tauri.conf.json`.
+2. Write `release-notes/v<version>.md`.
+3. Push a tag `v<version>`, or start the "Release" workflow by hand.
 
-Heet de branch bijvoorbeeld `HYP-482-status-filter` of `feature/hypotheken/HYP-482-status-filter`, dan staat `HYP-482` als voorbeeld in het commitveld. Druk in het lege veld op Tab en Tak zet `HYP-482 ` erin; daarna typ je de rest. Met tekst in het veld werkt Tab gewoon. Namen als `release-2026` tellen niet als ticket.
-
-## Commits opschonen (interactieve rebase)
-
-- Start via de rechtermuisknop op een commit ("Clean up from here…"), de commitpagina, of het ⋯-menu van de huidige branch ("Clean up commits…"; begint bij de oudste commit die nog niet gepusht is).
-- Per commit: houden, bericht aanpassen, samenvoegen (squash), fixup of weglaten. Verplaatsen met slepen, de pijlknoppen of Alt+↑/↓. Nieuwste staat bovenaan, zoals in de historie.
-- Commits met "fixup! …" of "squash! …" staan meteen bij hun commit. Zo'n commit maak je met de rechtermuisknop op een commit → "Fixup for this commit" (gebruikt de gestagede wijzigingen).
-- Tak speelt alles eerst na zonder iets te veranderen en toont het resultaat: verwachte conflicten, of de bestanden aan het eind gelijk blijven en of gepushte commits herschreven worden.
-- Zonder conflicten zet Tak de branch in één stap op het resultaat; "Undo" in de melding zet het terug. Met conflicten loopt een gewone rebase en neemt de pagina Conflicten het over. Git opent nooit een editor.
-- Mergecommits in het bereik en de allereerste commit van de repository kunnen niet mee.
-
-## Pipelines (GitHub Actions)
-
-De pagina Pipelines toont de runs van GitHub Actions voor de open repository, met jobs en logs. Je kunt er een workflow starten (als die `workflow_dispatch` heeft), mislukte jobs opnieuw laten draaien en een run annuleren.
-
-- **Token:** per account plak je één keer een GitHub-token op de pagina. Een fine-grained token met toegang tot de repository en de rechten *Actions: lezen en schrijven* en *Contents: lezen* is genoeg; een klassiek token heeft de scope `repo` nodig.
-- **Opslag:** Tak controleert het token bij GitHub en bewaart het in de geheimenopslag van het systeem: Windows Referentiebeheer, de macOS-sleutelhanger of de Secret Service op Linux. Het scherm krijgt het token daarna nooit meer terug, en het staat in geen enkel bestand van Tak. Verwijderen kan op de pagina.
-- **Verversen:** alleen als de pagina open is en het venster de focus heeft, elke 30 seconden zolang er een run loopt en anders elke 2 minuten. Tak vraagt met een ETag; een onveranderd antwoord kost bij GitHub geen verzoek van het tegoed. Daarnaast kijkt Tak één keer bij het openen van een repository en na het ophalen, voor het getal bij Pipelines in het menu.
-
-## Klonen
-
-Via het repositorymenu of het welkomstscherm kies je **Klonen…**. Voor een GitHub-account toont Tak de repositories die het token van dat account kan zien (hetzelfde token als voor Pipelines; minstens leesrecht op Metadata). Je kiest een repository, een map en een mapnaam.
-
-Tak kloont via SSH met de sleutel van het account als het account er een heeft, en anders via HTTPS met de credential manager van Git. De nieuwe repository wordt meteen aan het account gekoppeld en geopend. Alleen https- en ssh-adressen zijn toegestaan, en de mapnaam mag nog niet bestaan. Voor Azure DevOps-accounts is er nog geen lijst.
-
-## Proberen
-
-Rust en git zijn nodig.
-
-```
-cargo test
-cargo run -- status /pad/naar/een/repo
-cargo run -- branches /pad/naar/een/repo
-cargo run -- log /pad/naar/een/repo 20
-```
-
-Schrijven (met `-C` kies je de repository):
-
-```
-cargo run -- -C /pad/naar/een/repo fetch
-cargo run -- -C /pad/naar/een/repo pull
-cargo run -- -C /pad/naar/een/repo stage src/bestand.rs
-cargo run -- -C /pad/naar/een/repo commit -m "bericht" --push
-cargo run -- -C /pad/naar/een/repo switch origin/feature/x
-```
-
-Accounts:
-
-```
-cargo run -- account add werk --name "Jouw Naam" --email jij@werk.example --provider azure --ssh-key ~/.ssh/id_rsa_werk
-cargo run -- account add prive --name "Jouw Naam" --email jij@prive.example --provider github
-cargo run -- account list
-cargo run -- account show /pad/naar/een/repo
-cargo run -- account use werk /pad/naar/een/repo
-cargo run -- account clear /pad/naar/een/repo
-```
-
-De profielen staan in `~/.config/tak/accounts` (of in het bestand uit `TAK_CONFIG`).
-
-## Opbouw
-
-- `src/git/`: de enige plek waar `git` wordt uitgevoerd
-  - `run.rs` voert git uit (zonder shell, zonder prompts), `error.rs` bevat de fouten en weigerredenen
-  - een parser per leescommando (`status.rs`, `branches.rs`, `log.rs`, `diff.rs`, `graph.rs`)
-  - `write.rs` voor stagen, committen, fetch, pull, push en wisselen; `clone.rs` voor klonen
-  - `manage/` voor branches, remotes, opzijzetten, reset, cherry-pick, merge, rebase en conflicten
-  - `refs.rs` met bouwstenen voor branches die niet uitgecheckt zijn (proefmerge, verplaatsen met controle)
-  - `inspect.rs` voor commitdetails, zoeken, bestandshistorie en blame; `cleanup.rs` voor commits opschonen
-- `src/rules.rs`: de regels, hun opslag en de uitvoering met droogloop (via de git-laag)
-- `src/terminal.rs`: een programma in een pseudo-terminal (feature `terminal`)
-- `src/accounts.rs`: profielen, de koppeling van een repository aan een account en de keuze welk account een repository bij het openen krijgt
-- `src/github/`: de client voor GitHub Actions (feature `github`); `app/src/pipelines.rs` bewaart het token en koppelt de client aan het scherm
-- `app/`: het programma met venster; een dunne laag Tauri-commando's bovenop de bibliotheek, per onderwerp een bestand (`repo.rs`, `accounts.rs`, `manage.rs`, `rules.rs`, `terminal.rs`, …)
-- `web/`: het scherm, in Angular (TypeScript); bouwen met `npm run build` in `web/`, het venster neemt `web/dist` mee. Zie `web/OPBOUW.md`
-- `uitest/`: rooktest van het scherm met een nagebootste Rust-kant
-- `src/main.rs`: kleine opdrachtregel om de git-laag te proberen
-- `tests/`: integratietests tegen een echte, tijdelijke repository en een echt accountbestand
-- `<module>/tests.rs`: unit tests van een module, in een eigen bestand naast de code
+The workflow checks that the versions match, builds everything, attaches the files with checksums to a draft release, and publishes it only when all builds have succeeded.

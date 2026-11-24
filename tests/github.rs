@@ -1,6 +1,6 @@
-//! De GitHub-client tegen een nagebootste server op 127.0.0.1: welke verzoeken
-//! hij stuurt, wat hij met de antwoorden doet, en dat het token niet meegaat
-//! naar een doorverwijzing.
+//! The GitHub client against a fake server on 127.0.0.1: which requests
+//! it sends, what it does with the responses, and that the token is not sent along
+//! to a redirect.
 #![cfg(feature = "github")]
 
 use std::collections::HashMap;
@@ -21,7 +21,7 @@ struct Request {
 
 type Reply = (u16, Vec<(&'static str, String)>, String);
 
-/// Start een server die elk verzoek met `answer` beantwoordt en alles bijhoudt.
+/// Starts a server that answers every request with `answer` and records everything.
 fn server(
     answer: impl Fn(&Request) -> Reply + Send + 'static,
 ) -> (String, Arc<Mutex<Vec<Request>>>) {
@@ -89,12 +89,12 @@ fn repo() -> RepoRef {
 }
 
 const RUNS: &str = r#"{"total_count":2,"workflow_runs":[
- {"id":11,"name":"CI","workflow_id":5,"display_title":"routes voor aanvraag","run_number":411,"event":"push","status":"completed","conclusion":"failure","head_branch":"feature/x","head_sha":"7be03d1aaaaaaaa","actor":{"login":"maarten"},"created_at":"2026-11-17T09:00:00Z","run_started_at":"2026-11-17T09:00:05Z","updated_at":"2026-11-17T09:03:00Z","html_url":"https://github.com/o/r/actions/runs/11"},
- {"id":12,"name":"CI","workflow_id":5,"display_title":"status tonen","run_number":412,"event":"push","status":"in_progress","conclusion":null,"head_branch":"feature/x","head_sha":"a41c9e2bbbbbbbb","actor":{"login":"maarten"},"created_at":"2026-11-17T10:00:00Z","updated_at":"2026-11-17T10:01:00Z","html_url":"https://github.com/o/r/actions/runs/12"}
+ {"id":11,"name":"CI","workflow_id":5,"display_title":"routes for application","run_number":411,"event":"push","status":"completed","conclusion":"failure","head_branch":"feature/x","head_sha":"7be03d1aaaaaaaa","actor":{"login":"maarten"},"created_at":"2026-11-17T09:00:00Z","run_started_at":"2026-11-17T09:00:05Z","updated_at":"2026-11-17T09:03:00Z","html_url":"https://github.com/o/r/actions/runs/11"},
+ {"id":12,"name":"CI","workflow_id":5,"display_title":"show status","run_number":412,"event":"push","status":"in_progress","conclusion":null,"head_branch":"feature/x","head_sha":"a41c9e2bbbbbbbb","actor":{"login":"maarten"},"created_at":"2026-11-17T10:00:00Z","updated_at":"2026-11-17T10:01:00Z","html_url":"https://github.com/o/r/actions/runs/12"}
 ]}"#;
 
 #[test]
-fn runs_met_etag_en_token() {
+fn runs_with_etag_and_token() {
     let (base, seen) = server(|req| {
         if req.headers.get("if-none-match").map(String::as_str) == Some("\"v1\"") {
             (304, vec![("ETag", "\"v1\"".into())], String::new())
@@ -112,16 +112,16 @@ fn runs_met_etag_en_token() {
     let client = Client::with_base(&base, " tok123 \n");
     let runs = client.runs(&repo(), Some("feature/x"), 20).unwrap();
     assert_eq!(runs.len(), 2);
-    assert_eq!(runs[0].title, "routes voor aanvraag");
+    assert_eq!(runs[0].title, "routes for application");
     assert_eq!(runs[0].conclusion.as_deref(), Some("failure"));
     assert_eq!(runs[0].sha, "7be03d1");
     assert_eq!(runs[0].actor, "maarten");
     assert!(!runs[0].active());
     assert!(runs[1].active());
-    // Zonder run_started_at telt het moment van aanmaken.
+    // Without run_started_at the creation time counts.
     assert_eq!(runs[1].started_at, "2026-11-17T10:00:00Z");
 
-    // De tweede keer vraagt de client met de ETag en krijgt hij hetzelfde uit zijn geheugen.
+    // The second time the client asks with the ETag and gets the same from its cache.
     let again = client.runs(&repo(), Some("feature/x"), 20).unwrap();
     assert_eq!(again, runs);
 
@@ -139,7 +139,7 @@ fn runs_met_etag_en_token() {
 }
 
 #[test]
-fn foutcodes() {
+fn error_codes() {
     let (base, _) = server(|req| match req.path.as_str() {
         "/user" => (401, vec![], r#"{"message":"Bad credentials"}"#.into()),
         "/repos/o/r/actions/workflows?per_page=100" => (
@@ -162,7 +162,7 @@ fn foutcodes() {
         ),
         _ => (404, vec![], r#"{"message":"Not Found"}"#.into()),
     });
-    let client = Client::with_base(&base, "s3cr3t-geheim");
+    let client = Client::with_base(&base, "s3cr3t-secret");
     assert_eq!(client.login().unwrap_err(), ApiError::Unauthorized);
     assert_eq!(
         client.workflows(&repo()).unwrap_err(),
@@ -184,7 +184,7 @@ fn foutcodes() {
         e.arg().unwrap(),
         "409: Cannot cancel a workflow run that is completed."
     );
-    // Het token staat in geen enkele melding.
+    // The token does not appear in any message.
     for e in [client.login().unwrap_err(), e] {
         assert!(
             !e.to_string().contains("s3cr3t") && !e.arg().unwrap_or_default().contains("s3cr3t")
@@ -193,7 +193,7 @@ fn foutcodes() {
 }
 
 #[test]
-fn geen_server_is_een_netwerkfout() {
+fn no_server_is_a_network_error() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     drop(listener);
@@ -202,7 +202,7 @@ fn geen_server_is_een_netwerkfout() {
 }
 
 #[test]
-fn starten_opnieuw_en_annuleren() {
+fn start_rerun_and_cancel() {
     let (base, seen) = server(|req| match (req.method.as_str(), req.path.as_str()) {
         ("POST", "/repos/o/r/actions/workflows/5/dispatches") => (204, vec![], String::new()),
         ("POST", _) => (201, vec![], "{}".into()),
@@ -215,8 +215,8 @@ fn starten_opnieuw_en_annuleren() {
             5,
             "feature/x",
             &[
-                ("omgeving".into(), "test".into()),
-                ("snel".into(), "true".into()),
+                ("environment".into(), "test".into()),
+                ("quick".into(), "true".into()),
             ],
         )
         .unwrap();
@@ -227,7 +227,7 @@ fn starten_opnieuw_en_annuleren() {
     let body: serde_json::Value = serde_json::from_str(&seen[0].body).unwrap();
     assert_eq!(
         body,
-        serde_json::json!({"ref": "feature/x", "inputs": {"omgeving": "test", "snel": "true"}})
+        serde_json::json!({"ref": "feature/x", "inputs": {"environment": "test", "quick": "true"}})
     );
     assert_eq!(seen[0].headers["content-type"], "application/json");
     let paths: Vec<_> = seen[1..].iter().map(|r| r.path.as_str()).collect();
@@ -242,7 +242,7 @@ fn starten_opnieuw_en_annuleren() {
 }
 
 #[test]
-fn log_via_doorverwijzing_zonder_token() {
+fn log_via_redirect_without_token() {
     let (base, seen) = server(|req| {
         match req.path.as_str() {
         "/repos/o/r/actions/jobs/7/logs" => (302, vec![("Location", "/download/log.txt?sig=x".into())], String::new()),
@@ -265,13 +265,13 @@ fn log_via_doorverwijzing_zonder_token() {
     assert_eq!(
         seen[1].headers.get("authorization"),
         None,
-        "het token gaat niet mee naar de downloadlink"
+        "the token is not sent to the download link"
     );
 }
 
 #[test]
-fn invoer_van_een_workflow_en_de_lijst() {
-    let yaml = "on:\n  workflow_dispatch:\n    inputs:\n      omgeving:\n        type: choice\n        options: [test, acceptatie]\n";
+fn workflow_inputs_and_list() {
+    let yaml = "on:\n  workflow_dispatch:\n    inputs:\n      environment:\n        type: choice\n        options: [test, acceptance]\n";
     let content = base64(yaml);
     let (base, seen) = server(move |req| {
         match req.path.as_str() {
@@ -294,13 +294,13 @@ fn invoer_van_een_workflow_en_de_lijst() {
         .unwrap();
     assert_eq!(
         inputs[0].kind,
-        InputKind::Choice(vec!["test".into(), "acceptatie".into()])
+        InputKind::Choice(vec!["test".into(), "acceptance".into()])
     );
     assert_eq!(seen.lock().unwrap().len(), 2);
 }
 
 #[test]
-fn repositories_over_meerdere_paginas() {
+fn repositories_across_multiple_pages() {
     let (base, seen) = server(|req| {
         let page: usize = req
             .path
@@ -311,14 +311,14 @@ fn repositories_over_meerdere_paginas() {
         let count = if page == 1 { 100 } else { 3 };
         let items: Vec<String> = (0..count)
             .map(|i| {
-                let name = if page == 2 && i == 0 { "../kwaad".to_string() } else { format!("repo-{page}-{i}") };
+                let name = if page == 2 && i == 0 { "../evil".to_string() } else { format!("repo-{page}-{i}") };
                 format!(r#"{{"full_name":"maarten/{name}","name":"{name}","owner":{{"login":"maarten"}},"description":null,"private":{},"fork":false,"archived":false,"pushed_at":"2026-11-17T10:00:00Z"}}"#, i == 1)
             })
             .collect();
         (200, vec![], format!("[{}]", items.join(",")))
     });
     let repos = Client::with_base(&base, "tok").repos().unwrap();
-    // 100 + 3, min de naam die geen geldige repository is.
+    // 100 + 3, minus the name that is not a valid repository.
     assert_eq!(repos.len(), 102);
     assert_eq!(repos[0].full_name, "maarten/repo-1-0");
     assert_eq!(repos[0].description, "");
@@ -332,7 +332,7 @@ fn repositories_over_meerdere_paginas() {
     );
 }
 
-/// Base64 met een regeleinde om de 60 tekens, zoals GitHub het geeft.
+/// Base64 with a line break every 60 characters, as GitHub provides it.
 fn base64(s: &str) -> String {
     const T: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::new();

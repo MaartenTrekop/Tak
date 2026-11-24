@@ -15,7 +15,7 @@ export interface ShortcutRow {
   mouse?: string;
 }
 
-// Toetsen per systeem. Windows en Linux zijn gelijk; macOS gebruikt Command en symbolen.
+// Keys per system. Windows and Linux are the same; macOS uses Command and symbols.
 const PC = (...keys: string[]) => ({ pc: keys, mac: keys.map((k) => ({ Ctrl: '⌘', Shift: '⇧' } as Record<string, string>)[k] || k) });
 
 export const SHORTCUTS: ShortcutRow[] = [
@@ -42,7 +42,7 @@ export const SHORTCUTS: ShortcutRow[] = [
   { action: 'Back to the standard width', mouse: 'double-click' },
 ];
 
-/// De toetsen van een sneltoets als tekst, voor een knop of tooltip.
+/// The keys of a shortcut as text, for a button or tooltip.
 export function keyText(id: string, system: string = PLATFORM): string {
   const row = SHORTCUTS.find((s) => s.id === id)!;
   const keys = (system === 'mac' ? row.mac : row.pc) || [];

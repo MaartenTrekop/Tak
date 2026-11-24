@@ -1,15 +1,15 @@
 use super::*;
 
 #[test]
-fn hernoemingen_uit_numstat() {
+fn renames_from_numstat() {
     assert_eq!(split_rename("src/a.rs"), (None, "src/a.rs".into()));
     assert_eq!(
-        split_rename("oud.rs => nieuw.rs"),
-        (Some("oud.rs".into()), "nieuw.rs".into())
+        split_rename("old.rs => new.rs"),
+        (Some("old.rs".into()), "new.rs".into())
     );
     assert_eq!(
-        split_rename("src/{oud => nieuw}/x.rs"),
-        (Some("src/oud/x.rs".into()), "src/nieuw/x.rs".into())
+        split_rename("src/{old => new}/x.rs"),
+        (Some("src/old/x.rs".into()), "src/new/x.rs".into())
     );
     assert_eq!(
         split_rename("src/{ => sub}/x.rs"),
@@ -26,7 +26,7 @@ fn hernoemingen_uit_numstat() {
 }
 
 #[test]
-fn alleen_hashes_en_paden_binnen_de_werkmap() {
+fn only_hashes_and_paths_inside_worktree() {
     assert!(check_rev("a41c9e2").is_ok());
     for bad in ["", "abc", "--all", "HEAD", "a41c9e2 x", "g41c9e2"] {
         assert!(check_rev(bad).is_err(), "{bad}");

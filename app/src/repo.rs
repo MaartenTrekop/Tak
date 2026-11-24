@@ -1,4 +1,4 @@
-//! De stand van een repository ophalen en het dagelijkse werk: openen, stagen, committen, ophalen, pullen, pushen en wisselen.
+//! Fetching the state of a repository and the daily work: open, stage, commit, fetch, pull, push and switch.
 
 use serde::Serialize;
 use tak::accounts::{link_target, suggested_ids, Account};
@@ -36,7 +36,7 @@ pub(crate) struct BranchDto {
     name: String,
     remote: bool,
     upstream: Option<String>,
-    /// "none", "gone" of "counts"
+    /// "none", "gone" or "counts"
     tracking: &'static str,
     ahead: u32,
     behind: u32,
@@ -58,19 +58,19 @@ pub(crate) struct Snapshot {
     changes: Vec<ChangeDto>,
     branches: Vec<BranchDto>,
     commits: Vec<CommitDto>,
-    /// Het account waaraan deze repository gekoppeld is.
+    /// The account this repository is linked to.
     account_id: Option<String>,
     identity_name: Option<String>,
     identity_email: Option<String>,
     accounts: Vec<AccountDto>,
-    /// Accounts die bij de remote passen, voor een niet-gekoppelde repository.
+    /// Accounts that match the remote, for an unlinked repository.
     suggested: Vec<String>,
-    /// Een merge, rebase, cherry-pick of revert die op conflicten wacht.
+    /// A merge, rebase, cherry-pick or revert waiting on conflicts.
     operation: Option<manage::OperationDto>,
     stashes: Vec<manage::StashDto>,
 }
 
-/// Alles wat het scherm nodig heeft, in één keer gelezen.
+/// Everything the UI needs, read in one go.
 #[tauri::command(async)]
 pub fn snapshot(path: String) -> CmdResult<Snapshot> {
     let repo = open(&path)?;
@@ -82,14 +82,14 @@ pub fn snapshot(path: String) -> CmdResult<Snapshot> {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Opened {
     snapshot: Snapshot,
-    /// Het account waaraan de repository bij het openen gekoppeld is, als dat nodig was.
+    /// The account the repository was linked to on opening, if that was needed.
     linked: Option<String>,
 }
 
-/// Opent een repository. Een repository hoort altijd bij een account: is hij nog niet
-/// (of aan een verdwenen account) gekoppeld, dan koppelt Tak hem eerst, zie
-/// [`link_target`]. `requested` is het account waar de gebruiker om vroeg, `active` het
-/// account dat nu in de bovenbalk staat.
+/// Opens a repository. A repository always belongs to an account: if it is not linked yet
+/// (or linked to an account that no longer exists), Tak links it first, see
+/// [`link_target`]. `requested` is the account the user asked for, `active` the
+/// account currently shown in the top bar.
 #[tauri::command(async)]
 pub fn open_repo(
     path: String,
@@ -205,7 +205,7 @@ pub fn build_snapshot(repo: &Repo, accounts: Vec<Account>) -> CmdResult<Snapshot
     })
 }
 
-/// Laat de gebruiker een map kiezen. `None` als het venster is gesloten zonder keuze.
+/// Lets the user pick a directory. `None` if the window was closed without a choice.
 #[tauri::command]
 pub async fn pick_folder(app: tauri::AppHandle) -> Option<String> {
     app.dialog()
@@ -220,8 +220,8 @@ pub(crate) struct FoundRepoDto {
     name: String,
 }
 
-/// De repositories in een map: de submappen met een `.git`, tot twee niveaus diep.
-/// Verborgen mappen en bekende bouwmappen slaat Tak over; in een repository zoekt Tak niet verder.
+/// The repositories in a directory: the subdirectories with a `.git`, up to two levels deep.
+/// Tak skips hidden directories and known build directories; inside a repository Tak does not look further.
 #[tauri::command(async)]
 pub fn scan_repos(folder: String) -> CmdResult<Vec<FoundRepoDto>> {
     const SKIP: [&str; 4] = ["node_modules", "target", "bin", "obj"];
@@ -302,7 +302,7 @@ pub fn unstage_all(path: String) -> CmdResult<()> {
 pub(crate) struct CommitResult {
     short_id: String,
     pushed: bool,
-    /// Gevuld als het pushen na een geslaagde commit mislukte.
+    /// Set if pushing after a successful commit failed.
     push_error: Option<Notice>,
 }
 
@@ -311,7 +311,7 @@ pub fn commit(path: String, message: String, push: bool) -> CmdResult<CommitResu
     let repo = open(&path)?;
     let id = repo.commit(&message).map_err(Notice::from)?;
     let short_id = id.chars().take(7).collect();
-    // De commit staat er al; een mislukte push mag die melding niet verbergen.
+    // The commit is already there; a failed push must not hide that message.
     let (pushed, push_error) = match push.then(|| repo.push()) {
         None => (false, None),
         Some(Ok(_)) => (true, None),
@@ -332,7 +332,7 @@ pub fn fetch(path: String) -> CmdResult<()> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PullResult {
-    /// "uptodate", "fastforwarded" of "diverged"
+    /// "uptodate", "fastforwarded" or "diverged"
     outcome: &'static str,
     commits: u32,
     ahead: u32,
@@ -363,7 +363,7 @@ pub fn pull(path: String) -> CmdResult<PullResult> {
     })
 }
 
-/// Geeft de naam van de upstream terug als die bij deze push is ingesteld.
+/// Returns the name of the upstream if it was set by this push.
 #[tauri::command(async)]
 pub fn push(path: String) -> CmdResult<Option<String>> {
     open(&path)?.push().map_err(Notice::from)
@@ -374,7 +374,7 @@ pub fn switch_branch(path: String, name: String) -> CmdResult<String> {
     open(&path)?.switch(&name).map_err(Notice::from)
 }
 
-/// De wijzigingen in één bestand, voor het voorbeeld naast de bestandenlijst.
+/// The changes in one file, for the preview next to the file list.
 #[tauri::command(async)]
 pub fn file_diff(path: String, file: String) -> CmdResult<DiffDto> {
     Ok(diff_dto(open(&path)?.diff(&file)?))

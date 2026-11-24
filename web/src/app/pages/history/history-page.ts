@@ -324,7 +324,7 @@ export class HistoryPage {
     return this.t(this.store.histClosed() ? 'Expand history' : 'Collapse history');
   }
 
-  /// Tab in een leeg commitbericht zet het ticketnummer uit de branchnaam erin.
+  /// Tab in an empty commit message inserts the ticket number from the branch name.
   protected ticketKey(event: KeyboardEvent): void {
     if (event.key !== 'Tab' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
     const area = event.target as HTMLTextAreaElement;
@@ -350,9 +350,9 @@ export class HistoryPage {
     return laneX(max) + 12;
   }
 
-  /// De tekening van één rij. Het nulpunt ligt op het midden van de rij; lijnen lopen
-  /// ver voorbij de boven- en onderkant en worden door de rij afgesneden. Zo sluiten ze
-  /// altijd aan op de rij erboven en eronder, ook als een rij hoger is dan normaal.
+  /// The drawing of one row. The origin is at the middle of the row; lines run
+  /// far beyond the top and bottom and are clipped by the row. This way they always
+  /// connect to the rows above and below, even if a row is taller than normal.
   protected graph(commit: Commit): GraphRow {
     const far = 2000;
     const bend = 18;

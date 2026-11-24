@@ -1,6 +1,6 @@
 name: CI
 
-# Draait bij elke push naar elke branch, en met de hand via "Run workflow".
+# Runs on every push to every branch, and by hand via "Run workflow".
 on:
   push:
   workflow_dispatch:
@@ -8,24 +8,24 @@ on:
 permissions:
   contents: read
 
-# Een nieuwe push op dezelfde branch breekt de vorige run af.
+# A new push on the same branch cancels the previous run.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  controle:
-    name: Opmaak en lint
+  lint:
+    name: Format and lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Opmaak controleren
+      - name: Check formatting
         run: cargo fmt --all --check
       - name: Lint
         run: cargo clippy --all-targets --all-features --locked -- -D warnings
 
-  scherm:
-    name: Rooktest van het scherm
+  ui:
+    name: UI smoke test
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -37,67 +37,67 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - name: Scherm bouwen (Angular)
-        # Het venster-programma neemt het gebouwde scherm (web/dist) mee.
+      - name: Build the UI (Angular)
+        # The desktop app bundles the built UI (web/dist).
         working-directory: web
         run: |
           npm ci
           npm run build
-      - name: Testhulpmiddelen installeren
+      - name: Install test tools
         run: npm ci
-      - name: Scherm testen met een nagebootste Rust-kant
+      - name: Test the UI against a fake Rust side
         run: npm test
 
-  venster:
-    name: Programma met venster bouwen (windows)
+  gui:
+    name: Build desktop app (windows)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Eerder gebouwde onderdelen hergebruiken
+      - name: Reuse previously built artifacts
         uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: venster-windows-${{ hashFiles('Cargo.lock') }}
+          key: gui-windows-${{ hashFiles('Cargo.lock') }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - name: Scherm bouwen (Angular)
-        # Het venster-programma neemt het gebouwde scherm (web/dist) mee.
+      - name: Build the UI (Angular)
+        # The desktop app bundles the built UI (web/dist).
         working-directory: web
         run: |
           npm ci
           npm run build
-      - name: Tests van het venster
-        # Onder meer opslaan en lezen in Windows Referentiebeheer.
+      - name: Desktop app tests
+        # Among other things, saving and reading in Windows Credential Manager.
         run: cargo test -p tak-gui --locked
-      - name: Bouwen
+      - name: Build
         working-directory: app
-        # Bouwt de executable en een installatieprogramma (NSIS).
+        # Builds the executable and an installer (NSIS).
         run: npx --yes @tauri-apps/cli@2 build -- --locked
-      - name: Programma starten
-        # Bewijst dat het venster-programma start en niet meteen afsluit.
+      - name: Start the app
+        # Proves that the desktop app starts and does not exit right away.
         shell: pwsh
         run: |
           $p = Start-Process -FilePath target\release\tak-gui.exe -PassThru
           Start-Sleep -Seconds 10
           if ($p.HasExited) {
-            Write-Error "tak-gui.exe is afgesloten met code $($p.ExitCode)"
+            Write-Error "tak-gui.exe exited with code $($p.ExitCode)"
             exit 1
           }
-          Write-Host "tak-gui.exe draait na 10 seconden nog (proces $($p.Id))"
+          Write-Host "tak-gui.exe is still running after 10 seconds (process $($p.Id))"
           Stop-Process -Id $p.Id
-      - name: Executable bewaren
+      - name: Keep the executable
         uses: actions/upload-artifact@v7
         with:
-          name: tak-venster-windows
+          name: tak-gui-windows
           path: target/release/tak-gui.exe
           if-no-files-found: error
-      - name: Installatieprogramma bewaren
+      - name: Keep the installer
         uses: actions/upload-artifact@v7
         with:
           name: tak-installer-windows
@@ -105,44 +105,44 @@ jobs:
           if-no-files-found: error
 
   test:
-    name: Test en build (${{ matrix.naam }})
+    name: Test and build (${{ matrix.name }})
     strategy:
-      # Laat de andere systemen doorlopen als er één faalt.
+      # Let the other systems continue if one fails.
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
-            naam: linux
-            bestand: tak
+            name: linux
+            file: tak
           - os: windows-latest
-            naam: windows
-            bestand: tak.exe
+            name: windows
+            file: tak.exe
           - os: macos-latest
-            naam: macos
-            bestand: tak
+            name: macos
+            file: tak
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - name: Git instellen voor de tests
-        # De tests vergelijken bestandsinhoud; zonder dit zet git op Windows regeleinden om.
+      - name: Configure git for the tests
+        # The tests compare file contents; without this git converts line endings on Windows.
         run: git config --global core.autocrlf false
       - name: Tests
         run: cargo test --all-features --locked
-      - name: Executable bouwen
+      - name: Build the executable
         run: cargo build --release --locked
-      - name: Executable starten
-        # Bewijst dat het gebouwde programma op dit systeem echt start.
+      - name: Start the executable
+        # Proves that the built program really starts on this system.
         shell: bash
         run: |
-          ./target/release/${{ matrix.bestand }} status .
-          ./target/release/${{ matrix.bestand }} log . 3
-      - name: Afhankelijkheden van de Windows-executable tonen
-        if: matrix.naam == 'windows'
+          ./target/release/${{ matrix.file }} status .
+          ./target/release/${{ matrix.file }} log . 3
+      - name: Show the dependencies of the Windows executable
+        if: matrix.name == 'windows'
         shell: bash
         run: objdump -p target/release/tak.exe | grep "DLL Name" || true
-      - name: Executable bewaren
+      - name: Keep the executable
         uses: actions/upload-artifact@v7
         with:
-          name: tak-${{ matrix.naam }}
-          path: target/release/${{ matrix.bestand }}
+          name: tak-${{ matrix.name }}
+          path: target/release/${{ matrix.file }}
           if-no-files-found: error

@@ -1,14 +1,14 @@
-//! Commits opschonen (interactieve rebase) zonder editor.
+//! Cleaning up commits (interactive rebase) without an editor.
 //!
-//! Werkwijze:
-//! 1. Tak speelt het plan eerst na in de objectdatabase: per commit `git merge-tree
-//!    --write-tree --merge-base=<ouder> <nieuwe basis> <commit>` en `git commit-tree` met de
-//!    auteur en het bericht die erbij horen. Branches, index en werkmap blijven onaangeroerd.
-//!    Zo is vooraf bekend of er conflicten komen en hoe de bestanden aan het eind zijn.
-//! 2. Zonder conflicten zet Tak de branch in één stap op het resultaat (`git reset --keep`).
-//! 3. Met conflicten start Tak een echte `git rebase -i` met een vooraf geschreven takenlijst.
-//!    Berichten zijn dan al in losse commit-objecten verwerkt (`pick <nieuw>`, `fixup -C`),
-//!    zodat git nooit een editor hoeft te openen.
+//! How it works:
+//! 1. Tak first simulates the plan in the object database: per commit `git merge-tree
+//!    --write-tree --merge-base=<parent> <new base> <commit>` and `git commit-tree` with the
+//!    matching author and message. Branches, index and working tree stay untouched.
+//!    This way it is known in advance whether there will be conflicts and what the files look like at the end.
+//! 2. Without conflicts Tak moves the branch to the result in one step (`git reset --keep`).
+//! 3. With conflicts Tak starts a real `git rebase -i` with a pre-written todo list.
+//!    Messages are already baked into separate commit objects (`pick <new>`, `fixup -C`),
+//!    so git never needs to open an editor.
 
 use std::collections::{HashMap, HashSet};
 
@@ -24,19 +24,19 @@ fn refused(reason: Refusal) -> GitError {
 pub enum CleanupAction {
     Pick,
     Reword,
-    /// Opgaan in de commit eronder (ouder); de berichten worden samengevoegd.
+    /// Fold into the commit below (parent); the messages are combined.
     Squash,
-    /// Opgaan in de commit eronder; dit bericht vervalt.
+    /// Fold into the commit below; this message is dropped.
     Fixup,
     Drop,
 }
 
-/// Eén regel van het plan, van oud naar nieuw.
+/// One line of the plan, from old to new.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CleanupStep {
     pub id: String,
     pub action: CleanupAction,
-    /// Bij de eerste commit van een groep: het bericht van de commit die eruit komt.
+    /// For the first commit of a group: the message of the resulting commit.
     pub message: Option<String>,
 }
 
@@ -49,52 +49,52 @@ pub struct CleanupCommit {
     pub author: String,
     pub time: i64,
     pub pushed: bool,
-    /// Een "fixup! …"- of "squash! …"-commit: de commit waar hij bij hoort.
+    /// A "fixup! …" or "squash! …" commit: the commit it belongs to.
     pub fixup_of: Option<String>,
-    /// `true` bij "squash! …" (berichten samenvoegen), `false` bij "fixup! …".
+    /// `true` for "squash! …" (combine messages), `false` for "fixup! …".
     pub squash: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CleanupInfo {
     pub branch: String,
-    /// De commit onder het bereik; die blijft zoals hij is.
+    /// The commit below the range; it stays as it is.
     pub base: String,
     pub tip: String,
-    /// Nieuwste eerst, zoals in de historie.
+    /// Newest first, as in the history.
     pub commits: Vec<CleanupCommit>,
     pub dirty: bool,
 }
 
-/// Een commit zoals hij na het opschonen wordt.
+/// A commit as it will be after the cleanup.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResultCommit {
     pub subject: String,
     pub message: String,
-    /// De oorspronkelijke commits die erin zitten, de eerste is de basis.
+    /// The original commits it contains; the first one is the base.
     pub ids: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CleanupPreview {
-    /// Nieuwste eerst.
+    /// Newest first.
     pub result: Vec<ResultCommit>,
-    /// De commit waar een conflict verwacht wordt, met de bestanden.
+    /// The commit where a conflict is expected, with the files.
     pub conflict_at: Option<String>,
     pub conflict_files: Vec<String>,
-    /// De bestanden aan het eind zijn gelijk aan nu.
+    /// The files at the end are the same as now.
     pub same_files: bool,
-    /// Het plan verandert iets.
+    /// The plan changes something.
     pub changed: bool,
-    /// Er worden commits herschreven die al gepusht zijn.
+    /// Commits that were already pushed get rewritten.
     pub rewrites_pushed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CleanupResult {
-    /// De branch staat op het nieuwe resultaat.
+    /// The branch points to the new result.
     Done { old_tip: String, new_tip: String },
-    /// Een rebase loopt en wacht op het oplossen van conflicten.
+    /// A rebase is in progress and waiting for conflicts to be resolved.
     Conflicts(Vec<String>),
 }
 
@@ -142,7 +142,7 @@ fn groups(steps: &[CleanupStep]) -> Result<Vec<Group<'_>>> {
 }
 
 impl Repo {
-    /// De commits vanaf `from` (inclusief) tot en met HEAD op de huidige branch.
+    /// The commits from `from` (inclusive) up to and including HEAD on the current branch.
     pub fn cleanup_info(&self, from: &str) -> Result<CleanupInfo> {
         check_rev(from)?;
         let branch = self.current_branch()?;
@@ -203,7 +203,7 @@ impl Repo {
                 squash: false,
             });
         }
-        // "fixup! X" en "squash! X" horen bij de oudere commit met onderwerp X (of id X).
+        // "fixup! X" and "squash! X" belong to the older commit with subject X (or id X).
         for i in 0..commits.len() {
             let subject = commits[i].subject.clone();
             let (rest, squash) = if let Some(r) = subject.strip_prefix("fixup! ") {
@@ -259,7 +259,7 @@ impl Repo {
         })
     }
 
-    /// Een commit-object maken zonder iets aan branches of de werkmap te veranderen.
+    /// Creates a commit object without changing anything in branches or the working tree.
     fn make_commit(
         &self,
         tree: &str,
@@ -288,7 +288,7 @@ impl Repo {
             .to_string())
     }
 
-    /// Past `commit` toe bovenop `ours`: de nieuwe tree, of de bestanden met conflicten.
+    /// Applies `commit` on top of `ours`: the new tree, or the files with conflicts.
     fn apply_on(
         &self,
         ours: &str,
@@ -368,7 +368,7 @@ impl Repo {
         Ok(Sim::Done(cur))
     }
 
-    /// Controleert het plan tegen de branch zoals hij nu is.
+    /// Checks the plan against the branch as it is now.
     fn check_plan(&self, base: &str, tip: &str, steps: &[CleanupStep]) -> Result<Vec<String>> {
         check_rev(base)?;
         check_rev(tip)?;
@@ -406,7 +406,7 @@ impl Repo {
         Ok(range)
     }
 
-    /// Wat het plan oplevert, zonder iets te veranderen.
+    /// What the plan produces, without changing anything.
     pub fn cleanup_preview(
         &self,
         base: &str,
@@ -419,7 +419,7 @@ impl Repo {
             .iter()
             .map(|s| Ok((s.id.clone(), self.meta(&s.id)?)))
             .collect::<Result<_>>()?;
-        // Vanaf waar verandert er iets? Een commit verandert ook als er iets in opgaat.
+        // From where does something change? A commit also changes if something is folded into it.
         let joins_next = |i: usize| {
             steps
                 .get(i + 1)
@@ -482,7 +482,7 @@ impl Repo {
         })
     }
 
-    /// Voert het plan uit. Zonder conflicten in één stap; anders via `git rebase -i`.
+    /// Runs the plan. Without conflicts in one step; otherwise via `git rebase -i`.
     pub fn cleanup_apply(
         &self,
         base: &str,
@@ -531,7 +531,7 @@ impl Repo {
                 if message == metas[&g.head.id].message {
                     todo.push_str(&format!("pick {}\n", g.head.id));
                 } else {
-                    // Zelfde wijziging, nieuw bericht: een eigen commit-object om te picken.
+                    // Same change, new message: a separate commit object to pick.
                     let parent = self.parents_of(&g.head.id)?[0].clone();
                     let tree = self.tree_of(&g.head.id)?;
                     let renamed = self.make_commit(&tree, &parent, &metas[&g.head.id], &message)?;
@@ -545,7 +545,7 @@ impl Repo {
                 if k < last {
                     todo.push_str(&format!("fixup {}\n", p.id));
                 } else {
-                    // Laatste deel: neemt het bericht van de hele groep mee, zonder editor.
+                    // Last part: takes the message of the whole group along, without an editor.
                     let parent = self.parents_of(&p.id)?[0].clone();
                     let tree = self.tree_of(&p.id)?;
                     let carrier = self.make_commit(&tree, &parent, &metas[&p.id], &message)?;
@@ -555,7 +555,7 @@ impl Repo {
         }
         let path = self.git_dir()?.join("tak-cleanup-todo");
         std::fs::write(&path, todo).map_err(GitError::Spawn)?;
-        // git start de "editor" in zijn eigen sh; cp zet onze takenlijst op zijn plek.
+        // git starts the "editor" in its own sh; cp puts our todo list in place.
         let shown = path
             .to_string_lossy()
             .replace('\\', "/")
@@ -585,8 +585,8 @@ impl Repo {
         }
     }
 
-    /// Waar "commits opschonen" standaard begint: de oudste commit die nog niet gepusht is,
-    /// anders de oudste sinds main of master. `None` als er niets is om op te schonen.
+    /// Where "clean up commits" starts by default: the oldest commit that is not pushed yet,
+    /// otherwise the oldest since main or master. `None` if there is nothing to clean up.
     pub fn cleanup_default_from(&self) -> Result<Option<String>> {
         let status = self.status()?;
         let branch = self.current_branch()?;
@@ -625,7 +625,7 @@ impl Repo {
                 &format!("^{r}"),
             ])?;
             if let Some(first) = list.lines().next() {
-                // De allereerste commit kan niet mee; dan de commit erna.
+                // The very first commit cannot be included; use the commit after it.
                 if self.parents_of(first)?.is_empty() {
                     return Ok(list.lines().nth(1).map(String::from));
                 }
@@ -635,7 +635,7 @@ impl Repo {
         Ok(None)
     }
 
-    /// Zet de branch terug op de stand van voor het opschonen.
+    /// Resets the branch to the state from before the cleanup.
     pub fn cleanup_undo(&self, old_tip: &str, new_tip: &str) -> Result<()> {
         check_rev(old_tip)?;
         check_rev(new_tip)?;
@@ -648,7 +648,7 @@ impl Repo {
         Ok(())
     }
 
-    /// Commit de gestagede wijzigingen als "fixup! …" voor `target`.
+    /// Commits the staged changes as "fixup! …" for `target`.
     pub fn commit_fixup(&self, target: &str) -> Result<String> {
         check_rev(target)?;
         let status = self.status()?;

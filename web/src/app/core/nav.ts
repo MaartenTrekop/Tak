@@ -20,10 +20,10 @@ interface Place {
   tab: 'lazygit' | 'shell';
 }
 
-/// Pagina's en terug/vooruit. Zoals in een browser: elke pagina (en elke geopende commit of
-/// elk bestand) komt in een geschiedenis. De plekken staan in de geschiedenis van de webview
-/// zelf (history.pushState), zodat de muisknoppen, Alt+←/→ en wat de webview er zelf mee doet
-/// allemaal via één geschiedenis lopen.
+/// Pages and back/forward. Like in a browser: every page (and every opened commit or
+/// file) goes into a history. The entries live in the webview's own history
+/// (history.pushState), so the mouse buttons, Alt+←/→ and whatever the webview does with them
+/// all go through a single history.
 @Injectable({ providedIn: 'root' })
 export class Nav {
   private readonly store = inject(Store);
@@ -46,7 +46,7 @@ export class Nav {
     window.addEventListener('popstate', (event) => { this.onPopState(event); this.render.now(); });
   }
 
-  /// Wisselt van pagina. Wie de terminal verlaat, ziet daarna wat daar veranderd is.
+  /// Switches page. Whoever leaves the terminal then sees what changed there.
   showPage(page: Page): void {
     if (Object.values(FEATURE_PAGES).includes(page) && !this.store.feat(page as Feature)) page = 'history';
     const leavingTerminal = this.store.page() === 'terminal' && page !== 'terminal';
@@ -74,11 +74,11 @@ export class Nav {
       if (push) window.history.pushState(state, '');
       else window.history.replaceState(state, '');
     } catch {
-      // Geen geschiedenis beschikbaar: terug en vooruit doen dan niets.
+      // No history available: back and forward then do nothing.
     }
   }
 
-  /// Na elke wissel van pagina: een nieuwe plek in de geschiedenis.
+  /// After every page switch: a new entry in the history.
   track(): void {
     if (this.store.repo()) this.workspace().wsSave();
     const now = this.here();
@@ -97,7 +97,7 @@ export class Nav {
     this.writeHistory(this.idx > 0);
   }
 
-  /// Een andere repository: een nieuwe geschiedenis, met de huidige pagina als begin.
+  /// Another repository: a new history, with the current page as the start.
   reset(): void {
     this.session += 1;
     this.places = [];
@@ -135,8 +135,8 @@ export class Nav {
     this.goTo(this.places[this.idx]);
   }
 
-  /// Terug of vooruit. Doet de webview het zelf al (bij de muisknoppen of Alt+pijl),
-  /// dan komt er binnen korte tijd een popstate en doet Tak niets extra.
+  /// Back or forward. If the webview already does it itself (mouse buttons or Alt+arrow),
+  /// a popstate arrives shortly and Tak does nothing extra.
   private step(dir: number): void {
     const asked = Date.now();
     setTimeout(() => {

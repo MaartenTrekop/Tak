@@ -1,4 +1,4 @@
-//! Antwoorden van GitHub omzetten: runs, jobs, logs en workflow-invoer.
+//! Converting GitHub responses: runs, jobs, logs and workflow inputs.
 
 use serde_json::Value;
 
@@ -76,8 +76,8 @@ pub(super) fn parse_job(j: &Value) -> Result<Job> {
     })
 }
 
-/// Maakt een log leesbaar: tijdstempels en kleurcodes eruit, groepen en fouten herkend,
-/// en alleen de laatste regels.
+/// Makes a log readable: timestamps and colour codes removed, groups and errors recognised,
+/// and only the last lines.
 pub fn parse_log(text: &str) -> Log {
     let all: Vec<&str> = text.lines().collect();
     let skip = all.len().saturating_sub(LOG_LINES);
@@ -105,7 +105,7 @@ pub fn parse_log(text: &str) -> Log {
     }
 }
 
-/// `2026-11-17T10:00:00.1234567Z tekst` wordt `tekst`.
+/// `2026-11-17T10:00:00.1234567Z text` becomes `text`.
 pub(super) fn strip_timestamp(line: &str) -> &str {
     match line.split_once(' ') {
         Some((stamp, rest))
@@ -120,7 +120,7 @@ pub(super) fn strip_timestamp(line: &str) -> &str {
     }
 }
 
-/// Haalt kleur- en opmaakcodes (ESC [ … letter) uit een regel.
+/// Removes colour and formatting codes (ESC [ … letter) from a line.
 pub(super) fn strip_ansi(line: &str) -> String {
     let mut out = String::with_capacity(line.len());
     let mut chars = line.chars().peekable();
@@ -141,15 +141,15 @@ pub(super) fn strip_ansi(line: &str) -> String {
     out
 }
 
-/// Leest de invoervelden van `workflow_dispatch` uit een workflowbestand.
-/// `Ok(None)` betekent dat de workflow niet met de hand te starten is.
+/// Reads the input fields of `workflow_dispatch` from a workflow file.
+/// `Ok(None)` means the workflow cannot be started by hand.
 pub fn dispatch_inputs(yaml: &str) -> std::result::Result<Option<Vec<Input>>, String> {
     use yaml_rust2::{Yaml, YamlLoader};
     let docs = YamlLoader::load_from_str(yaml).map_err(|e| e.to_string())?;
     let Some(doc) = docs.first() else {
         return Ok(None);
     };
-    // YAML 1.1 leest `on` soms als `true`; beide vormen tellen.
+    // YAML 1.1 sometimes reads `on` as `true`; both forms count.
     let on = match (&doc["on"], doc.as_hash()) {
         (Yaml::BadValue, Some(map)) => map.get(&Yaml::Boolean(true)).unwrap_or(&Yaml::BadValue),
         (other, _) => other,
@@ -212,7 +212,7 @@ pub fn dispatch_inputs(yaml: &str) -> std::result::Result<Option<Vec<Input>>, St
     Ok(Some(inputs))
 }
 
-/// Codeert een stuk van een adres (pad of zoekwaarde).
+/// Encodes a piece of a URL (path or query value).
 pub(super) fn encode(s: &str) -> String {
     let mut out = String::new();
     for b in s.bytes() {
@@ -225,7 +225,7 @@ pub(super) fn encode(s: &str) -> String {
     out
 }
 
-/// Base64 zoals GitHub het voor bestandsinhoud gebruikt (met regeleinden ertussen).
+/// Base64 as GitHub uses it for file contents (with line breaks in between).
 pub(super) fn decode_base64(s: &str) -> Option<Vec<u8>> {
     let mut out = Vec::with_capacity(s.len() * 3 / 4);
     let (mut acc, mut bits) = (0u32, 0u32);

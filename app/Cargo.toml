@@ -2,7 +2,7 @@
 name = "tak-gui"
 version = "4.0.0"
 edition = "2021"
-description = "Tak: git client met venster"
+description = "Tak: git client with a window"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -11,12 +11,12 @@ tauri-build = { version = "2", features = [] }
 tak = { path = "..", features = ["terminal", "github"] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
-# Links naar GitHub openen in de standaardbrowser.
+# Open GitHub links in the default browser.
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 base64 = "0.22"
-# Tokens in de geheimenopslag van het systeem (Windows Referentiebeheer, macOS-sleutelhanger, Secret Service).
+# Tokens in the system's secret store (Windows Credential Manager, macOS Keychain, Secret Service).
 keyring = "4"
-# Een repository naar de prullenbak, nooit definitief verwijderen.
+# Move a repository to the trash, never delete permanently.
 trash = "5"

@@ -183,7 +183,7 @@ export class Sidebar {
 
   protected on(page: string): boolean {
     const current = this.store.page();
-    // Commitdetails, bestand en conflicten horen bij de historie.
+    // Commit details, file and conflicts belong to the history.
     return current === page || (page === 'history' && ['commit', 'file', 'conflicts', 'cleanup'].includes(current));
   }
 
@@ -194,7 +194,7 @@ export class Sidebar {
     const o = { pins: this.store.pins(), pinDirs: this.store.pinDirs(), isClosed: this.work.isClosed };
     const local = snap.branches.filter((b) => !b.remote);
     const remote = snap.branches.filter((b) => b.remote);
-    // Bij één remote staat de naam van de remote er niet nog eens boven.
+    // With a single remote the remote name is not repeated above it.
     const remotes = [...new Set(remote.map(remoteOf))].sort();
     const remoteKids: TreeNode[] = remotes.length === 1
       ? sectionKids(remote, `remote:${remotes[0]}`, true, o)

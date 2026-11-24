@@ -1,5 +1,5 @@
-//! Commits opschonen (interactieve rebase): de commits ophalen, het plan naspelen en
-//! uitvoeren, en direct daarna ongedaan maken.
+//! Cleaning up commits (interactive rebase): fetching the commits, simulating and
+//! running the plan, and undoing it right afterwards.
 
 use serde::{Deserialize, Serialize};
 use tak::git::{CleanupAction, CleanupResult, CleanupStep};
@@ -34,7 +34,7 @@ pub struct CleanupInfoDto {
 #[serde(rename_all = "camelCase")]
 pub struct StepDto {
     id: String,
-    /// "pick", "reword", "squash", "fixup" of "drop"
+    /// "pick", "reword", "squash", "fixup" or "drop"
     action: String,
     message: Option<String>,
 }
@@ -166,13 +166,13 @@ pub fn cleanup_undo(path: String, old_tip: String, new_tip: String) -> CmdResult
     Ok(open(&path)?.cleanup_undo(&old_tip, &new_tip)?)
 }
 
-/// Waar opschonen standaard begint, of niets als er niets op te schonen is.
+/// Where cleanup starts by default, or nothing if there is nothing to clean up.
 #[tauri::command(async)]
 pub fn cleanup_default(path: String) -> CmdResult<Option<String>> {
     Ok(open(&path)?.cleanup_default_from()?)
 }
 
-/// Commit de gestagede wijzigingen als fixup voor een oudere commit.
+/// Commits the staged changes as a fixup for an older commit.
 #[tauri::command(async)]
 pub fn commit_fixup(path: String, id: String) -> CmdResult<String> {
     Ok(open(&path)?.commit_fixup(&id)?)

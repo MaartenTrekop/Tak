@@ -1,9 +1,9 @@
-//! Pipelines: GitHub Actions van de open repository.
+//! Pipelines: GitHub Actions of the open repository.
 //!
-//! Het token hoort bij een account en staat in de geheimenopslag van het systeem
-//! (Windows Referentiebeheer, macOS-sleutelhanger of de Secret Service op Linux).
-//! Het scherm stuurt een nieuw token één keer mee om op te slaan en krijgt het daarna
-//! nooit meer terug; het hoort alleen of er een token is.
+//! The token belongs to an account and lives in the system's secret store
+//! (Windows Credential Manager, macOS Keychain or the Secret Service on Linux).
+//! The UI sends a new token once to be stored and never gets it back
+//! afterwards; it only learns whether there is a token.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -14,7 +14,7 @@ use tak::github::{self, ApiError, Client, InputKind, LogKind, RepoRef};
 
 use super::{notice, open, store, CmdResult, Notice};
 
-/// Naam waaronder Tak zijn geheimen in de opslag van het systeem bewaart.
+/// Name under which Tak keeps its secrets in the system store.
 const SERVICE: &str = "nl.tak.gitclient";
 
 impl From<ApiError> for Notice {
@@ -47,7 +47,7 @@ fn read_token(account: &str) -> CmdResult<Option<String>> {
     }
 }
 
-/// Eén client per account, zodat de ETag-geheugens blijven bestaan tussen verzoeken.
+/// One client per account, so the ETag caches survive between requests.
 #[derive(Default)]
 pub struct Clients {
     by_account: Mutex<HashMap<String, Arc<Client>>>,
@@ -74,7 +74,7 @@ impl Clients {
     }
 }
 
-/// De GitHub-repository achter de remote; `origin` gaat voor.
+/// The GitHub repository behind the remote; `origin` comes first.
 fn github_repo(path: &str) -> CmdResult<Option<RepoRef>> {
     let remotes = open(path)?.remote_urls()?;
     let origin = remotes.iter().find(|(name, _)| name == "origin");
@@ -84,7 +84,7 @@ fn github_repo(path: &str) -> CmdResult<Option<RepoRef>> {
         .find_map(|(_, url)| github::repo_from_remote(url)))
 }
 
-/// Client en repository voor een commando, met een duidelijke melding als iets ontbreekt.
+/// Client and repository for a command, with a clear message if something is missing.
 fn connect(clients: &Clients, path: &str) -> CmdResult<(Arc<Client>, RepoRef)> {
     let repo = github_repo(path)?.ok_or_else(|| {
         notice(
@@ -101,14 +101,14 @@ fn connect(clients: &Clients, path: &str) -> CmdResult<(Arc<Client>, RepoRef)> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InfoDto {
-    /// `eigenaar/naam` op GitHub, of niets als de remote niet op GitHub staat.
+    /// `owner/name` on GitHub, or nothing if the remote is not on GitHub.
     repo: Option<String>,
     account_id: Option<String>,
     has_token: bool,
 }
 
-/// Wat de Pipelines-pagina moet tonen: is dit GitHub, welk account, is er een token.
-/// Doet geen verzoek naar GitHub.
+/// What the Pipelines page should show: is this GitHub, which account, is there a token.
+/// Makes no request to GitHub.
 #[tauri::command(async)]
 pub fn pipelines_info(path: String) -> CmdResult<InfoDto> {
     let repo = github_repo(&path)?;
@@ -124,8 +124,8 @@ pub fn pipelines_info(path: String) -> CmdResult<InfoDto> {
     })
 }
 
-/// Controleert een token bij GitHub en bewaart het in de geheimenopslag.
-/// Geeft de gebruikersnaam bij het token terug.
+/// Validates a token with GitHub and stores it in the secret store.
+/// Returns the username for the token.
 #[tauri::command(async)]
 pub fn pipelines_token_save(
     clients: tauri::State<'_, Clients>,
@@ -145,12 +145,12 @@ pub fn pipelines_token_save(
     Ok(login)
 }
 
-/// Een token is één woord van zichtbare ASCII-tekens; alles anders is vast een plakfout.
+/// A token is one word of visible ASCII characters; anything else is surely a paste error.
 fn plausible_token(token: &str) -> bool {
     !token.is_empty() && token.len() <= 1024 && token.chars().all(|c| c.is_ascii_graphic())
 }
 
-/// Haalt het token van een account uit de geheimenopslag.
+/// Gets the token of an account from the secret store.
 #[tauri::command(async)]
 pub fn pipelines_token_remove(
     clients: tauri::State<'_, Clients>,
@@ -184,7 +184,7 @@ pub struct RunDto {
     url: String,
 }
 
-/// De laatste runs; met `branch` alleen die van die branch.
+/// The latest runs; with `branch` only those of that branch.
 #[tauri::command(async)]
 pub fn pipelines_runs(
     clients: tauri::State<'_, Clients>,
@@ -281,7 +281,7 @@ pub struct LogDto {
     truncated: bool,
 }
 
-/// Het log van een afgeronde job (de laatste regels).
+/// The log of a finished job (the last lines).
 #[tauri::command(async)]
 pub fn pipelines_log(
     clients: tauri::State<'_, Clients>,
@@ -316,7 +316,7 @@ pub struct WorkflowDto {
     path: String,
 }
 
-/// De actieve workflows van de repository.
+/// The active workflows of the repository.
 #[tauri::command(async)]
 pub fn pipelines_workflows(
     clients: tauri::State<'_, Clients>,
@@ -341,12 +341,12 @@ pub struct InputDto {
     description: String,
     required: bool,
     default: Option<String>,
-    /// `string`, `boolean`, `number`, `choice` of `environment`.
+    /// `string`, `boolean`, `number`, `choice` or `environment`.
     kind: &'static str,
     options: Vec<String>,
 }
 
-/// De invoervelden van een workflow op een branch; `None` als hij niet met de hand kan starten.
+/// The input fields of a workflow on a branch; `None` if it cannot be started by hand.
 #[tauri::command(async)]
 pub fn pipelines_inputs(
     clients: tauri::State<'_, Clients>,
@@ -381,7 +381,7 @@ pub fn pipelines_inputs(
         }))
 }
 
-/// Start een workflow op een branch met de ingevulde velden.
+/// Starts a workflow on a branch with the filled-in fields.
 #[tauri::command(async)]
 pub fn pipelines_dispatch(
     clients: tauri::State<'_, Clients>,
@@ -417,7 +417,7 @@ pub fn pipelines_cancel(
     Ok(client.cancel(&repo, run)?)
 }
 
-/// Heeft dit account een token in de geheimenopslag?
+/// Does this account have a token in the secret store?
 #[tauri::command(async)]
 pub fn account_has_token(account: String) -> CmdResult<bool> {
     Ok(read_token(&account)?.is_some())
@@ -436,7 +436,7 @@ pub struct RemoteRepoDto {
     pushed_at: String,
 }
 
-/// De repositories die het token van een GitHub-account kan zien.
+/// The repositories the token of a GitHub account can see.
 #[tauri::command(async)]
 pub fn account_repos(
     clients: tauri::State<'_, Clients>,
@@ -472,7 +472,7 @@ pub struct CloneDto {
     warnings: Vec<Notice>,
 }
 
-/// Het adres om te klonen: via SSH als het account een sleutel heeft, anders via HTTPS.
+/// The URL to clone: over SSH if the account has a key, otherwise over HTTPS.
 fn clone_url(full_name: &str, ssh: bool) -> CmdResult<String> {
     let repo = github::repo_from_remote(&format!("https://github.com/{full_name}"))
         .ok_or_else(|| notice("clone_url", "only https and ssh addresses can be cloned"))?;
@@ -483,8 +483,8 @@ fn clone_url(full_name: &str, ssh: bool) -> CmdResult<String> {
     })
 }
 
-/// Kloont een repository van een account naar `parent/name`, koppelt hem aan het
-/// account en geeft het pad terug om te openen.
+/// Clones a repository of an account into `parent/name`, links it to the
+/// account and returns the path to open.
 #[tauri::command(async)]
 pub fn clone_repo(
     account: String,
@@ -508,8 +508,8 @@ pub fn clone_repo(
     })
 }
 
-/// Opent een pagina van GitHub in de standaardbrowser. Alleen adressen op github.com,
-/// zodat het scherm niet zomaar iets kan laten openen.
+/// Opens a GitHub page in the default browser. Only addresses on github.com,
+/// so the UI cannot open just anything.
 #[tauri::command(async)]
 pub fn open_github(app: tauri::AppHandle, url: String) -> CmdResult<()> {
     use tauri_plugin_opener::OpenerExt;

@@ -1,4 +1,4 @@
-//! Draait de schrijvende acties tegen een echte remote met twee klonen.
+//! Runs the write actions against a real remote with two clones.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -11,7 +11,7 @@ struct Temp {
 
 impl Temp {
     fn new(name: &str) -> Temp {
-        let dir = std::env::temp_dir().join(format!("tak-schrijven-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("tak-write-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Temp { dir }
@@ -49,7 +49,7 @@ fn write(dir: &Path, name: &str, text: &str) {
     std::fs::write(dir.join(name), text).unwrap();
 }
 
-/// Een kale remote met één commit op main, plus twee klonen: `ik` en `collega`.
+/// A bare remote with one commit on main, plus two clones: `me` and `colleague`.
 fn setup(t: &Temp) -> (PathBuf, PathBuf) {
     let origin = t.dir.join("origin.git");
     git(
@@ -59,15 +59,15 @@ fn setup(t: &Temp) -> (PathBuf, PathBuf) {
     let seed = t.dir.join("seed");
     git(&t.dir, &["init", "-q", "-b", "main", "seed"]);
     identity(&seed);
-    write(&seed, "a.txt", "een\n");
+    write(&seed, "a.txt", "one\n");
     git(&seed, &["add", "."]);
-    git(&seed, &["commit", "-q", "-m", "eerste commit"]);
+    git(&seed, &["commit", "-q", "-m", "first commit"]);
     git(&seed, &["push", "-q", origin.to_str().unwrap(), "main"]);
-    for name in ["ik", "collega"] {
+    for name in ["me", "colleague"] {
         git(&t.dir, &["clone", "-q", origin.to_str().unwrap(), name]);
         identity(&t.dir.join(name));
     }
-    (t.dir.join("ik"), t.dir.join("collega"))
+    (t.dir.join("me"), t.dir.join("colleague"))
 }
 
 fn commit_and_push(dir: &Path, file: &str, text: &str, message: &str) {
@@ -80,23 +80,23 @@ fn commit_and_push(dir: &Path, file: &str, text: &str, message: &str) {
 fn refused<T: std::fmt::Debug>(result: Result<T, GitError>) -> Refusal {
     match result {
         Err(GitError::Refused(reason)) => reason,
-        other => panic!("verwachtte een weigering, kreeg {other:?}"),
+        other => panic!("expected a refusal, got {other:?}"),
     }
 }
 
 #[test]
-fn stagen_unstagen_en_committen() {
+fn stage_unstage_and_commit() {
     let t = Temp::new("commit");
-    let (ik, _) = setup(&t);
-    let repo = Repo::open(&ik).unwrap();
+    let (me, _) = setup(&t);
+    let repo = Repo::open(&me).unwrap();
 
-    assert_eq!(refused(repo.commit("leeg")), Refusal::NothingStaged);
+    assert_eq!(refused(repo.commit("empty")), Refusal::NothingStaged);
 
-    write(&ik, "a.txt", "een\ntwee\n");
-    write(&ik, "b.txt", "nieuw\n");
-    write(&ik, "[ab].txt", "bestand met blokhaken in de naam\n");
+    write(&me, "a.txt", "one\ntwo\n");
+    write(&me, "b.txt", "new\n");
+    write(&me, "[ab].txt", "file with brackets in the name\n");
 
-    // Blokhaken in de naam zijn één bestand, geen patroon dat ook a.txt en b.txt pakt.
+    // Brackets in the name are one file, not a pattern that also matches a.txt and b.txt.
     repo.stage(&["[ab].txt"]).unwrap();
     let staged = |repo: &Repo| -> Vec<String> {
         let mut v: Vec<String> = repo
@@ -115,7 +115,7 @@ fn stagen_unstagen_en_committen() {
     repo.stage(&["a.txt", "b.txt"]).unwrap();
     assert_eq!(staged(&repo), vec!["[ab].txt", "a.txt", "b.txt"]);
 
-    // Unstagen laat de wijziging in de werkmap staan.
+    // Unstaging leaves the change in the working tree.
     repo.unstage(&["a.txt"]).unwrap();
     assert_eq!(staged(&repo), vec!["[ab].txt", "b.txt"]);
     let s = repo.status().unwrap();
@@ -129,13 +129,11 @@ fn stagen_unstagen_en_committen() {
     );
 
     assert_eq!(refused(repo.commit("   ")), Refusal::EmptyMessage);
-    let id = repo
-        .commit("twee bestanden\n\nmet een tweede alinea")
-        .unwrap();
+    let id = repo.commit("two files\n\nwith a second paragraph").unwrap();
     assert_eq!(id.len(), 40);
-    assert_eq!(git(&ik, &["log", "-1", "--format=%s"]), "twee bestanden");
+    assert_eq!(git(&me, &["log", "-1", "--format=%s"]), "two files");
     assert_eq!(
-        git(&ik, &["show", "--name-only", "--format=", "HEAD"]),
+        git(&me, &["show", "--name-only", "--format=", "HEAD"]),
         "[ab].txt\nb.txt"
     );
     assert_eq!(staged(&repo), Vec::<String>::new());
@@ -145,13 +143,13 @@ fn stagen_unstagen_en_committen() {
     repo.unstage_all().unwrap();
     assert_eq!(staged(&repo), Vec::<String>::new());
     assert_eq!(
-        std::fs::read_to_string(ik.join("a.txt")).unwrap(),
-        "een\ntwee\n"
+        std::fs::read_to_string(me.join("a.txt")).unwrap(),
+        "one\ntwo\n"
     );
 }
 
 #[test]
-fn stagen_in_een_repository_zonder_commits() {
+fn staging_in_a_repository_without_commits() {
     let t = Temp::new("unborn");
     git(&t.dir, &["init", "-q", "-b", "main"]);
     identity(&t.dir);
@@ -160,7 +158,7 @@ fn stagen_in_een_repository_zonder_commits() {
     write(&t.dir, "b.txt", "y\n");
     repo.stage(&["a.txt", "b.txt"]).unwrap();
     repo.unstage(&["b.txt"]).unwrap();
-    repo.commit("eerste").unwrap();
+    repo.commit("first").unwrap();
     assert_eq!(
         git(&t.dir, &["show", "--name-only", "--format=", "HEAD"]),
         "a.txt"
@@ -169,19 +167,19 @@ fn stagen_in_een_repository_zonder_commits() {
 }
 
 #[test]
-fn pullen_is_alleen_fast_forward() {
+fn pull_is_fast_forward_only() {
     let t = Temp::new("pull");
-    let (ik, collega) = setup(&t);
-    let repo = Repo::open(&ik).unwrap();
+    let (me, colleague) = setup(&t);
+    let repo = Repo::open(&me).unwrap();
 
     assert_eq!(repo.pull().unwrap(), PullOutcome::UpToDate);
 
-    commit_and_push(&collega, "c.txt", "van collega\n", "collega 1");
-    commit_and_push(&collega, "c.txt", "van collega, twee\n", "collega 2");
+    commit_and_push(&colleague, "c.txt", "from colleague\n", "colleague 1");
+    commit_and_push(&colleague, "c.txt", "from colleague, two\n", "colleague 2");
 
-    // Ophalen alleen verandert de lokale branch niet.
+    // Fetching alone does not change the local branch.
     repo.fetch().unwrap();
-    assert!(!ik.join("c.txt").exists());
+    assert!(!me.join("c.txt").exists());
     assert_eq!(
         (repo.status().unwrap().ahead, repo.status().unwrap().behind),
         (0, 2)
@@ -191,14 +189,14 @@ fn pullen_is_alleen_fast_forward() {
         repo.pull().unwrap(),
         PullOutcome::FastForwarded { commits: 2 }
     );
-    assert!(ik.join("c.txt").exists());
+    assert!(me.join("c.txt").exists());
 
-    // Uit elkaar gegroeid: er verandert niets.
-    write(&ik, "d.txt", "van mij\n");
+    // Diverged: nothing changes.
+    write(&me, "d.txt", "mine\n");
     repo.stage(&["d.txt"]).unwrap();
-    repo.commit("van mij").unwrap();
-    commit_and_push(&collega, "e.txt", "nog een\n", "collega 3");
-    let head = git(&ik, &["rev-parse", "HEAD"]);
+    repo.commit("mine").unwrap();
+    commit_and_push(&colleague, "e.txt", "another one\n", "colleague 3");
+    let head = git(&me, &["rev-parse", "HEAD"]);
     assert_eq!(
         repo.pull().unwrap(),
         PullOutcome::Diverged {
@@ -206,41 +204,41 @@ fn pullen_is_alleen_fast_forward() {
             behind: 1
         }
     );
-    assert_eq!(git(&ik, &["rev-parse", "HEAD"]), head);
-    assert!(!ik.join("e.txt").exists());
+    assert_eq!(git(&me, &["rev-parse", "HEAD"]), head);
+    assert!(!me.join("e.txt").exists());
 }
 
 #[test]
-fn pushen_zonder_force() {
+fn push_without_force() {
     let t = Temp::new("push");
-    let (ik, collega) = setup(&t);
-    let repo = Repo::open(&ik).unwrap();
+    let (me, colleague) = setup(&t);
+    let repo = Repo::open(&me).unwrap();
 
-    write(&ik, "d.txt", "van mij\n");
+    write(&me, "d.txt", "mine\n");
     repo.stage(&["d.txt"]).unwrap();
-    repo.commit("van mij").unwrap();
+    repo.commit("mine").unwrap();
     assert_eq!(repo.push().unwrap(), None);
     assert_eq!(repo.status().unwrap().ahead, 0);
 
-    // De remote is intussen verder: de push wordt geweigerd en overschrijft niets.
-    git(&collega, &["pull", "-q"]);
-    commit_and_push(&collega, "c.txt", "y\n", "collega verder");
-    write(&ik, "f.txt", "z\n");
+    // The remote has moved on in the meantime: the push is refused and overwrites nothing.
+    git(&colleague, &["pull", "-q"]);
+    commit_and_push(&colleague, "c.txt", "y\n", "colleague moves on");
+    write(&me, "f.txt", "z\n");
     repo.stage(&["f.txt"]).unwrap();
-    repo.commit("ik ook verder").unwrap();
-    let remote_before = git(&collega, &["rev-parse", "origin/main"]);
+    repo.commit("me moving on too").unwrap();
+    let remote_before = git(&colleague, &["rev-parse", "origin/main"]);
     assert!(matches!(repo.push(), Err(GitError::Failed { .. })));
-    git(&collega, &["fetch", "-q"]);
-    assert_eq!(git(&collega, &["rev-parse", "origin/main"]), remote_before);
-
-    // Een nieuwe branch krijgt bij de eerste push een upstream.
-    git(&ik, &["switch", "-q", "-c", "feature/nieuw"]);
+    git(&colleague, &["fetch", "-q"]);
     assert_eq!(
-        repo.push().unwrap().as_deref(),
-        Some("origin/feature/nieuw")
+        git(&colleague, &["rev-parse", "origin/main"]),
+        remote_before
     );
+
+    // A new branch gets an upstream on its first push.
+    git(&me, &["switch", "-q", "-c", "feature/new"]);
+    assert_eq!(repo.push().unwrap().as_deref(), Some("origin/feature/new"));
     let branches = repo.branches().unwrap();
-    let feature = branches.iter().find(|b| b.name == "feature/nieuw").unwrap();
+    let feature = branches.iter().find(|b| b.name == "feature/new").unwrap();
     assert_eq!(
         feature.tracking,
         Tracking::Counts {
@@ -251,19 +249,22 @@ fn pushen_zonder_force() {
 }
 
 #[test]
-fn wisselen_van_branch() {
+fn switching_branches() {
     let t = Temp::new("switch");
-    let (ik, collega) = setup(&t);
-    git(&collega, &["switch", "-q", "-c", "feature/export"]);
-    write(&collega, "export.txt", "x\n");
-    git(&collega, &["add", "."]);
-    git(&collega, &["commit", "-q", "-m", "export"]);
-    git(&collega, &["push", "-q", "-u", "origin", "feature/export"]);
+    let (me, colleague) = setup(&t);
+    git(&colleague, &["switch", "-q", "-c", "feature/export"]);
+    write(&colleague, "export.txt", "x\n");
+    git(&colleague, &["add", "."]);
+    git(&colleague, &["commit", "-q", "-m", "export"]);
+    git(
+        &colleague,
+        &["push", "-q", "-u", "origin", "feature/export"],
+    );
 
-    let repo = Repo::open(&ik).unwrap();
+    let repo = Repo::open(&me).unwrap();
     repo.fetch().unwrap();
 
-    // Een remote branch wordt een lokale branch die de remote volgt.
+    // A remote branch becomes a local branch that tracks the remote.
     assert_eq!(
         repo.switch("origin/feature/export").unwrap(),
         "feature/export"
@@ -271,18 +272,18 @@ fn wisselen_van_branch() {
     let s = repo.status().unwrap();
     assert_eq!(s.branch.as_deref(), Some("feature/export"));
     assert_eq!(s.upstream.as_deref(), Some("origin/feature/export"));
-    assert!(ik.join("export.txt").exists());
+    assert!(me.join("export.txt").exists());
 
     assert_eq!(repo.switch("main").unwrap(), "main");
-    // Nog een keer via de remote naam: wisselt naar de bestaande lokale branch.
+    // Once more via the remote name: switches to the existing local branch.
     assert_eq!(
         repo.switch("origin/feature/export").unwrap(),
         "feature/export"
     );
 
     assert_eq!(
-        refused(repo.switch("bestaat-niet")),
-        Refusal::UnknownBranch("bestaat-niet".into())
+        refused(repo.switch("does-not-exist")),
+        Refusal::UnknownBranch("does-not-exist".into())
     );
     assert_eq!(
         refused(repo.switch("--orphan")),

@@ -165,18 +165,18 @@ export class App {
     document.documentElement.lang = this.i18n.lang();
 
     document.addEventListener('keydown', (event) => { this.shortcut(event); this.render.now(); });
-    // Muisknoppen 4 en 5 (terug en vooruit). Bij het indrukken alleen tegenhouden, zodat de
-    // webview zelf niet gaat navigeren; bij het loslaten de stap zetten.
+    // Mouse buttons 4 and 5 (back and forward). On press only prevent the default, so the
+    // webview does not navigate by itself; take the step on release.
     window.addEventListener('mousedown', (event) => { if (event.button === 3 || event.button === 4) event.preventDefault(); });
     window.addEventListener('mouseup', (event) => {
       if (event.button === 3) { event.preventDefault(); this.nav.back(); } else if (event.button === 4) { event.preventDefault(); this.nav.forward(); }
       this.render.now();
     });
-    // Het standaardmenu van de webview heeft hier niets te zoeken, behalve in tekstvelden (knippen en plakken).
+    // The webview's default menu has no business here, except in text fields (cut and paste).
     document.addEventListener('contextmenu', (event) => { if (!typing(event.target)) event.preventDefault(); });
-    // Terug in het venster: opnieuw lezen, want er kan buiten Tak iets veranderd zijn.
+    // Back in the window: read again, because something may have changed outside Tak.
     window.addEventListener('focus', () => this.workspace.quietRefresh());
-    // Eens per minuut kijken of het tijd is om op te halen. De gebeurtenis maakt het testbaar.
+    // Once a minute check whether it is time to fetch. The event makes it testable.
     window.addEventListener('tak:tick', () => this.work.autoFetchTick());
     setInterval(() => window.dispatchEvent(new window.Event('tak:tick')), 60000);
     window.addEventListener('beforeunload', () => { if (this.store.repo()) this.workspace.wsSave(); });
@@ -191,7 +191,7 @@ export class App {
     if (start.repo) await this.workspace.openRepo(start.repo, { restore: account ? (start as ReturnType<Workspace['wsLoad']>) : undefined });
   }
 
-  // ---------- De rand van de branchlijst ----------
+  // ---------- The edge of the branch list ----------
 
   protected dragStart(event: PointerEvent): void {
     const el = this.resizer().nativeElement;
@@ -221,7 +221,7 @@ export class App {
     event.preventDefault();
   }
 
-  // ---------- Toetsen ----------
+  // ---------- Keys ----------
 
   protected ctxKeys(event: KeyboardEvent): void {
     const items = [...this.ctxMenu().nativeElement.querySelectorAll<HTMLElement>('button:not(:disabled)')];
@@ -242,7 +242,7 @@ export class App {
   private shortcut(event: KeyboardEvent): void {
     const s = this.store;
     if (event.key === 'Escape' && s.menu()) this.ui.closeMenu();
-    // Op de Terminal-pagina horen de toetsen bij lazygit of de shell.
+    // On the Terminal page the keys belong to lazygit or the shell.
     if (s.page() === 'terminal' || document.querySelector('dialog[open]')) return;
     const mod = event.ctrlKey || event.metaKey;
     const key = (event.key || '').toLowerCase();

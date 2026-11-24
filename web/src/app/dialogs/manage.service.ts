@@ -24,15 +24,15 @@ export interface Outcome {
   conflicts: string[];
 }
 
-/// "On main: bericht" of "WIP on main: a41c9e2 onderwerp" → het bericht.
+/// "On main: message" or "WIP on main: a41c9e2 subject" → the message.
 export function stashLabel(s: { message: string }): string {
   const m = /^(?:WIP on|On) [^:]+: (.*)$/.exec(s.message);
   return m ? m[1] : s.message;
 }
 
-/// Acties die de repository veranderen, elk met een venster dat eerst laat zien wat er gebeurt:
-/// branches, merge en rebase, remotes, opzijzetten en weggooien, force push, cherry-pick,
-/// revert, reset en een repository verwijderen.
+/// Actions that change the repository, each with a dialog that first shows what will happen:
+/// branches, merge and rebase, remotes, stash and discard, force push, cherry-pick,
+/// revert, reset and removing a repository.
 @Injectable({ providedIn: 'root' })
 export class Manage {
   private readonly store = inject(Store);
@@ -64,9 +64,9 @@ export class Manage {
 
   // ---------- Branches ----------
 
-  /// Een map die al in gebruik is voor branches, zoals 'feature/' of 'feature/team-a/', als
-  /// aanvulling op wat je typt. Alleen het deel dat je nu typt wordt aangevuld; daarna de volgende
-  /// map. Bij meerdere keuzes wint de map met de meeste branches.
+  /// A folder already used for branches, such as 'feature/' or 'feature/team-a/', as a
+  /// completion for what you type. Only the part you are typing now is completed; then the next
+  /// folder. With several options the folder with the most branches wins.
   readonly folderSuggestion = (typed: string): string | null => {
     const snap = this.store.snap();
     if (!typed || !snap) return null;
@@ -99,7 +99,7 @@ export class Manage {
     return opts;
   }
 
-  /// Nieuwe branch, vanaf de huidige branch, een andere branch of een commit.
+  /// New branch, from the current branch, another branch or a commit.
   newBranch(start?: string, startLabel?: string): void {
     const snap = this.store.snap();
     if (!snap) return;
@@ -228,7 +228,7 @@ export class Manage {
     }));
   }
 
-  // ---------- Merge en rebase ----------
+  // ---------- Merge and rebase ----------
 
   async mergeOrRebase(other: string, mode?: 'merge' | 'rebase'): Promise<void> {
     const t = this.t;
@@ -282,7 +282,7 @@ export class Manage {
     d.draw();
   }
 
-  /// Na een actie die conflicten kan geven: klaar, of naar de conflictenpagina.
+  /// After an action that can cause conflicts: done, or to the conflicts page.
   afterOutcome(outcome: Outcome | null, doneText?: string): void {
     const t = this.t;
     if (outcome && outcome.conflicts && outcome.conflicts.length) {
@@ -414,7 +414,7 @@ export class Manage {
     await load();
   }
 
-  // ---------- Opzijzetten en weggooien ----------
+  // ---------- Stash and discard ----------
 
   stashDialog(): void {
     const snap = this.store.snap();
@@ -504,7 +504,7 @@ export class Manage {
     }));
   }
 
-  // ---------- Pushen, met force als het moet ----------
+  // ---------- Push, with force if needed ----------
 
   async smartPush(): Promise<void> {
     if (!this.store.snap()) return;
@@ -542,7 +542,7 @@ export class Manage {
     }));
   }
 
-  // ---------- Commitacties: cherry-pick, revert, reset ----------
+  // ---------- Commit actions: cherry-pick, revert, reset ----------
 
   async pickDialog(commit: CommitRef, revert: boolean): Promise<void> {
     const t = this.t;
@@ -628,7 +628,7 @@ export class Manage {
     d.draw();
   }
 
-  // ---------- Rechtermuismenu's ----------
+  // ---------- Context menus ----------
 
   commitCtxItems(c: Commit): CtxItem[] {
     const t = this.t;
@@ -684,7 +684,7 @@ export class Manage {
     ];
   }
 
-  // ---------- Repository verwijderen ----------
+  // ---------- Remove repository ----------
 
   async removeRepo(path: string): Promise<void> {
     this.ui.closeMenu();

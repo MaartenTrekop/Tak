@@ -8,7 +8,7 @@ fn r(owner: &str, name: &str) -> Option<RepoRef> {
 }
 
 #[test]
-fn herkent_github_remotes() {
+fn recognises_github_remotes() {
     assert_eq!(
         repo_from_remote("https://github.com/MaartenTrekop/git-client-rust.git"),
         r("MaartenTrekop", "git-client-rust")
@@ -29,7 +29,7 @@ fn herkent_github_remotes() {
 }
 
 #[test]
-fn negeert_andere_servers_en_rare_paden() {
+fn ignores_other_servers_and_odd_paths() {
     assert_eq!(
         repo_from_remote("https://dev.azure.com/org/proj/_git/repo"),
         None
@@ -39,20 +39,20 @@ fn negeert_andere_servers_en_rare_paden() {
     assert_eq!(repo_from_remote("https://github.com/a/b/c"), None);
     assert_eq!(repo_from_remote("https://github.com/../b"), None);
     assert_eq!(repo_from_remote("https://github.com/a/b%20c"), None);
-    assert_eq!(repo_from_remote("/pad/naar/repo"), None);
+    assert_eq!(repo_from_remote("/path/to/repo"), None);
 }
 
 #[test]
-fn leest_dispatch_invoer() {
-    let yaml = "name: Deploy\non:\n  push:\n  workflow_dispatch:\n    inputs:\n      omgeving:\n        description: Waarheen\n        required: true\n        type: choice\n        options: [test, acceptatie]\n        default: test\n      snel:\n        type: boolean\n        default: false\n      versie:\n        description: Versie\njobs: {}\n";
+fn reads_dispatch_inputs() {
+    let yaml = "name: Deploy\non:\n  push:\n  workflow_dispatch:\n    inputs:\n      environment:\n        description: Where to\n        required: true\n        type: choice\n        options: [test, acceptance]\n        default: test\n      quick:\n        type: boolean\n        default: false\n      version:\n        description: Version\njobs: {}\n";
     let inputs = dispatch_inputs(yaml).unwrap().unwrap();
     assert_eq!(inputs.len(), 3);
-    assert_eq!(inputs[0].name, "omgeving");
+    assert_eq!(inputs[0].name, "environment");
     assert!(inputs[0].required);
     assert_eq!(inputs[0].default.as_deref(), Some("test"));
     assert_eq!(
         inputs[0].kind,
-        InputKind::Choice(vec!["test".into(), "acceptatie".into()])
+        InputKind::Choice(vec!["test".into(), "acceptance".into()])
     );
     assert_eq!(inputs[1].kind, InputKind::Boolean);
     assert_eq!(inputs[1].default.as_deref(), Some("false"));
@@ -61,7 +61,7 @@ fn leest_dispatch_invoer() {
 }
 
 #[test]
-fn herkent_alle_vormen_van_on() {
+fn recognises_all_forms_of_on() {
     assert_eq!(
         dispatch_inputs("on: workflow_dispatch\n").unwrap(),
         Some(vec![])
@@ -83,8 +83,8 @@ fn herkent_alle_vormen_van_on() {
 }
 
 #[test]
-fn maakt_een_log_leesbaar() {
-    let text = "2026-11-17T10:00:00.1234567Z ##[group]Run cargo test\r\n2026-11-17T10:00:00.2Z [command]cargo test\n\u{1b}[36;1mgekleurd\u{1b}[0m\n##[endgroup]\n2026-11-17T10:00:01.0000000Z ##[error]Process completed with exit code 101.\n##[warning]let op\n";
+fn makes_a_log_readable() {
+    let text = "2026-11-17T10:00:00.1234567Z ##[group]Run cargo test\r\n2026-11-17T10:00:00.2Z [command]cargo test\n\u{1b}[36;1mcoloured\u{1b}[0m\n##[endgroup]\n2026-11-17T10:00:01.0000000Z ##[error]Process completed with exit code 101.\n##[warning]watch out\n";
     let log = parse_log(text);
     assert!(!log.truncated);
     let kinds: Vec<_> = log
@@ -97,22 +97,20 @@ fn maakt_een_log_leesbaar() {
         vec![
             (LogKind::Group, "Run cargo test"),
             (LogKind::Command, "cargo test"),
-            (LogKind::Normal, "gekleurd"),
+            (LogKind::Normal, "coloured"),
             (LogKind::Error, "Process completed with exit code 101."),
-            (LogKind::Warning, "let op"),
+            (LogKind::Warning, "watch out"),
         ]
     );
-    let long = (0..1000)
-        .map(|i| format!("regel {i}\n"))
-        .collect::<String>();
+    let long = (0..1000).map(|i| format!("line {i}\n")).collect::<String>();
     let log = parse_log(&long);
     assert!(log.truncated);
     assert_eq!(log.lines.len(), LOG_LINES);
-    assert_eq!(log.lines.last().unwrap().text, "regel 999");
+    assert_eq!(log.lines.last().unwrap().text, "line 999");
 }
 
 #[test]
-fn codeert_en_decodeert() {
+fn encodes_and_decodes() {
     assert_eq!(encode("feature/team x"), "feature%2Fteam%20x");
     assert_eq!(
         decode_base64("b246IHdv\ncmtmbG93X2Rpc3BhdGNo\n").unwrap(),
@@ -123,13 +121,13 @@ fn codeert_en_decodeert() {
 }
 
 #[test]
-fn foutcodes_zonder_token() {
+fn error_codes_without_token() {
     let e = ApiError::Status {
         status: 422,
         message: "No ref found for: x".into(),
     };
     assert_eq!(e.code(), "gh_failed");
     assert_eq!(e.arg().as_deref(), Some("422: No ref found for: x"));
-    let client = Client::new("ghp_geheim");
-    assert!(!format!("{client:?}").contains("geheim"));
+    let client = Client::new("ghp_secret");
+    assert!(!format!("{client:?}").contains("secret"));
 }

@@ -1,21 +1,21 @@
-//! Indeling van de commit-graph: in welke kolom staat elke commit en welke lijnen lopen er.
+//! Layout of the commit graph: which column each commit is in and which lines run where.
 //!
-//! De lijst is van nieuw naar oud. Een kolom ("lane") onthoudt op welke commit hij
-//! wacht; komt die commit langs, dan eindigt de lijn daar en gaan er lijnen verder
-//! naar de ouders.
+//! The list goes from new to old. A column ("lane") remembers which commit it is
+//! waiting for; when that commit comes along, the line ends there and lines continue
+//! to the parents.
 
 use super::Commit;
 
-/// De tekening van één rij in de commitlijst.
+/// The drawing of one row in the commit list.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct GraphRow {
-    /// Kolom van de commit zelf.
+    /// Column of the commit itself.
     pub lane: usize,
-    /// Kolommen waarvan de lijn van boven in deze commit uitkomt.
+    /// Columns whose line from above ends in this commit.
     pub joins: Vec<usize>,
-    /// Kolommen waarvan de lijn deze rij alleen passeert.
+    /// Columns whose line only passes through this row.
     pub through: Vec<usize>,
-    /// Kolommen waar de lijnen naar de ouders naartoe gaan.
+    /// Columns the lines to the parents go to.
     pub parents: Vec<usize>,
 }
 
@@ -49,7 +49,7 @@ pub fn layout(commits: &[Commit]) -> Vec<GraphRow> {
         for &i in &joins {
             lanes[i] = None;
         }
-        // Een commit waar niemand op wachtte is de punt van een nieuwe branch.
+        // A commit nobody was waiting for is the tip of a new branch.
         let lane = joins
             .first()
             .copied()
@@ -61,9 +61,9 @@ pub fn layout(commits: &[Commit]) -> Vec<GraphRow> {
                 .iter()
                 .position(|l| l.as_deref() == Some(parent.as_str()));
             let target = match existing {
-                // Een andere kolom wacht al op deze ouder: de lijn sluit daarop aan.
+                // Another column is already waiting for this parent: the line joins it.
                 Some(i) => i,
-                // De eerste ouder zet de eigen kolom voort; een merge-ouder krijgt een vrije kolom.
+                // The first parent continues the own column; a merge parent gets a free column.
                 None => {
                     let i = if n == 0 { lane } else { free_lane(&mut lanes) };
                     lanes[i] = Some(parent.clone());

@@ -1,13 +1,13 @@
-//! Regels: branches automatisch bijwerken, met een voorcheck die niets wijzigt.
+//! Rules: update branches automatically, with a pre-check that changes nothing.
 //!
-//! Uitgangspunten:
-//! - een regel doet nooit iets waarvoor een force-push nodig is;
-//! - bij een conflict of een uiteengelopen branch stopt de regel voor die branch
-//!   en verandert er niets;
-//! - een branch die niet is uitgecheckt, wordt bijgewerkt zonder de werkmap aan te raken.
+//! Principles:
+//! - a rule never does anything that requires a force push;
+//! - on a conflict or a diverged branch the rule stops for that branch
+//!   and nothing changes;
+//! - a branch that is not checked out is updated without touching the working tree.
 //!
-//! Regels horen bij een repository en staan in `.git/tak-rules`, in git-config-formaat.
-//! Ze komen dus nooit in een commit terecht.
+//! Rules belong to a repository and live in `.git/tak-rules`, in git-config format.
+//! So they never end up in a commit.
 
 use std::fmt;
 use std::path::PathBuf;
@@ -16,11 +16,11 @@ use crate::git::{absent_on, run_plain, Branch, BranchKind, GitError, Repo, Track
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
-    /// Zet branches vooruit naar hun upstream.
+    /// Fast-forwards branches to their upstream.
     FastForward,
-    /// Merget de basisbranch in de branches. Daar is geen force-push voor nodig.
+    /// Merges the base branch into the branches. No force push is needed for that.
     MergeBase,
-    /// Verwijdert lokale branches waarvan de upstream weg is en die in de basis zitten.
+    /// Deletes local branches whose upstream is gone and that are contained in the base.
     DeleteMerged,
 }
 
@@ -49,9 +49,9 @@ impl Action {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Trigger {
-    /// Alleen als de gebruiker de regel zelf start.
+    /// Only when the user starts the rule.
     Manual,
-    /// Elke keer nadat er is opgehaald.
+    /// Every time after a fetch.
     AfterFetch,
 }
 
@@ -74,13 +74,13 @@ impl Trigger {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Rule {
-    /// Korte naam: kleine letters, cijfers en streepjes.
+    /// Short name: lowercase letters, digits and dashes.
     pub id: String,
     pub name: String,
     pub action: Action,
-    /// Op welke lokale branches de regel werkt; `*` staat voor elk stuk tekst, bijvoorbeeld `feature/*`.
+    /// Which local branches the rule applies to; `*` matches any text, for example `feature/*`.
     pub pattern: String,
-    /// De basisbranch voor mergen en opruimen, bijvoorbeeld `main` of `origin/main`.
+    /// The base branch for merging and cleanup, for example `main` or `origin/main`.
     pub base: Option<String>,
     pub trigger: Trigger,
     pub enabled: bool,
@@ -90,7 +90,7 @@ pub struct Rule {
 pub enum RuleError {
     Git(GitError),
     Io(std::io::Error),
-    /// Een veld van de regel is ongeldig; de tekst is de vaste code.
+    /// A field of the rule is invalid; the text is the fixed code.
     Invalid(&'static str),
     Unknown(String),
 }
@@ -162,8 +162,8 @@ fn valid_id(id: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
-/// Tekens die in een branchnaam of patroon mogen. Een streepje vooraan mag niet,
-/// zodat de waarde nooit als optie van git gelezen wordt.
+/// Characters allowed in a branch name or pattern. A leading dash is not allowed,
+/// so the value is never read as a git option.
 fn valid_ref(text: &str, allow_star: bool) -> bool {
     !text.is_empty()
         && !text.starts_with('-')
@@ -194,7 +194,7 @@ impl Rule {
     }
 }
 
-/// Past `*` in het patroon op elk stuk tekst, ook met schuine strepen erin.
+/// Matches `*` in the pattern against any text, including slashes.
 pub fn matches(pattern: &str, name: &str) -> bool {
     fn go(p: &[u8], n: &[u8]) -> bool {
         match p.split_first() {
@@ -208,7 +208,7 @@ pub fn matches(pattern: &str, name: &str) -> bool {
     go(pattern.as_bytes(), name.as_bytes())
 }
 
-/// De opgeslagen regels van één repository.
+/// The stored rules of one repository.
 #[derive(Debug, Clone)]
 pub struct RuleStore {
     file: PathBuf,
@@ -219,7 +219,7 @@ impl RuleStore {
         RuleStore { file: file.into() }
     }
 
-    /// Het regelbestand in de `.git`-map van deze repository.
+    /// The rules file in the `.git` directory of this repository.
     pub fn for_repo(repo: &Repo) -> Result<RuleStore> {
         Ok(RuleStore::at(repo.common_dir()?.join("tak-rules")))
     }
@@ -280,7 +280,7 @@ impl RuleStore {
             .ok_or_else(|| RuleError::Unknown(id.to_string()))
     }
 
-    /// Voegt een regel toe of overschrijft de regel met dezelfde korte naam.
+    /// Adds a rule or overwrites the rule with the same short name.
     pub fn save(&self, rule: &Rule) -> Result<()> {
         rule.validate()?;
         if let Some(dir) = self.file.parent() {
@@ -321,19 +321,19 @@ impl RuleStore {
     }
 }
 
-/// Wat een regel voor één branch heeft gedaan of zou doen.
+/// What a rule did or would do for one branch.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Step {
     pub branch: String,
-    /// Vaste code van de uitkomst, bijvoorbeeld `would_fast_forward` of `conflict`.
+    /// Fixed code of the outcome, for example `would_fast_forward` or `conflict`.
     pub code: &'static str,
-    /// Aantal commits waar het om gaat.
+    /// Number of commits involved.
     pub count: u32,
-    /// De botsende bestanden bij een conflict.
+    /// The conflicting files in case of a conflict.
     pub files: Vec<String>,
-    /// Er is echt iets gewijzigd.
+    /// Something actually changed.
     pub changed: bool,
-    /// De regel is voor deze branch gestopt en de gebruiker moet zelf iets doen.
+    /// The rule stopped for this branch and the user has to act.
     pub blocked: bool,
 }
 
@@ -348,7 +348,7 @@ fn step(branch: &str, code: &'static str) -> Step {
     }
 }
 
-/// Zet een niet-uitgecheckte branch op een nieuwe commit, alleen als hij nog staat waar we dachten.
+/// Moves a branch that is not checked out to a new commit, only if it is still where we thought.
 fn move_branch(repo: &Repo, branch: &Branch, new: &str, reason: &str) -> Result<()> {
     Ok(repo.move_branch(&branch.name, new, &branch.tip, reason)?)
 }
@@ -367,7 +367,7 @@ fn fast_forward(
         });
     }
     if branch.is_head {
-        // git weigert dit zelf als een lokale wijziging in de weg zit; dan verandert er niets.
+        // git refuses this itself if a local change is in the way; then nothing changes.
         if !repo.fast_forward_head(target)? {
             return Ok(Step {
                 blocked: true,
@@ -415,12 +415,12 @@ fn run_merge_base(repo: &Repo, branches: &[&Branch], base: &str, apply: bool) ->
             steps.push(step(name, "up_to_date"));
             continue;
         }
-        // De branch heeft niets eigens: vooruitzetten is genoeg, een merge-commit is niet nodig.
+        // The branch has nothing of its own: a fast-forward is enough, no merge commit needed.
         if repo.count_commits(&format!("{base}..{name}"))? == 0 {
             steps.push(fast_forward(repo, branch, base, behind, apply)?);
             continue;
         }
-        // Proefmerge in het geheugen: raakt de branch en de werkmap niet aan.
+        // Trial merge in memory: does not touch the branch or the working tree.
         let tree = match repo.trial_merge(name, base)? {
             TrialMerge::Clean { tree } => tree,
             TrialMerge::Conflicts(files) => {
@@ -484,7 +484,7 @@ fn run_delete_merged(
         } else if !apply {
             steps.push(step(name, "would_delete"));
         } else {
-            // Via de git-laag, met dezelfde controles als verwijderen in het scherm.
+            // Via the git layer, with the same checks as deleting in the UI.
             repo.delete_branch(name, false)?;
             steps.push(Step {
                 changed: true,
@@ -495,8 +495,8 @@ fn run_delete_merged(
     Ok(steps)
 }
 
-/// Voert een regel uit. Met `apply = false` is het een droogloop: de uitkomst zegt wat er
-/// zou gebeuren en er verandert niets.
+/// Runs a rule. With `apply = false` it is a dry run: the outcome says what
+/// would happen and nothing changes.
 pub fn evaluate(repo: &Repo, rule: &Rule, apply: bool) -> Result<Vec<Step>> {
     rule.validate()?;
     let all = repo.branches()?;

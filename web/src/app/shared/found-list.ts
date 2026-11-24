@@ -7,7 +7,7 @@ import { Ui } from '../core/ui';
 import { Workspace } from '../core/workspace';
 import { Icon } from './icon';
 
-/// De repositories in de map van het account, op het beginscherm en in het repositorymenu.
+/// The repositories in the account's folder, on the start screen and in the repository menu.
 @Component({
   selector: 'div[takFound]',
   imports: [Icon],
@@ -53,7 +53,7 @@ import { Icon } from './icon';
   `,
 })
 export class FoundList {
-  /// 'welcome' of 'menu': het begin van het id van het zoekveld.
+  /// 'welcome' or 'menu': the start of the id of the search field.
   readonly takFound = input.required<string>();
 
   protected readonly found = inject(Found);

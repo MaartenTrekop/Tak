@@ -1,8 +1,8 @@
 import { Directive, ElementRef, inject } from '@angular/core';
 
-/// Een venster sluit ook met een klik ernaast. Alleen als zowel het indrukken als het
-/// loslaten naast het venster gebeurt, zodat tekst selecteren en buiten loslaten het
-/// venster niet sluit.
+/// A dialog also closes with a click outside it. Only if both the press and the
+/// release happen outside the dialog, so selecting text and releasing outside does not
+/// close the dialog.
 @Directive({
   selector: 'dialog',
   host: {

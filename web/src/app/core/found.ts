@@ -13,9 +13,9 @@ export interface FoundRepo {
   path: string;
 }
 
-/// De map met repositories per account. Per account kun je een map kiezen waarin je
-/// repositories al staan (bijvoorbeeld je werkmap). Tak toont wat erin staat in het
-/// repositorymenu en op het beginscherm, en kloont er standaard in.
+/// The folder with repositories per account. Per account you can choose a folder where your
+/// repositories already live (for example your work folder). Tak shows its contents in the
+/// repository menu and on the start screen, and clones into it by default.
 @Injectable({ providedIn: 'root' })
 export class Found extends Versioned<{ folder: string | null; list: FoundRepo[]; error: unknown; loading: boolean; query: string }> {
   private readonly store = inject(Store);
@@ -28,7 +28,7 @@ export class Found extends Versioned<{ folder: string | null; list: FoundRepo[];
 
   constructor() {
     super({ folder: null, list: [], error: null, loading: false, query: '' });
-    // Bij een ander account hoort een andere map.
+    // Another account has another folder.
     effect(() => {
       this.store.account();
       this.store.accounts();

@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 
-/// Lijnen per icoon. 'c:x,y,r' is een cirkel, de rest is een pad.
+/// Lines per icon. 'c:x,y,r' is a circle, the rest is a path.
 export const ICONS = {
   down: ['M6 9l6 6 6-6'],
   right: ['M9 6l6 6-6 6'],
@@ -36,7 +36,7 @@ interface Shape {
   r: string;
 }
 
-/// `<svg takIcon="check" [size]="14">`: een icoon met lijnen in de tekstkleur.
+/// `<svg takIcon="check" [size]="14">`: an icon with lines in the text colour.
 @Component({
   selector: 'svg[takIcon]',
   host: {

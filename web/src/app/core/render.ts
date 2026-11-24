@@ -1,7 +1,7 @@
 import { ApplicationRef, Injectable, inject } from '@angular/core';
 
-/// Tekent het scherm meteen bij, in plaats van bij de volgende gelegenheid. Nodig als code
-/// direct daarna iets met het scherm doet, zoals de focus zetten op een veld dat net zichtbaar werd.
+/// Re-renders the UI right away, instead of at the next opportunity. Needed when code
+/// does something with the UI right after, such as focusing a field that just became visible.
 @Injectable({ providedIn: 'root' })
 export class Render {
   private readonly appRef = inject(ApplicationRef);
@@ -13,13 +13,13 @@ export class Render {
     try {
       this.appRef.tick();
     } catch {
-      // Al bezig met tekenen (bijvoorbeeld een focus-gebeurtenis tijdens het tekenen): dan komt het vanzelf goed.
+      // Already rendering (for example a focus event during rendering): then it works out by itself.
     } finally {
       this.ticking = false;
     }
   }
 
-  /// Zet de focus zodra het element er is en zichtbaar is.
+  /// Sets the focus as soon as the element exists and is visible.
   focus(target: string | HTMLElement | (() => HTMLElement | null) | null | undefined, select = false): void {
     this.now();
     const el = typeof target === 'string' ? document.getElementById(target) : typeof target === 'function' ? target() : target;

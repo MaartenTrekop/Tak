@@ -16,43 +16,43 @@ export interface Amend {
   loading: boolean;
 }
 
-/// De gedeelde stand van het scherm. Elk veld is een signal: een component die het leest,
-/// tekent opnieuw als het verandert.
+/// The shared state of the UI. Every field is a signal: a component that reads it
+/// re-renders when it changes.
 @Injectable({ providedIn: 'root' })
 export class Store {
   private readonly prefs = inject(Prefs);
 
-  readonly repo = signal<string | null>(null); // pad van de geopende repository
-  readonly snap = signal<Snapshot | null>(null); // laatste momentopname van de Rust-kant
-  readonly selected = signal<string | null>(null); // geselecteerde branch in het menu links
+  readonly repo = signal<string | null>(null); // path of the open repository
+  readonly snap = signal<Snapshot | null>(null); // latest snapshot from the Rust side
+  readonly selected = signal<string | null>(null); // selected branch in the left menu
   readonly pins = signal<string[]>([]);
-  readonly pinDirs = signal<string[]>([]); // vastgepinde groepen per sectie, zoals 'remote:origin|feature/team'
+  readonly pinDirs = signal<string[]>([]); // pinned groups per section, such as 'remote:origin|feature/team'
   readonly sideWidth = signal(Number(this.prefs.get('tak.sideWidth', 336)) || 336);
   readonly collapsed = signal<Record<string, boolean>>(this.prefs.get('tak.collapsed', {}));
   readonly histClosed = signal(false);
-  readonly busy = signal<string | null>(null); // omschrijving van de actie die loopt
+  readonly busy = signal<string | null>(null); // description of the action in progress
   readonly recent = signal<string[]>(this.prefs.get('tak.recent', []));
-  // Extra onderdelen die je in Settings aan of uit zet; standaard staan ze aan.
+  // Extra features you switch on or off in Settings; they are on by default.
   readonly features = signal<Record<Feature, boolean>>({
     terminal: true, pipelines: true, rules: true, amend: true, ...this.prefs.get('tak.features', {}),
   });
-  readonly account = signal<string | null>(this.prefs.get('tak.account', null)); // het actieve account
+  readonly account = signal<string | null>(this.prefs.get('tak.account', null)); // the active account
   readonly accounts = signal<Account[]>([]);
   readonly light = signal(this.prefs.get<string>('tak.theme', 'dark') === 'light');
   readonly menu = signal<MenuName>(null);
-  readonly autoFetch = signal(Number(this.prefs.get('tak.autoFetch', 0)) || 0); // minuten; 0 is uit
+  readonly autoFetch = signal(Number(this.prefs.get('tak.autoFetch', 0)) || 0); // minutes; 0 is off
   lastFetch = Date.now();
   readonly page = signal<Page>('history');
-  focused = true; // heeft het venster de focus
-  readonly file = signal<string | null>(null); // geselecteerd bestand in de lijst met lokale wijzigingen
-  readonly diff = signal<Diff | null>(null); // het voorbeeld van dat bestand
+  focused = true; // does the window have focus
+  readonly file = signal<string | null>(null); // selected file in the list of local changes
+  readonly diff = signal<Diff | null>(null); // the preview of that file
   readonly rules = signal<Rule[]>([]);
-  readonly results = signal<Record<string, RuleResult>>({}); // laatste uitkomst per regel
+  readonly results = signal<Record<string, RuleResult>>({}); // latest outcome per rule
   readonly ruleSel = signal<string | null>(null);
   readonly ruleForm = signal(false);
-  readonly branchMenu = signal<string | null>(null); // naam van de branch waarvan het ⋯-menu open is
-  readonly amend = signal<Amend | null>(null); // als "laatste commit aanpassen" aan staat
-  readonly commitMsg = signal(''); // het commitbericht
+  readonly branchMenu = signal<string | null>(null); // name of the branch whose ⋯ menu is open
+  readonly amend = signal<Amend | null>(null); // set when "amend last commit" is on
+  readonly commitMsg = signal(''); // the commit message
   readonly pushAfter = signal<boolean>(this.prefs.get('tak.pushAfter', false));
   readonly termTab = signal<'lazygit' | 'shell'>('lazygit');
 

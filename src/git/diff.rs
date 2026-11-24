@@ -1,13 +1,13 @@
-//! Parser voor `git diff` van één bestand, voor het voorbeeld naast de bestandenlijst.
+//! Parser for `git diff` of a single file, for the preview next to the file list.
 
-/// Meer regels dan dit toont het voorbeeld niet; de rest wordt afgekapt.
+/// The preview shows no more lines than this; the rest is cut off.
 const MAX_LINES: usize = 2000;
-/// Een nieuw bestand groter dan dit wordt niet ingelezen.
+/// A new file larger than this is not read.
 const MAX_BYTES: usize = 512 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LineKind {
-    /// De kopregel van een blok: `@@ -12,7 +12,8 @@`.
+    /// The header line of a hunk: `@@ -12,7 +12,8 @@`.
     Hunk,
     Added,
     Removed,
@@ -17,7 +17,7 @@ pub enum LineKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DiffLine {
     pub kind: LineKind,
-    /// De regel zonder het teken vooraan; bij een blokkop de hele regel.
+    /// The line without the leading character; for a hunk header the whole line.
     pub text: String,
 }
 
@@ -26,9 +26,9 @@ pub struct FileDiff {
     pub lines: Vec<DiffLine>,
     pub added: u32,
     pub removed: u32,
-    /// Geen tekstbestand; er zijn geen regels om te tonen.
+    /// Not a text file; there are no lines to show.
     pub binary: bool,
-    /// Het voorbeeld is ingekort.
+    /// The preview has been truncated.
     pub truncated: bool,
 }
 
@@ -70,12 +70,12 @@ pub(super) fn parse(out: &str) -> FileDiff {
         } else if let Some(text) = line.strip_prefix(' ') {
             diff.push(LineKind::Context, text);
         }
-        // Regels als "\ No newline at end of file" slaan we over.
+        // We skip lines like "\ No newline at end of file".
     }
     diff
 }
 
-/// Een bestand dat git nog niet kent: elke regel telt als toegevoegd.
+/// A file git does not know yet: every line counts as added.
 pub(super) fn from_new_file(bytes: &[u8]) -> FileDiff {
     let mut diff = FileDiff::default();
     if bytes.iter().take(8000).any(|b| *b == 0) {

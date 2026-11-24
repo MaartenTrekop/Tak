@@ -1,11 +1,11 @@
-//! Conflicten bekijken en oplossen.
+//! Viewing and resolving conflicts.
 
 use super::*;
 
 impl Repo {
-    // ------------------------------------------------------------- Conflicten oplossen
+    // ------------------------------------------------------------- Resolving conflicts
 
-    /// Een bestand met conflicten, opgedeeld in gewone tekst en conflictblokken.
+    /// A file with conflicts, split into plain text and conflict blocks.
     pub fn conflict_file(&self, path: &str) -> Result<ConflictFile> {
         check_path(path)?;
         let stages = self.run(&["--literal-pathspecs", "ls-files", "--unmerged", "--", path])?;
@@ -32,7 +32,7 @@ impl Repo {
         })
     }
 
-    /// Lost elk conflictblok op met de gekozen kant, schrijft het bestand en markeert het als opgelost.
+    /// Resolves every conflict block with the chosen side, writes the file and marks it as resolved.
     pub fn resolve_blocks(&self, path: &str, choices: &[Side]) -> Result<()> {
         let file = self.conflict_file(path)?;
         let blocks = file
@@ -64,7 +64,7 @@ impl Repo {
         self.resolve_text(path, &out)
     }
 
-    /// Schrijft de opgeloste inhoud en markeert het bestand als opgelost.
+    /// Writes the resolved content and marks the file as resolved.
     pub fn resolve_text(&self, path: &str, content: &str) -> Result<()> {
         check_path(path)?;
         std::fs::write(self.root().join(path), content).map_err(GitError::Spawn)?;
@@ -72,8 +72,8 @@ impl Repo {
         Ok(())
     }
 
-    /// Kiest voor het hele bestand één kant. Bestaat die kant niet (verwijderd), dan
-    /// wordt het bestand verwijderd.
+    /// Picks one side for the whole file. If that side does not exist (deleted), the
+    /// file is deleted.
     pub fn resolve_side(&self, path: &str, side: Side) -> Result<()> {
         let file = self.conflict_file(path)?;
         let (flag, exists) = match side {
@@ -91,7 +91,7 @@ impl Repo {
     }
 }
 
-/// Deelt tekst met conflictmarkeringen op. Regeleinden blijven zoals ze waren.
+/// Splits text with conflict markers. Line endings stay as they were.
 pub(super) fn parse_conflicts(text: &str) -> Vec<ConflictSegment> {
     #[derive(PartialEq)]
     enum Part {
@@ -140,7 +140,7 @@ pub(super) fn parse_conflicts(text: &str) -> Vec<ConflictSegment> {
             Part::Theirs => theirs.push_str(line),
         }
     }
-    // Een onaf blok (geen afsluitende markering) blijft gewone tekst.
+    // An unfinished block (no closing marker) stays plain text.
     if part != Part::Text {
         text_buf.push_str(&format!("<<<<<<< {ours_label}\n{ours}"));
         if let Some(b) = base {

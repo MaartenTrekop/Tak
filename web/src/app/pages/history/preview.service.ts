@@ -11,7 +11,7 @@ import { Dialogs } from '../../dialogs/dialogs.service';
 
 export type View = 'unstaged' | 'staged';
 
-/// Het voorbeeld van het gekozen bestand, met stagen per regel of per blok.
+/// The preview of the selected file, with staging by line or by hunk.
 @Injectable({ providedIn: 'root' })
 export class Preview {
   private readonly store = inject(Store);
@@ -24,7 +24,7 @@ export class Preview {
   readonly view = signal<View>('unstaged');
   readonly sel = signal<Set<number>>(new Set());
   private forFile: string | null = null;
-  // Het voorbeeld hoort bij het laatst gekozen bestand; een antwoord op een eerdere vraag telt niet meer.
+  // The preview belongs to the last selected file; an answer to an earlier request no longer counts.
   private request = 0;
 
   private pickView(change: Change | null): View {
@@ -50,7 +50,7 @@ export class Preview {
     this.view.set(view);
     let diff: Diff;
     try {
-      // Een bestand met een conflict heeft geen losse kanten om per regel te stagen.
+      // A file with a conflict has no separate sides to stage by line.
       diff = change && change.conflicted
         ? await this.tauri.invoke<Diff>('file_diff', { path: s.repo(), file })
         : await this.tauri.invoke<Diff>('diff_view', { path: s.repo(), file, staged: view === 'staged' });
@@ -59,7 +59,7 @@ export class Preview {
     }
     if (request !== this.request) return;
     s.diff.set(diff);
-    // Regels die niet meer bestaan, kunnen niet gekozen blijven.
+    // Lines that no longer exist cannot stay selected.
     this.sel.set(new Set([...this.sel()].filter((i) => diff.lines[i] && ['added', 'removed'].includes(diff.lines[i].kind))));
   }
 

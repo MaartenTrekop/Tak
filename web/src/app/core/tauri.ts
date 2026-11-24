@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 
-/// De koppeling met de Rust-kant. Tauri zet `window.__TAURI__` neer (withGlobalTauri);
-/// de rooktest zet daar een nagebootste versie.
+/// The link to the Rust side. Tauri provides `window.__TAURI__` (withGlobalTauri);
+/// the smoke test puts a fake version there.
 interface TauriGlobal {
   core: { invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> };
   event: { listen<T>(name: string, handler: (event: { payload: T }) => void): Promise<() => void> };

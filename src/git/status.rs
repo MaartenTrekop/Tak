@@ -1,16 +1,16 @@
-//! Parser voor `git status --porcelain=v2 --branch -z`.
+//! Parser for `git status --porcelain=v2 --branch -z`.
 
 use super::{GitError, Result};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Status {
-    /// Naam van de huidige branch; `None` bij een losse HEAD.
+    /// Name of the current branch; `None` for a detached HEAD.
     pub branch: Option<String>,
-    /// Upstream van de huidige branch, bijvoorbeeld `origin/main`.
+    /// Upstream of the current branch, for example `origin/main`.
     pub upstream: Option<String>,
-    /// Aantal commits vooruit op de upstream.
+    /// Number of commits ahead of the upstream.
     pub ahead: u32,
-    /// Aantal commits achter op de upstream.
+    /// Number of commits behind the upstream.
     pub behind: u32,
     pub changes: Vec<Change>,
 }
@@ -24,13 +24,13 @@ impl Status {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Change {
     pub path: String,
-    /// Het oude pad bij een hernoeming of kopie.
+    /// The old path for a rename or copy.
     pub original_path: Option<String>,
-    /// Wat er in de index (gestaged) is veranderd.
+    /// What changed in the index (staged).
     pub staged: Option<ChangeKind>,
-    /// Wat er in de werkmap (niet gestaged) is veranderd.
+    /// What changed in the working tree (not staged).
     pub unstaged: Option<ChangeKind>,
-    /// Het bestand zit in een merge-conflict.
+    /// The file is in a merge conflict.
     pub conflicted: bool,
 }
 
@@ -53,11 +53,11 @@ fn kind(c: char) -> Option<ChangeKind> {
         'R' => Some(ChangeKind::Renamed),
         'C' => Some(ChangeKind::Copied),
         'T' => Some(ChangeKind::TypeChanged),
-        _ => None, // '.' = ongewijzigd
+        _ => None, // '.' = unchanged
     }
 }
 
-/// Haalt het veld op positie `index` op, waarbij het laatste veld (het pad) spaties mag bevatten.
+/// Gets the field at position `index`, where the last field (the path) may contain spaces.
 fn field(record: &str, fields: usize, index: usize) -> Result<&str> {
     record
         .splitn(fields, ' ')
@@ -111,7 +111,7 @@ pub(super) fn parse(out: &str) -> Result<Status> {
             }
             b'2' => {
                 let (x, y) = xy(record)?;
-                // Bij -z staat het oude pad in het volgende record.
+                // With -z the old path is in the next record.
                 let original = records
                     .next()
                     .ok_or_else(|| GitError::Parse("rename without original path".into()))?;
@@ -137,7 +137,7 @@ pub(super) fn parse(out: &str) -> Result<Status> {
                 unstaged: Some(ChangeKind::Untracked),
                 conflicted: false,
             },
-            b'!' => continue, // genegeerde bestanden tonen we niet
+            b'!' => continue, // we do not show ignored files
             _ => {
                 return Err(GitError::Parse(format!(
                     "unknown status record: {record:?}"

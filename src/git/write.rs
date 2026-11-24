@@ -1,21 +1,21 @@
-//! Acties die iets veranderen: ophalen, pullen, pushen, stagen, committen en wisselen van branch.
+//! Actions that change something: fetch, pull, push, stage, commit and switch branch.
 //!
-//! Uitgangspunten:
-//! - nooit force-pushen;
-//! - pullen is alleen fast-forward, bij uiteenlopende historie verandert er niets;
-//! - bestandsnamen gaan letterlijk naar git, zonder jokertekens.
+//! Principles:
+//! - never force-push;
+//! - pull is fast-forward only; with diverged history nothing changes;
+//! - file names go to git literally, without wildcards.
 
 use super::{BranchKind, GitError, Refusal, Repo, Result};
 
-/// Wat een pull heeft gedaan.
+/// What a pull did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PullOutcome {
-    /// Er was niets nieuws op de upstream.
+    /// There was nothing new on the upstream.
     UpToDate,
-    /// De branch is vooruitgezet met dit aantal commits.
+    /// The branch was fast-forwarded by this number of commits.
     FastForwarded { commits: u32 },
-    /// Lokaal en remote zijn uit elkaar gegroeid. Er is niets gewijzigd;
-    /// de gebruiker kiest zelf tussen rebasen en mergen.
+    /// Local and remote have diverged. Nothing was changed;
+    /// the user chooses between rebase and merge.
     Diverged { ahead: u32, behind: u32 },
 }
 
@@ -23,8 +23,8 @@ fn refused(reason: Refusal) -> GitError {
     GitError::Refused(reason)
 }
 
-/// Bouwt `git --literal-pathspecs <commando> -- <paden>`: elk pad is precies één bestand,
-/// ook als de naam een sterretje of een dubbele punt bevat.
+/// Builds `git --literal-pathspecs <command> -- <paths>`: every path is exactly one file,
+/// even if the name contains an asterisk or a colon.
 fn with_paths<'a>(command: &[&'a str], paths: &'a [&'a str]) -> Vec<&'a str> {
     let mut args = vec!["--literal-pathspecs"];
     args.extend_from_slice(command);
@@ -44,15 +44,15 @@ impl Repo {
             .ok_or_else(|| refused(Refusal::NoRemote))
     }
 
-    /// Haalt alle remotes op en ruimt verwijzingen naar verwijderde remote branches op.
-    /// Verandert geen lokale branch en raakt de werkmap niet aan.
+    /// Fetches all remotes and prunes references to deleted remote branches.
+    /// Does not change any local branch and does not touch the working tree.
     pub fn fetch(&self) -> Result<()> {
         self.default_remote()?;
         self.run(&["fetch", "--all", "--prune", "--quiet"])?;
         Ok(())
     }
 
-    /// Haalt op en zet de huidige branch vooruit als dat zonder merge kan.
+    /// Fetches and fast-forwards the current branch if that is possible without a merge.
     pub fn pull(&self) -> Result<PullOutcome> {
         let before = self.status()?;
         if before.branch.is_none() {
@@ -73,8 +73,8 @@ impl Repo {
         }
     }
 
-    /// Pusht de huidige branch, nooit met force. Heeft de branch nog geen upstream,
-    /// dan wordt die ingesteld; de naam ervan komt terug.
+    /// Pushes the current branch, never with force. If the branch has no upstream yet,
+    /// one is set; its name is returned.
     pub fn push(&self) -> Result<Option<String>> {
         let status = self.status()?;
         let branch = status
@@ -89,7 +89,7 @@ impl Repo {
         Ok(Some(format!("{remote}/{branch}")))
     }
 
-    /// Staget precies deze bestanden (`git add`).
+    /// Stages exactly these files (`git add`).
     pub fn stage(&self, paths: &[&str]) -> Result<()> {
         if paths.is_empty() {
             return Ok(());
@@ -98,13 +98,13 @@ impl Repo {
         Ok(())
     }
 
-    /// Staget alle wijzigingen, ook nieuwe en verwijderde bestanden.
+    /// Stages all changes, including new and deleted files.
     pub fn stage_all(&self) -> Result<()> {
         self.run(&["add", "--all"])?;
         Ok(())
     }
 
-    /// Haalt deze bestanden uit de index. De wijzigingen in de werkmap blijven staan.
+    /// Removes these files from the index. The changes in the working tree stay.
     pub fn unstage(&self, paths: &[&str]) -> Result<()> {
         if paths.is_empty() {
             return Ok(());
@@ -113,13 +113,13 @@ impl Repo {
         Ok(())
     }
 
-    /// Haalt alles uit de index. De wijzigingen in de werkmap blijven staan.
+    /// Removes everything from the index. The changes in the working tree stay.
     pub fn unstage_all(&self) -> Result<()> {
         self.run(&["reset", "--quiet"])?;
         Ok(())
     }
 
-    /// Maakt een commit van wat gestaged is en geeft de hash terug.
+    /// Commits what is staged and returns the hash.
     pub fn commit(&self, message: &str) -> Result<String> {
         if message.trim().is_empty() {
             return Err(refused(Refusal::EmptyMessage));
@@ -136,9 +136,9 @@ impl Repo {
         Ok(id.trim().to_string())
     }
 
-    /// Wisselt naar een branch. Een remote branch (`origin/x`) wordt uitgecheckt als
-    /// lokale branch `x` die de remote volgt; bestaat `x` al, dan wordt daarnaar gewisseld.
-    /// Geeft de naam van de lokale branch terug.
+    /// Switches to a branch. A remote branch (`origin/x`) is checked out as
+    /// local branch `x` tracking the remote; if `x` already exists, it switches to that.
+    /// Returns the name of the local branch.
     pub fn switch(&self, name: &str) -> Result<String> {
         let branches = self.branches()?;
         let branch = branches

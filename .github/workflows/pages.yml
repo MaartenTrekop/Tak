@@ -1,9 +1,9 @@
 name: Site
 
-# Zet de productsite (docs/) op GitHub Pages. Draait bij een push naar main
-# die docs/ of deze workflow verandert, en met de hand via "Run workflow".
-# Pages staat in de instellingen op "GitHub Actions"; de omgeving github-pages
-# staat standaard alleen main toe.
+# Deploys the product site (docs/) to GitHub Pages. Runs on a push to main
+# that changes docs/ or this workflow, and by hand via "Run workflow".
+# Pages is set to "GitHub Actions" in the settings; the github-pages environment
+# only allows main by default.
 on:
   push:
     branches: [main]
@@ -17,23 +17,23 @@ permissions:
   pages: write
   id-token: write
 
-# Nooit twee uitrollen tegelijk; een lopende uitrol maakt hij wel af.
+# Never two deployments at once; a running deployment is allowed to finish.
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  uitrollen:
-    name: Site uitrollen
+  deploy:
+    name: Deploy site
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.uitrol.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: docs
-      - id: uitrol
+      - id: deployment
         uses: actions/deploy-pages@v5

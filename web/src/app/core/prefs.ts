@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
 
-/// Kleine voorkeuren (taal, thema, laatst geopende repository, pins) bewaart het venster zelf.
-/// Zonder opslag (bijvoorbeeld als de webview die weigert) onthoudt Tak de keuzes zolang
-/// het venster open is.
+/// Small preferences (language, theme, last opened repository, pins) are kept by the window itself.
+/// Without storage (for example if the webview refuses it) Tak remembers the choices as long as
+/// the window is open.
 @Injectable({ providedIn: 'root' })
 export class Prefs {
   private readonly memory = new Map<string, unknown>();

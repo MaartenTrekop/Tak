@@ -1,5 +1,5 @@
-//! Branches, remotes, opzijzetten, weggooien, stagen per regel, amend, force-push met
-//! lease, reset, cherry-pick, revert, merge, rebase en conflicten, tegen echte repositories.
+//! Branches, remotes, stash, discard, staging by line, amend, force push with
+//! lease, reset, cherry-pick, revert, merge, rebase and conflicts, against real repositories.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -74,7 +74,7 @@ fn commit(dir: &Path, name: &str, text: &str, message: &str) -> String {
     git(dir, &["rev-parse", "HEAD"])
 }
 
-/// Een repository met een identiteit, zodat Tak zelf kan committen.
+/// A repository with an identity, so Tak can commit itself.
 fn init(dir: &Path) -> Repo {
     git(dir, &["init", "-q", "-b", "main"]);
     for (k, v) in [
@@ -88,13 +88,13 @@ fn init(dir: &Path) -> Repo {
     Repo::open(dir).unwrap()
 }
 
-/// Een kale "remote" en een kloon daarvan.
+/// A bare "remote" and a clone of it.
 fn with_remote(temp: &Temp, name: &str) -> (PathBuf, PathBuf, Repo) {
     let remote = temp.sub(&format!("{name}-remote.git"));
     git(&remote, &["init", "-q", "--bare", "-b", "main"]);
     let work = temp.sub(name);
     let repo = init(&work);
-    commit(&work, "a.txt", "een\n", "eerste");
+    commit(&work, "a.txt", "one\n", "first");
     git(
         &work,
         &["remote", "add", "origin", remote.to_str().unwrap()],
@@ -108,11 +108,11 @@ fn refused(e: GitError) -> String {
 }
 
 #[test]
-fn branches_maken_hernoemen_en_verwijderen() {
+fn create_rename_and_delete_branches() {
     let temp = Temp::new("branches");
     let (remote, work, repo) = with_remote(&temp, "w");
 
-    // Maken zonder en met uitchecken; vanaf een remote branch zonder upstream.
+    // Create without and with checkout; from a remote branch without upstream.
     repo.create_branch("feature/team/x", "HEAD", false).unwrap();
     assert_eq!(repo.status().unwrap().branch.as_deref(), Some("main"));
     repo.create_branch("feature/team/y", "origin/main", true)
@@ -121,11 +121,7 @@ fn branches_maken_hernoemen_en_verwijderen() {
         repo.status().unwrap().branch.as_deref(),
         Some("feature/team/y")
     );
-    assert_eq!(
-        repo.status().unwrap().upstream,
-        None,
-        "geen upstream naar main"
-    );
+    assert_eq!(repo.status().unwrap().upstream, None, "no upstream to main");
     assert_eq!(
         refused(
             repo.create_branch("feature/team/x", "HEAD", false)
@@ -133,7 +129,7 @@ fn branches_maken_hernoemen_en_verwijderen() {
         ),
         "branch_exists"
     );
-    for bad in ["", "-d", "a b", "a..b", "x~1", "kapot/"] {
+    for bad in ["", "-d", "a b", "a..b", "x~1", "broken/"] {
         assert_eq!(
             refused(repo.create_branch(bad, "HEAD", false).unwrap_err()),
             "bad_branch_name",
@@ -145,7 +141,7 @@ fn branches_maken_hernoemen_en_verwijderen() {
         "bad_commit"
     );
 
-    // Publiceren en op de remote hernoemen.
+    // Publish and rename on the remote.
     let up = repo.publish_branch("feature/team/y").unwrap();
     assert_eq!(up, "origin/feature/team/y");
     git(&work, &["switch", "-q", "main"]);
@@ -164,9 +160,9 @@ fn branches_maken_hernoemen_en_verwijderen() {
         "origin/feature/team/z"
     );
 
-    // Verwijderen: eerst zien wat alleen hier staat, daarna terugzetten kan met de oude tip.
+    // Delete: first see what exists only here, then restoring is possible with the old tip.
     git(&work, &["switch", "-q", "feature/team/x"]);
-    let only = commit(&work, "b.txt", "b\n", "alleen hier");
+    let only = commit(&work, "b.txt", "b\n", "only here");
     git(&work, &["switch", "-q", "main"]);
     let check = repo.delete_check("feature/team/x").unwrap();
     assert_eq!(
@@ -187,7 +183,7 @@ fn branches_maken_hernoemen_en_verwijderen() {
         "current_branch"
     );
 
-    // Ook op de remote verwijderen, en een remote branch los verwijderen.
+    // Also delete on the remote, and delete a remote branch on its own.
     repo.delete_branch("feature/team/z", true).unwrap();
     assert!(!git(&remote, &["branch", "--list"]).contains("feature/team/z"));
     repo.publish_branch("feature/team/x").unwrap();
@@ -196,7 +192,7 @@ fn branches_maken_hernoemen_en_verwijderen() {
     assert!(!git(&remote, &["branch", "--list"]).contains("feature/team/x"));
     assert_eq!(
         refused(
-            repo.delete_remote_branch("origin/bestaat-niet")
+            repo.delete_remote_branch("origin/does-not-exist")
                 .unwrap_err()
         ),
         "unknown_branch"
@@ -204,7 +200,7 @@ fn branches_maken_hernoemen_en_verwijderen() {
 }
 
 #[test]
-fn remotes_beheren() {
+fn manage_remotes() {
     let temp = Temp::new("remotes");
     let (_remote, _work, repo) = with_remote(&temp, "w");
     repo.add_remote("fork", "https://github.com/o/r.git")
@@ -217,7 +213,7 @@ fn remotes_beheren() {
         "remote_exists"
     );
     assert_eq!(
-        refused(repo.add_remote("lokaal", "/tmp/elders").unwrap_err()),
+        refused(repo.add_remote("local", "/tmp/elsewhere").unwrap_err()),
         "clone_url"
     );
     assert_eq!(
@@ -226,29 +222,29 @@ fn remotes_beheren() {
     );
     repo.set_remote_url("fork", "git@github.com:o/r.git")
         .unwrap();
-    repo.rename_remote("fork", "boven").unwrap();
+    repo.rename_remote("fork", "upper").unwrap();
     let remotes = repo.remote_urls().unwrap();
-    assert!(remotes.contains(&("boven".to_string(), "git@github.com:o/r.git".to_string())));
-    repo.remove_remote("boven").unwrap();
+    assert!(remotes.contains(&("upper".to_string(), "git@github.com:o/r.git".to_string())));
+    repo.remove_remote("upper").unwrap();
     assert_eq!(
-        refused(repo.remove_remote("boven").unwrap_err()),
+        refused(repo.remove_remote("upper").unwrap_err()),
         "unknown_remote"
     );
 }
 
 #[test]
-fn amend_en_force_push_met_lease() {
+fn amend_and_force_push_with_lease() {
     let temp = Temp::new("lease");
     let (remote, work, repo) = with_remote(&temp, "w");
-    commit(&work, "a.txt", "twee\n", "tweede");
+    commit(&work, "a.txt", "two\n", "second");
     git(&work, &["push", "-q"]);
     let (message, pushed) = repo.last_commit().unwrap();
-    assert_eq!((message.as_str(), pushed), ("tweede", true));
+    assert_eq!((message.as_str(), pushed), ("second", true));
 
-    // Amend van een gepushte commit: daarna lopen lokaal en remote uiteen.
+    // Amend of a pushed commit: afterwards local and remote diverge.
     write(&work, "c.txt", "c\n");
     repo.stage(&["c.txt"]).unwrap();
-    repo.amend("tweede, verbeterd").unwrap();
+    repo.amend("second, improved").unwrap();
     let state = repo.push_state().unwrap();
     assert!(state.needs_force);
     assert_eq!(
@@ -257,12 +253,12 @@ fn amend_en_force_push_met_lease() {
             .iter()
             .map(|c| c.subject.as_str())
             .collect::<Vec<_>>(),
-        ["tweede"]
+        ["second"]
     );
     let expected = state.expected.clone().unwrap();
 
-    // Iemand anders pusht intussen: de lease houdt de force-push tegen.
-    let other = temp.0.join("ander");
+    // Someone else pushes in the meantime: the lease stops the force push.
+    let other = temp.0.join("other");
     git(
         &temp.0,
         &[
@@ -272,37 +268,37 @@ fn amend_en_force_push_met_lease() {
             other.to_str().unwrap(),
         ],
     );
-    commit(&other, "d.txt", "d\n", "van iemand anders");
+    commit(&other, "d.txt", "d\n", "from someone else");
     git(&other, &["push", "-q"]);
     git(&work, &["fetch", "-q"]);
     assert_eq!(
         refused(repo.push_force_with_lease(&expected).unwrap_err()),
         "lease_changed"
     );
-    assert!(git(&remote, &["log", "--format=%s", "main"]).contains("van iemand anders"));
+    assert!(git(&remote, &["log", "--format=%s", "main"]).contains("from someone else"));
 
-    // Met de stand die de gebruiker nu ziet lukt het wel.
+    // With the state the user sees now it does succeed.
     let fresh = repo.push_state().unwrap().expected.unwrap();
     repo.push_force_with_lease(&fresh).unwrap();
     assert_eq!(
         git(&remote, &["log", "-1", "--format=%s", "main"]),
-        "tweede, verbeterd"
+        "second, improved"
     );
     assert!(!repo.push_state().unwrap().needs_force);
     assert_eq!(refused(repo.amend("  ").unwrap_err()), "empty_message");
 }
 
 #[test]
-fn opzijzetten_en_weggooien_met_kopie() {
+fn stash_and_discard_with_copy() {
     let temp = Temp::new("stash");
     let work = temp.sub("w");
     let repo = init(&work);
-    commit(&work, "a.txt", "een\n", "eerste");
-    write(&work, "a.txt", "gewijzigd\n");
-    write(&work, "nieuw.txt", "nieuw\n");
+    commit(&work, "a.txt", "one\n", "first");
+    write(&work, "a.txt", "changed\n");
+    write(&work, "new.txt", "new\n");
     assert!(repo
         .stash_push(
-            "WIP: proef",
+            "WIP: trial",
             StashScope::All {
                 include_untracked: true,
                 keep_index: false
@@ -313,46 +309,44 @@ fn opzijzetten_en_weggooien_met_kopie() {
     let list = repo.stashes().unwrap();
     assert_eq!(list.len(), 1);
     assert!(
-        list[0].message.ends_with("WIP: proef"),
+        list[0].message.ends_with("WIP: trial"),
         "{}",
         list[0].message
     );
     assert!(
         !repo
             .stash_push(
-                "leeg",
+                "empty",
                 StashScope::All {
                     include_untracked: true,
                     keep_index: false
                 }
             )
             .unwrap(),
-        "niets om op te slaan"
+        "nothing to save"
     );
-    // Een verouderde verwijzing wordt geweigerd.
+    // An outdated reference is refused.
     assert_eq!(
         refused(repo.stash_pop(0, &"0".repeat(40)).unwrap_err()),
         "stash_moved"
     );
     assert_eq!(repo.stash_pop(0, &list[0].id).unwrap(), Outcome::Done);
-    assert_eq!(read(&work, "a.txt"), "gewijzigd\n");
-    assert!(work.join("nieuw.txt").exists());
+    assert_eq!(read(&work, "a.txt"), "changed\n");
+    assert!(work.join("new.txt").exists());
 
-    // Weggooien van één bestand, ook een nieuw bestand; de kopie staat in de lijst.
-    repo.discard(&["a.txt", "nieuw.txt"]).unwrap();
-    assert_eq!(read(&work, "a.txt"), "een\n");
-    assert!(!work.join("nieuw.txt").exists());
+    // Discarding one file, including a new file; the copy is in the list.
+    repo.discard(&["a.txt", "new.txt"]).unwrap();
+    assert_eq!(read(&work, "a.txt"), "one\n");
+    assert!(!work.join("new.txt").exists());
     let list = repo.stashes().unwrap();
     assert!(
-        list[0]
-            .message
-            .contains("Discarded by Tak: a.txt, nieuw.txt"),
+        list[0].message.contains("Discarded by Tak: a.txt, new.txt"),
         "{}",
         list[0].message
     );
     repo.stash_pop(0, &list[0].id).unwrap();
-    assert_eq!(read(&work, "a.txt"), "gewijzigd\n");
-    // Alles weggooien, en de kopie weer weggooien.
+    assert_eq!(read(&work, "a.txt"), "changed\n");
+    // Discard everything, and discard the copy again.
     repo.discard_all().unwrap();
     assert!(repo.status().unwrap().changes.is_empty());
     let list = repo.stashes().unwrap();
@@ -360,42 +354,42 @@ fn opzijzetten_en_weggooien_met_kopie() {
     assert!(repo.stashes().unwrap().is_empty());
     assert_eq!(refused(repo.discard_all().unwrap_err()), "nothing_to_save");
     assert_eq!(
-        refused(repo.discard(&["../buiten"]).unwrap_err()),
+        refused(repo.discard(&["../outside"]).unwrap_err()),
         "bad_path"
     );
 }
 
 #[test]
-fn stagen_unstagen_en_weggooien_per_regel() {
-    let temp = Temp::new("regels");
+fn stage_unstage_and_discard_per_line() {
+    let temp = Temp::new("lines");
     let work = temp.sub("w");
     let repo = init(&work);
-    commit(&work, "a.txt", "een\ntwee\ndrie\nvier\n", "eerste");
-    write(&work, "a.txt", "een\n2\ndrie\n4\n");
+    commit(&work, "a.txt", "one\ntwo\nthree\nfour\n", "first");
+    write(&work, "a.txt", "one\n2\nthree\n4\n");
     let view = repo.diff_view("a.txt", false).unwrap();
-    // 0 kop, 1 een, 2 -twee, 3 +2, 4 drie, 5 -vier, 6 +4
+    // 0 header, 1 one, 2 -two, 3 +2, 4 three, 5 -four, 6 +4
     let texts: Vec<_> = view.lines.iter().map(|l| l.text.as_str()).collect();
-    assert_eq!(texts[1..], ["een", "twee", "2", "drie", "vier", "4"]);
+    assert_eq!(texts[1..], ["one", "two", "2", "three", "four", "4"]);
 
     repo.stage_lines("a.txt", &[2, 3]).unwrap();
-    assert_eq!(git(&work, &["show", ":a.txt"]), "een\n2\ndrie\nvier");
+    assert_eq!(git(&work, &["show", ":a.txt"]), "one\n2\nthree\nfour");
     let staged = repo.diff_view("a.txt", true).unwrap();
     assert_eq!((staged.added, staged.removed), (1, 1));
     let unstaged = repo.diff_view("a.txt", false).unwrap();
     assert_eq!((unstaged.added, unstaged.removed), (1, 1));
 
-    // Unstagen vanuit de gestagede diff: alleen de toegevoegde regel terug.
+    // Unstage from the staged diff: only the added line goes back.
     repo.unstage_lines("a.txt", &[2, 3]).unwrap();
-    assert_eq!(git(&work, &["show", ":a.txt"]), "een\ntwee\ndrie\nvier");
+    assert_eq!(git(&work, &["show", ":a.txt"]), "one\ntwo\nthree\nfour");
     assert_eq!(
         read(&work, "a.txt"),
-        "een\n2\ndrie\n4\n",
-        "de werkmap blijft staan"
+        "one\n2\nthree\n4\n",
+        "the working tree stays"
     );
 
-    // Weggooien van één blok uit de werkmap; de kopie staat in de lijst.
+    // Discard one hunk from the working tree; the copy is in the list.
     repo.discard_lines("a.txt", &[5, 6]).unwrap();
-    assert_eq!(read(&work, "a.txt"), "een\n2\ndrie\nvier\n");
+    assert_eq!(read(&work, "a.txt"), "one\n2\nthree\nfour\n");
     assert!(repo.stashes().unwrap()[0]
         .message
         .contains("lines in a.txt"));
@@ -404,16 +398,16 @@ fn stagen_unstagen_en_weggooien_per_regel() {
         "nothing_selected"
     );
 
-    // Een nieuw bestand: alleen de gekozen regels in de index.
+    // A new file: only the selected lines in the index.
     write(&work, "n.txt", "x\ny\nz\n");
     let view = repo.diff_view("n.txt", false).unwrap();
     assert_eq!(view.lines.len(), 4);
     repo.stage_lines("n.txt", &[1, 3]).unwrap();
     assert_eq!(git(&work, &["show", ":n.txt"]), "x\nz");
-    // Binair bestand kan alleen in zijn geheel.
+    // A binary file is all or nothing.
     std::fs::write(work.join("b.bin"), [0u8, 1, 2, 3]).unwrap();
     git(&work, &["add", "b.bin"]);
-    git(&work, &["commit", "-q", "-m", "binair"]);
+    git(&work, &["commit", "-q", "-m", "binary"]);
     std::fs::write(work.join("b.bin"), [0u8, 9, 9, 9]).unwrap();
     assert_eq!(
         refused(repo.stage_lines("b.bin", &[1]).unwrap_err()),
@@ -422,26 +416,26 @@ fn stagen_unstagen_en_weggooien_per_regel() {
 }
 
 #[test]
-fn reset_cherry_pick_en_revert() {
+fn reset_cherry_pick_and_revert() {
     let temp = Temp::new("reset");
     let (_remote, work, repo) = with_remote(&temp, "w");
     let first = git(&work, &["rev-parse", "HEAD"]);
-    commit(&work, "a.txt", "twee\n", "tweede");
+    commit(&work, "a.txt", "two\n", "second");
     git(&work, &["push", "-q"]);
-    let third = commit(&work, "b.txt", "b\n", "derde");
+    let third = commit(&work, "b.txt", "b\n", "third");
 
     let check = repo.reset_check(&first).unwrap();
     assert_eq!(check.removed.len(), 2);
-    assert_eq!(check.pushed, 1, "tweede is gepusht, derde niet");
+    assert_eq!(check.pushed, 1, "second is pushed, third is not");
     assert!(!check.dirty);
 
-    // Harde reset met lokale wijzigingen: die gaan eerst opzij.
-    write(&work, "a.txt", "lokaal\n");
+    // Hard reset with local changes: they are stashed first.
+    write(&work, "a.txt", "local\n");
     repo.reset(&first, ResetMode::Hard).unwrap();
-    assert_eq!(read(&work, "a.txt"), "een\n");
+    assert_eq!(read(&work, "a.txt"), "one\n");
     assert!(repo.stashes().unwrap()[0].message.contains("before reset"));
 
-    // Cherry-pick zonder conflict, revert, en een cherry-pick met conflict die je afbreekt.
+    // Cherry-pick without conflict, revert, and a cherry-pick with a conflict that you abort.
     assert!(repo.pick_check(&third, false).unwrap().is_empty());
     assert_eq!(repo.cherry_pick(&third).unwrap(), Outcome::Done);
     assert_eq!(read(&work, "b.txt"), "b\n");
@@ -450,8 +444,8 @@ fn reset_cherry_pick_en_revert() {
     assert!(!work.join("b.txt").exists());
 
     let side = {
-        git(&work, &["switch", "-q", "-c", "zij", &first]);
-        let id = commit(&work, "a.txt", "zij\n", "zij");
+        git(&work, &["switch", "-q", "-c", "side", &first]);
+        let id = commit(&work, "a.txt", "side\n", "side");
         git(&work, &["switch", "-q", "main"]);
         id
     };
@@ -477,37 +471,37 @@ fn reset_cherry_pick_en_revert() {
 }
 
 #[test]
-fn mergen_met_conflict_en_oplossen() {
+fn merge_with_conflict_and_resolve() {
     let temp = Temp::new("merge");
     let work = temp.sub("w");
     let repo = init(&work);
-    commit(&work, "a.txt", "begin\nmidden\neind\n", "basis");
-    commit(&work, "weg.txt", "x\n", "weg");
-    git(&work, &["switch", "-q", "-c", "zij"]);
-    commit(&work, "a.txt", "begin\nzij\neind\n", "zij midden");
-    write(&work, "weg.txt", "aangepast\n");
-    git(&work, &["commit", "-q", "-am", "zij past weg aan"]);
+    commit(&work, "a.txt", "begin\nmiddle\nend\n", "base");
+    commit(&work, "gone.txt", "x\n", "gone");
+    git(&work, &["switch", "-q", "-c", "side"]);
+    commit(&work, "a.txt", "begin\nside\nend\n", "side middle");
+    write(&work, "gone.txt", "adjusted\n");
+    git(&work, &["commit", "-q", "-am", "side adjusts gone"]);
     git(&work, &["switch", "-q", "main"]);
-    commit(&work, "a.txt", "begin\nmain\neind\n", "main midden");
-    git(&work, &["rm", "-q", "weg.txt"]);
-    git(&work, &["commit", "-q", "-m", "main verwijdert weg"]);
+    commit(&work, "a.txt", "begin\nmain\nend\n", "main middle");
+    git(&work, &["rm", "-q", "gone.txt"]);
+    git(&work, &["commit", "-q", "-m", "main deletes gone"]);
 
-    let check = repo.merge_check("zij").unwrap();
+    let check = repo.merge_check("side").unwrap();
     assert_eq!(
         (check.incoming, check.outgoing, check.fast_forward),
         (2, 2, false)
     );
-    assert_eq!(check.conflicts, ["a.txt", "weg.txt"]);
+    assert_eq!(check.conflicts, ["a.txt", "gone.txt"]);
 
-    let outcome = repo.merge("zij").unwrap();
+    let outcome = repo.merge("side").unwrap();
     assert_eq!(
         outcome,
-        Outcome::Conflicts(vec!["a.txt".into(), "weg.txt".into()])
+        Outcome::Conflicts(vec!["a.txt".into(), "gone.txt".into()])
     );
     let op = repo.operation().unwrap().unwrap();
     assert_eq!(op.kind, OperationKind::Merge);
     assert!(
-        op.message.starts_with("Merge branch 'zij'"),
+        op.message.starts_with("Merge branch 'side'"),
         "{}",
         op.message
     );
@@ -516,7 +510,7 @@ fn mergen_met_conflict_en_oplossen() {
         "unresolved_conflicts"
     );
 
-    // Tekstconflict: per blok kiezen.
+    // Text conflict: choose per hunk.
     let file = repo.conflict_file("a.txt").unwrap();
     let blocks: Vec<_> = file
         .segments
@@ -532,10 +526,10 @@ fn mergen_met_conflict_en_oplossen() {
             theirs_label,
             ..
         } => {
-            assert_eq!((ours.as_str(), theirs.as_str()), ("main\n", "zij\n"));
+            assert_eq!((ours.as_str(), theirs.as_str()), ("main\n", "side\n"));
             assert_eq!(
                 (ours_label.as_str(), theirs_label.as_str()),
-                ("HEAD", "zij")
+                ("HEAD", "side")
             );
         }
         _ => unreachable!(),
@@ -545,30 +539,30 @@ fn mergen_met_conflict_en_oplossen() {
         "conflict_choices"
     );
     repo.resolve_blocks("a.txt", &[Side::Both]).unwrap();
-    assert_eq!(read(&work, "a.txt"), "begin\nmain\nzij\neind\n");
+    assert_eq!(read(&work, "a.txt"), "begin\nmain\nside\nend\n");
 
-    // Aan één kant verwijderd: geen tekstblokken, wel een kant kiezen.
-    let gone = repo.conflict_file("weg.txt").unwrap();
+    // Deleted on one side: no text hunks, but a side can be chosen.
+    let gone = repo.conflict_file("gone.txt").unwrap();
     assert!(gone.segments.is_empty());
     assert!(!gone.has_ours && gone.has_theirs);
-    repo.resolve_side("weg.txt", Side::Ours).unwrap();
-    assert!(!work.join("weg.txt").exists());
+    repo.resolve_side("gone.txt", Side::Ours).unwrap();
+    assert!(!work.join("gone.txt").exists());
 
     assert_eq!(repo.continue_operation().unwrap(), Outcome::Done);
     assert!(repo.operation().unwrap().is_none());
     assert_eq!(
         git(&work, &["log", "-1", "--format=%P"]).split(' ').count(),
         2,
-        "een mergecommit"
+        "a merge commit"
     );
 }
 
 #[test]
-fn rebasen_met_conflict_per_stap() {
+fn rebase_with_conflict_per_step() {
     let temp = Temp::new("rebase");
     let work = temp.sub("w");
     let repo = init(&work);
-    commit(&work, "a.txt", "a\n", "basis");
+    commit(&work, "a.txt", "a\n", "base");
     git(&work, &["switch", "-q", "-c", "feature"]);
     commit(&work, "a.txt", "feature 1\n", "f1");
     commit(&work, "b.txt", "b\n", "f2");
@@ -585,7 +579,7 @@ fn rebasen_met_conflict_per_stap() {
     let op = repo.operation().unwrap().unwrap();
     assert_eq!(op.kind, OperationKind::Rebase);
     assert_eq!(op.step, Some((1, 2)));
-    // Bij een rebase is "ours" de basis (main) en "theirs" de eigen commit.
+    // In a rebase "ours" is the base (main) and "theirs" is the own commit.
     repo.resolve_side("a.txt", Side::Theirs).unwrap();
     assert_eq!(read(&work, "a.txt"), "feature 1\n");
     assert_eq!(repo.continue_operation().unwrap(), Outcome::Done);
@@ -593,25 +587,25 @@ fn rebasen_met_conflict_per_stap() {
     let subjects = git(&work, &["log", "--format=%s"]);
     assert_eq!(
         subjects.lines().collect::<Vec<_>>(),
-        ["f2", "f1", "m1", "basis"]
+        ["f2", "f1", "m1", "base"]
     );
 }
 
 #[test]
-fn controle_voor_verwijderen() {
-    let temp = Temp::new("weg");
+fn check_before_delete() {
+    let temp = Temp::new("gone");
     let (_remote, work, repo) = with_remote(&temp, "w");
     let check = repo.remove_check().unwrap();
     assert_eq!(
         (check.changes, check.unpushed.len(), check.stashes),
         (0, 0, 0)
     );
-    commit(&work, "a.txt", "twee\n", "niet gepusht");
-    git(&work, &["switch", "-q", "-c", "los"]);
-    commit(&work, "b.txt", "b\n", "ook niet");
+    commit(&work, "a.txt", "two\n", "not pushed");
+    git(&work, &["switch", "-q", "-c", "loose"]);
+    commit(&work, "b.txt", "b\n", "not either");
     write(&work, "c.txt", "c\n");
     repo.stash_push(
-        "bewaar",
+        "keep",
         StashScope::All {
             include_untracked: true,
             keep_index: false,
@@ -624,29 +618,29 @@ fn controle_voor_verwijderen() {
     assert_eq!(check.stashes, 1);
     assert_eq!(
         check.unpushed,
-        [("los".to_string(), 2), ("main".to_string(), 1)]
+        [("loose".to_string(), 2), ("main".to_string(), 1)]
     );
 }
 
 #[test]
-fn alleen_gestagede_wijzigingen_opzijzetten() {
+fn stash_only_staged_changes() {
     let temp = Temp::new("stash-staged");
     let work = temp.sub("w");
     let repo = init(&work);
-    commit(&work, "a.txt", "een\n", "eerste");
-    commit(&work, "b.txt", "twee\n", "tweede");
+    commit(&work, "a.txt", "one\n", "first");
+    commit(&work, "b.txt", "two\n", "second");
     write(&work, "a.txt", "gestaged\n");
-    write(&work, "b.txt", "niet gestaged\n");
+    write(&work, "b.txt", "not staged\n");
     assert!(
         !repo
-            .stash_push("niets gestaged", StashScope::Staged)
+            .stash_push("nothing staged", StashScope::Staged)
             .unwrap(),
-        "zonder gestagede wijzigingen gebeurt er niets"
+        "without staged changes nothing happens"
     );
     repo.stage(&["a.txt"]).unwrap();
-    assert!(repo.stash_push("alleen a", StashScope::Staged).unwrap());
-    assert_eq!(read(&work, "a.txt"), "een\n");
-    assert_eq!(read(&work, "b.txt"), "niet gestaged\n");
+    assert!(repo.stash_push("only a", StashScope::Staged).unwrap());
+    assert_eq!(read(&work, "a.txt"), "one\n");
+    assert_eq!(read(&work, "b.txt"), "not staged\n");
     let changes = repo.status().unwrap().changes;
     assert_eq!(changes.len(), 1);
     assert_eq!(changes[0].path, "b.txt");

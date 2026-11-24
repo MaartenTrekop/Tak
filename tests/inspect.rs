@@ -1,4 +1,4 @@
-//! Commitdetails, zoeken, bestandshistorie en blame tegen een echte, tijdelijke repository.
+//! Commit details, search, file history and blame against a real, temporary repository.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -22,7 +22,7 @@ impl Drop for Temp {
     }
 }
 
-/// Voert git uit met een vaste auteur en een vast tijdstip, zodat de volgorde vastligt.
+/// Runs git with a fixed author and a fixed time, so the order is deterministic.
 fn git_at(dir: &Path, author: &str, time: i64, args: &[&str]) -> String {
     let date = format!("@{time} +0100");
     let out = Command::new("git")
@@ -67,22 +67,22 @@ struct Ids {
     loose: String,
 }
 
-/// main: eerste → tweede (Sanne, met binair bestand) → hernoeming → merge van 'zijtak' (Daan).
-/// 'los' heeft een commit die nergens gemerged is.
+/// main: first → second (Sanne, with a binary file) → rename → merge of 'side' (Daan).
+/// 'loose' has a commit that is not merged anywhere.
 fn build(dir: &Path) -> Ids {
     let t = 1_800_000_000;
     git_at(dir, "Test", t, &["init", "-q", "-b", "main"]);
-    write(dir, "a.txt", b"een\ntwee\ndrie\n");
+    write(dir, "a.txt", b"one\ntwo\nthree\n");
     write(
         dir,
         "src/b.rs",
         b"fn b() {}\nfn c() {}\nfn d() {}\nfn e() {}\n",
     );
     git_at(dir, "Test", t, &["add", "."]);
-    git_at(dir, "Test", t, &["commit", "-q", "-m", "eerste opzet"]);
+    git_at(dir, "Test", t, &["commit", "-q", "-m", "initial setup"]);
     let first = git_at(dir, "Test", t, &["rev-parse", "HEAD"]);
 
-    write(dir, "a.txt", b"een\n2\ndrie\nvier\n");
+    write(dir, "a.txt", b"one\n2\nthree\nfour\n");
     write(dir, "logo.png", &[0x89, b'P', b'N', b'G', 0, 1, 2, 3]);
     git_at(dir, "Sanne", t + 60, &["add", "."]);
     git_at(
@@ -93,9 +93,9 @@ fn build(dir: &Path) -> Ids {
             "commit",
             "-q",
             "-m",
-            "Status tonen",
+            "Show status",
             "-m",
-            "Langere uitleg\nover twee regels.",
+            "Longer explanation\nacross two lines.",
         ],
     );
     let second = git_at(dir, "Test", t, &["rev-parse", "HEAD"]);
@@ -108,22 +108,22 @@ fn build(dir: &Path) -> Ids {
         b"fn b() {}\nfn c() {}\nfn d() {}\nfn e() {}\nfn f() {}\n",
     );
     git_at(dir, "Test", t + 120, &["add", "."]);
-    git_at(dir, "Test", t + 120, &["commit", "-q", "-m", "b naar lib"]);
+    git_at(dir, "Test", t + 120, &["commit", "-q", "-m", "b to lib"]);
     let rename = git_at(dir, "Test", t, &["rev-parse", "HEAD"]);
 
     git_at(
         dir,
         "Test",
         t + 180,
-        &["switch", "-q", "-c", "zijtak", &first],
+        &["switch", "-q", "-c", "side", &first],
     );
-    write(dir, "rente.rs", b"pub fn rente() -> f64 { 0.04 }\n");
+    write(dir, "interest.rs", b"pub fn interest() -> f64 { 0.04 }\n");
     git_at(dir, "Daan", t + 180, &["add", "."]);
     git_at(
         dir,
         "Daan",
         t + 180,
-        &["commit", "-q", "-m", "Rente berekenen"],
+        &["commit", "-q", "-m", "Calculate interest"],
     );
     let side = git_at(dir, "Test", t, &["rev-parse", "HEAD"]);
     git_at(dir, "Test", t + 240, &["switch", "-q", "main"]);
@@ -131,14 +131,14 @@ fn build(dir: &Path) -> Ids {
         dir,
         "Test",
         t + 240,
-        &["merge", "-q", "--no-ff", "-m", "zijtak mergen", "zijtak"],
+        &["merge", "-q", "--no-ff", "-m", "merge side branch", "side"],
     );
     let merge = git_at(dir, "Test", t, &["rev-parse", "HEAD"]);
 
-    git_at(dir, "Test", t + 300, &["switch", "-q", "-c", "los"]);
-    write(dir, "proef.txt", b"proef\n");
+    git_at(dir, "Test", t + 300, &["switch", "-q", "-c", "loose"]);
+    write(dir, "trial.txt", b"trial\n");
     git_at(dir, "Test", t + 300, &["add", "."]);
-    git_at(dir, "Test", t + 300, &["commit", "-q", "-m", "Losse proef"]);
+    git_at(dir, "Test", t + 300, &["commit", "-q", "-m", "Loose trial"]);
     let loose = git_at(dir, "Test", t, &["rev-parse", "HEAD"]);
     git_at(dir, "Test", t + 300, &["switch", "-q", "main"]);
     git_at(dir, "Test", t + 300, &["tag", "v1.0", &merge]);
@@ -153,15 +153,15 @@ fn build(dir: &Path) -> Ids {
 }
 
 #[test]
-fn details_van_commits() {
+fn commit_details_of_commits() {
     let temp = Temp::new("details");
     let ids = build(&temp.0);
     let repo = Repo::open(&temp.0).unwrap();
 
-    // De allereerste commit: alles nieuw, vergeleken met een lege boom.
+    // The very first commit: everything new, compared to an empty tree.
     let first = repo.commit_details(&ids.first).unwrap();
     assert!(first.parents.is_empty());
-    assert_eq!(first.subject, "eerste opzet");
+    assert_eq!(first.subject, "initial setup");
     let paths: Vec<_> = first
         .files
         .iter()
@@ -175,13 +175,13 @@ fn details_van_commits() {
         ]
     );
 
-    // Een korte hash werkt ook; bericht, auteur, e-mail, tijd en een binair bestand.
+    // A short hash works too; message, author, email, time and a binary file.
     let second = repo.commit_details(&ids.second[..8]).unwrap();
     assert_eq!(second.id, ids.second);
     assert_eq!(second.author, "Sanne");
     assert_eq!(second.email, "sanne@example.invalid");
     assert_eq!(second.time, 1_800_000_060);
-    assert_eq!(second.body, "Langere uitleg\nover twee regels.");
+    assert_eq!(second.body, "Longer explanation\nacross two lines.");
     assert_eq!(second.parents, std::slice::from_ref(&ids.first));
     let a = second.files.iter().find(|f| f.path == "a.txt").unwrap();
     assert_eq!(
@@ -191,7 +191,7 @@ fn details_van_commits() {
     let logo = second.files.iter().find(|f| f.path == "logo.png").unwrap();
     assert_eq!((logo.status, logo.added), (FileStatus::Added, None));
 
-    // Een hernoeming houdt het oude pad bij.
+    // A rename keeps track of the old path.
     let rename = repo.commit_details(&ids.rename).unwrap();
     assert_eq!(rename.files.len(), 1);
     let moved = &rename.files[0];
@@ -200,7 +200,7 @@ fn details_van_commits() {
     assert_eq!(moved.old_path.as_deref(), Some("src/b.rs"));
     assert_eq!((moved.added, moved.removed), (Some(1), Some(0)));
 
-    // Een merge: wat hij binnenhaalde ten opzichte van de eerste ouder; tags en HEAD.
+    // A merge: what it brought in compared to the first parent; tags and HEAD.
     let merge = repo.commit_details(&ids.merge).unwrap();
     assert_eq!(merge.parents.len(), 2);
     assert_eq!(
@@ -209,7 +209,7 @@ fn details_van_commits() {
             .iter()
             .map(|f| f.path.as_str())
             .collect::<Vec<_>>(),
-        ["rente.rs"]
+        ["interest.rs"]
     );
     assert_eq!(merge.tags, ["v1.0"]);
     assert!(merge.is_head);
@@ -217,7 +217,7 @@ fn details_van_commits() {
 }
 
 #[test]
-fn diff_van_een_bestand_in_een_commit() {
+fn diff_of_a_file_in_a_commit() {
     let temp = Temp::new("diff");
     let ids = build(&temp.0);
     let repo = Repo::open(&temp.0).unwrap();
@@ -229,18 +229,18 @@ fn diff_van_een_bestand_in_een_commit() {
         .map(|l| (l.kind, l.text.as_str()))
         .collect();
     assert_eq!(changes[0].0, LineKind::Hunk);
-    assert!(changes.contains(&(LineKind::Removed, "twee")));
+    assert!(changes.contains(&(LineKind::Removed, "two")));
     assert!(changes.contains(&(LineKind::Added, "2")));
-    assert!(changes.contains(&(LineKind::Added, "vier")));
-    // Eerste commit tegen de lege boom.
+    assert!(changes.contains(&(LineKind::Added, "four")));
+    // First commit against the empty tree.
     let root = repo.commit_diff(&ids.first, "a.txt", None).unwrap();
     assert_eq!(root.added, 3);
-    // Hernoeming met het oude pad: alleen de nieuwe regel, niet het hele bestand.
+    // Rename with the old path: only the new line, not the whole file.
     let moved = repo
         .commit_diff(&ids.rename, "src/lib/b.rs", Some("src/b.rs"))
         .unwrap();
     assert_eq!((moved.added, moved.removed), (1, 0));
-    // Binair bestand.
+    // Binary file.
     assert!(
         repo.commit_diff(&ids.second, "logo.png", None)
             .unwrap()
@@ -249,8 +249,8 @@ fn diff_van_een_bestand_in_een_commit() {
 }
 
 #[test]
-fn zoeken() {
-    let temp = Temp::new("zoeken");
+fn search_history() {
+    let temp = Temp::new("search");
     let ids = build(&temp.0);
     let repo = Repo::open(&temp.0).unwrap();
     let found = |q: &str, field: SearchField, all: bool| -> Vec<String> {
@@ -260,33 +260,33 @@ fn zoeken() {
             .map(|c| c.subject)
             .collect()
     };
-    // Bericht, ongeacht hoofdletters; ook gemergede commits van een andere branch.
+    // Message, case-insensitive; also merged commits from another branch.
     assert_eq!(
-        found("RENTE", SearchField::Message, false),
-        ["Rente berekenen"]
+        found("INTEREST", SearchField::Message, false),
+        ["Calculate interest"]
     );
-    // Een commit die alleen op een andere branch staat: alleen met alle branches.
-    assert!(found("losse", SearchField::Message, false).is_empty());
-    assert_eq!(found("losse", SearchField::Message, true), ["Losse proef"]);
-    // Auteur.
+    // A commit that only exists on another branch: only with all branches.
+    assert!(found("loose", SearchField::Message, false).is_empty());
+    assert_eq!(found("loose", SearchField::Message, true), ["Loose trial"]);
+    // Author.
     assert_eq!(
         found("daan", SearchField::Author, false),
-        ["Rente berekenen"]
+        ["Calculate interest"]
     );
-    // Bestand, ook in een map en van voor de hernoeming.
+    // File, also inside a directory and from before the rename.
     assert_eq!(
         found("b.rs", SearchField::File, false),
-        ["b naar lib", "eerste opzet"]
+        ["b to lib", "initial setup"]
     );
-    assert_eq!(found("lib", SearchField::File, false), ["b naar lib"]);
-    // Alles: auteur Sanne, nieuwste eerst, zonder dubbele.
-    assert_eq!(found("sanne", SearchField::All, false), ["Status tonen"]);
+    assert_eq!(found("lib", SearchField::File, false), ["b to lib"]);
+    // All: author Sanne, newest first, without duplicates.
+    assert_eq!(found("sanne", SearchField::All, false), ["Show status"]);
     let all = found("e", SearchField::All, true);
     let mut unique = all.clone();
     unique.dedup();
     assert_eq!(all, unique);
-    assert_eq!(all.first().map(String::as_str), Some("Losse proef"));
-    // Tekens die in een patroon iets betekenen zijn gewone tekens.
+    assert_eq!(all.first().map(String::as_str), Some("Loose trial"));
+    // Characters that mean something in a pattern are plain characters.
     assert!(found("a*[", SearchField::All, true).is_empty());
     assert!(found("(", SearchField::Message, true).is_empty());
     assert_eq!(
@@ -299,8 +299,8 @@ fn zoeken() {
 }
 
 #[test]
-fn historie_van_een_bestand_over_een_hernoeming() {
-    let temp = Temp::new("historie");
+fn file_history_across_a_rename() {
+    let temp = Temp::new("history");
     let ids = build(&temp.0);
     let repo = Repo::open(&temp.0).unwrap();
     let history = repo.file_history("src/lib/b.rs", 100).unwrap();
@@ -332,16 +332,16 @@ fn historie_van_een_bestand_over_een_hernoeming() {
         a.iter()
             .map(|h| h.commit.subject.as_str())
             .collect::<Vec<_>>(),
-        ["Status tonen", "eerste opzet"]
+        ["Show status", "initial setup"]
     );
     assert_eq!(
-        repo.file_history("../buiten", 10).unwrap_err().code(),
+        repo.file_history("../outside", 10).unwrap_err().code(),
         "bad_path"
     );
 }
 
 #[test]
-fn blame_per_regel() {
+fn blame_per_line() {
     let temp = Temp::new("blame");
     let ids = build(&temp.0);
     let repo = Repo::open(&temp.0).unwrap();
@@ -354,20 +354,20 @@ fn blame_per_regel() {
     assert_eq!(
         lines,
         [
-            (1, ids.first.as_str(), "een"),
+            (1, ids.first.as_str(), "one"),
             (2, ids.second.as_str(), "2"),
-            (3, ids.first.as_str(), "drie"),
-            (4, ids.second.as_str(), "vier"),
+            (3, ids.first.as_str(), "three"),
+            (4, ids.second.as_str(), "four"),
         ]
     );
     assert_eq!(blame.commits.len(), 2);
     let sanne = blame.commits.iter().find(|c| c.id == ids.second).unwrap();
     assert_eq!(
         (sanne.author.as_str(), sanne.time, sanne.summary.as_str()),
-        ("Sanne", 1_800_000_060, "Status tonen")
+        ("Sanne", 1_800_000_060, "Show status")
     );
     assert!(!sanne.uncommitted);
-    assert!(repo.blame("bestaat-niet.txt").is_err());
+    assert!(repo.blame("does-not-exist.txt").is_err());
     assert_eq!(repo.blame("/etc/passwd").unwrap_err().code(), "bad_path");
     assert_eq!(
         repo.commit_details("HEAD").unwrap_err().code(),

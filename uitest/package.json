@@ -2,7 +2,7 @@
   "name": "tak-uitest",
   "private": true,
   "version": "0.0.0",
-  "description": "Rooktest van het scherm, met een nagebootste Rust-kant",
+  "description": "Smoke test of the UI, with a fake Rust side",
   "type": "module",
   "scripts": {
     "test": "node smoke.mjs"

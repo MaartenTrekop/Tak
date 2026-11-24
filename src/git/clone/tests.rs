@@ -9,7 +9,7 @@ fn temp(name: &str) -> PathBuf {
 }
 
 #[test]
-fn alleen_https_en_ssh() {
+fn only_https_and_ssh() {
     for ok in [
         "https://github.com/o/r.git",
         "ssh://git@github.com/o/r.git",
@@ -34,7 +34,7 @@ fn alleen_https_en_ssh() {
 }
 
 #[test]
-fn veilige_mapnamen() {
+fn safe_directory_names() {
     for ok in ["git-client-rust", "Repo_2", "a.b"] {
         assert!(clone_name_allowed(ok), "{ok}");
     }
@@ -46,8 +46,8 @@ fn veilige_mapnamen() {
 }
 
 #[test]
-fn kloont_en_weigert_een_bestaande_map() {
-    let dir = temp("echt");
+fn clones_and_refuses_existing_directory() {
+    let dir = temp("real");
     let source = dir.join("bron");
     std::fs::create_dir_all(&source).unwrap();
     run_in(&source, &["init", "--quiet", "-b", "main"]).unwrap();
@@ -63,26 +63,26 @@ fn kloont_en_weigert_een_bestaande_map() {
             "commit",
             "--quiet",
             "-m",
-            "eerste",
+            "first",
         ],
     )
     .unwrap();
     let url = source.to_str().unwrap();
-    // Een lokaal pad mag niet via de openbare functie.
+    // A local path is not allowed through the public function.
     assert!(matches!(
-        clone(url, &dir, "kopie", &[]),
+        clone(url, &dir, "copy", &[]),
         Err(GitError::Refused(Refusal::CloneUrl))
     ));
-    let repo = clone_to(url, &dir, "kopie", &["core.autocrlf=false".to_string()]).unwrap();
+    let repo = clone_to(url, &dir, "copy", &["core.autocrlf=false".to_string()]).unwrap();
     assert_eq!(
         std::fs::read_to_string(repo.root().join("a.txt")).unwrap(),
         "hallo"
     );
-    let again = clone_to(url, &dir, "kopie", &[]).unwrap_err();
+    let again = clone_to(url, &dir, "copy", &[]).unwrap_err();
     assert_eq!(again.code(), "clone_target");
-    assert!(again.arg().unwrap().ends_with("kopie"));
+    assert!(again.arg().unwrap().ends_with("copy"));
     assert_eq!(
-        clone_to(url, &dir, "../uit", &[]).unwrap_err().code(),
+        clone_to(url, &dir, "../out", &[]).unwrap_err().code(),
         "clone_name"
     );
     let _ = std::fs::remove_dir_all(&dir);

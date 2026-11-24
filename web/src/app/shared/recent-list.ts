@@ -8,7 +8,7 @@ import { Manage } from '../dialogs/manage.service';
 import { baseName } from './format';
 import { Icon } from './icon';
 
-/// De recent geopende repositories van het account, met een knop om er een te verwijderen.
+/// The recently opened repositories of the account, with a button to remove one.
 @Component({
   selector: 'tak-recent-items',
   imports: [Icon],

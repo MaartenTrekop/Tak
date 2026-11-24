@@ -1,4 +1,4 @@
-// Gegevens van de Rust-kant (app/src). Veldnamen zoals serde ze stuurt (camelCase).
+// Data from the Rust side (app/src). Field names as serde sends them (camelCase).
 
 export type ChangeKindName = 'added' | 'modified' | 'deleted' | 'renamed' | 'copied' | 'typechanged' | 'untracked';
 

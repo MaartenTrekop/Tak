@@ -38,8 +38,8 @@ interface CfState {
   loadingFor: string | null;
 }
 
-/// Conflicten oplossen: per blok een kant kiezen, het hele bestand van één kant nemen,
-/// of zelf bewerken. Daarna de bewerking afronden of afbreken.
+/// Resolving conflicts: pick a side per hunk, take the whole file from one side,
+/// or edit it yourself. Then finish or abort the operation.
 @Injectable({ providedIn: 'root' })
 export class Conflicts extends Versioned<CfState> {
   private readonly store = inject(Store);

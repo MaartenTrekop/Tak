@@ -38,7 +38,7 @@ export interface RbInfo {
   base: string;
   tip: string;
   dirty: boolean;
-  commits: RbCommit[]; // nieuwste eerst
+  commits: RbCommit[]; // newest first
 }
 
 export interface RbRow {
@@ -70,9 +70,9 @@ export function subjectLine(message: string | null | undefined): string {
   return (message || '').split('\n')[0];
 }
 
-/// Commits opschonen (interactieve rebase). Het plan staat nieuwste eerst, zoals de historie.
-/// Naar git gaat het van oud naar nieuw. Elke wijziging in het plan speelt Tak (kort daarna)
-/// na; pas "Herschrijven" verandert iets.
+/// Cleaning up commits (interactive rebase). The plan is newest first, like the history.
+/// It goes to git from old to new. Tak simulates every change to the plan (shortly
+/// after); only "Rewrite" actually changes something.
 @Injectable({ providedIn: 'root' })
 export class Cleanup extends Versioned<RbState> {
   private readonly store = inject(Store);
@@ -92,7 +92,7 @@ export class Cleanup extends Versioned<RbState> {
 
   commit = (id: string): RbCommit | undefined => this.state().info?.commits.find((c) => c.id === id);
 
-  /// Zet fixup!- en squash!-commits direct boven hun commit, met de juiste keuze.
+  /// Puts fixup! and squash! commits right above their commit, with the right choice.
   private initialPlan(info: RbInfo): RbRow[] {
     const oldest = [...info.commits].reverse();
     const ids = new Set(oldest.map((c) => c.id));
@@ -106,7 +106,7 @@ export class Cleanup extends Versioned<RbState> {
     return rows.map(({ id, action, message }) => ({ id, action, message })).reverse();
   }
 
-  /// Samenvoegen kan alleen als er een commit onder staat die blijft.
+  /// Squashing is only possible if there is a commit below it that stays.
   private normalize(): void {
     let kept = false;
     const plan = this.raw.plan;
@@ -119,7 +119,7 @@ export class Cleanup extends Versioned<RbState> {
 
   private steps(): RbRow[] {
     const rb = this.raw;
-    // Groepen van oud naar nieuw: het bericht van een groep hoort bij de eerste commit.
+    // Groups from old to new: the message of a group belongs to the first commit.
     const steps = [...rb.plan].reverse().map((r) => ({
       id: r.id, action: r.action,
       message: r.action === 'reword' ? r.message ?? rb.info!.commits.find((c) => c.id === r.id)!.message : null,
@@ -245,7 +245,7 @@ export class Cleanup extends Versioned<RbState> {
     this.changed();
   }
 
-  /// Van oud naar nieuw: welke commit gaat waarin op.
+  /// From old to new: which commit is folded into which.
   groups = (): Record<string, string> => {
     const into: Record<string, string> = {};
     let head: string | null = null;
@@ -284,7 +284,7 @@ export class Cleanup extends Versioned<RbState> {
     }));
   }
 
-  /// Gestagede wijzigingen als fixup voor een oudere commit committen.
+  /// Commit staged changes as a fixup for an older commit.
   fixupFor(c: Pick<Commit, 'id' | 'shortId'>): Promise<void> {
     const t = this.i18n.t;
     return this.ui.act(t('Committing'), async () => {

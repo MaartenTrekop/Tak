@@ -1,21 +1,21 @@
-//! Alleen lezen: commitdetails, zoeken in de historie, bestandshistorie en blame.
+//! Read only: commit details, searching the history, file history and blame.
 
 use serde::Serialize;
 use tak::git::{FileStatus, SearchField};
 
 use super::{diff_dto, open, CmdResult, CommitDto, DiffDto};
 
-/// Hoeveel zoekresultaten of bestandscommits er maximaal komen.
+/// The maximum number of search results or file commits.
 const LIMIT: usize = 300;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FileChangeDto {
-    /// "added", "modified", "deleted", "renamed", "copied" of "typechanged"
+    /// "added", "modified", "deleted", "renamed", "copied" or "typechanged"
     status: &'static str,
     path: String,
     old_path: Option<String>,
-    /// `None` bij een binair bestand.
+    /// `None` for a binary file.
     added: Option<u32>,
     removed: Option<u32>,
 }
@@ -50,7 +50,7 @@ fn status_name(status: FileStatus) -> &'static str {
     }
 }
 
-/// Alles over één commit, met de gewijzigde bestanden.
+/// Everything about one commit, with the changed files.
 #[tauri::command(async)]
 pub fn commit_details(path: String, id: String) -> CmdResult<CommitDetailsDto> {
     let d = open(&path)?.commit_details(&id)?;
@@ -82,7 +82,7 @@ pub fn commit_details(path: String, id: String) -> CmdResult<CommitDetailsDto> {
     })
 }
 
-/// De wijzigingen in één bestand van een commit.
+/// The changes in one file of a commit.
 #[tauri::command(async)]
 pub fn commit_diff(
     path: String,
@@ -97,7 +97,7 @@ pub fn commit_diff(
     )?))
 }
 
-/// Een commit uit een zoekresultaat of bestandshistorie: zonder graph, één punt per rij.
+/// A commit from a search result or file history: no graph, one dot per row.
 fn flat(c: tak::git::Commit) -> CommitDto {
     CommitDto {
         short_id: c.short_id().to_string(),
@@ -115,7 +115,7 @@ fn flat(c: tak::git::Commit) -> CommitDto {
     }
 }
 
-/// Zoekt in de historie. `field` is "all", "message", "author" of "file".
+/// Searches the history. `field` is "all", "message", "author" or "file".
 #[tauri::command(async)]
 pub fn history_search(
     path: String,
@@ -146,7 +146,7 @@ pub struct FileCommitDto {
     removed: Option<u32>,
 }
 
-/// De commits die een bestand veranderden, ook van voor een hernoeming.
+/// The commits that changed a file, including from before a rename.
 #[tauri::command(async)]
 pub fn file_history(path: String, file: String) -> CmdResult<Vec<FileCommitDto>> {
     Ok(open(&path)?
@@ -189,7 +189,7 @@ pub struct BlameDto {
     truncated: bool,
 }
 
-/// Per regel van een bestand de commit die hem het laatst veranderde.
+/// For each line of a file the commit that last changed it.
 #[tauri::command(async)]
 pub fn blame(path: String, file: String) -> CmdResult<BlameDto> {
     let b = open(&path)?.blame(&file)?;

@@ -1,4 +1,4 @@
-//! Reset, cherry-pick en revert.
+//! Reset, cherry-pick and revert.
 
 use super::*;
 
@@ -30,8 +30,8 @@ impl Repo {
         })
     }
 
-    /// Zet de huidige branch op `target`. Bij een harde reset gaan lokale wijzigingen eerst
-    /// naar de opzijgezette wijzigingen.
+    /// Moves the current branch to `target`. With a hard reset local changes first
+    /// go to the stashed changes.
     pub fn reset(&self, target: &str, mode: ResetMode) -> Result<()> {
         check_rev(target)?;
         self.no_operation()?;
@@ -54,7 +54,7 @@ impl Repo {
         Ok(())
     }
 
-    // ------------------------------------------------------------- Cherry-pick en revert
+    // ------------------------------------------------------------- Cherry-pick and revert
 
     pub(in crate::git) fn parents_of(&self, rev: &str) -> Result<Vec<String>> {
         Ok(self
@@ -64,7 +64,7 @@ impl Repo {
             .collect())
     }
 
-    /// Bestanden met conflicten als `rev` op de huidige branch wordt overgenomen (of teruggedraaid).
+    /// Files with conflicts if `rev` is applied to (or reverted on) the current branch.
     pub fn pick_check(&self, rev: &str, revert: bool) -> Result<Vec<String>> {
         check_rev(rev)?;
         let parents = self.parents_of(rev)?;
@@ -94,7 +94,7 @@ impl Repo {
         Ok(())
     }
 
-    /// Voert een actie uit die kan stoppen op conflicten.
+    /// Runs an action that may stop on conflicts.
     pub(in crate::git) fn with_conflicts(&self, args: &[&str]) -> Result<Outcome> {
         match self.run(args) {
             Ok(_) => Ok(Outcome::Done),
@@ -109,7 +109,7 @@ impl Repo {
         }
     }
 
-    /// Neemt een commit over op de huidige branch. Bij een merge-commit telt de eerste ouder.
+    /// Applies a commit to the current branch. For a merge commit the first parent counts.
     pub fn cherry_pick(&self, rev: &str) -> Result<Outcome> {
         check_rev(rev)?;
         self.no_operation()?;
@@ -121,7 +121,7 @@ impl Repo {
         self.with_conflicts(&args)
     }
 
-    /// Maakt een commit die `rev` ongedaan maakt.
+    /// Creates a commit that undoes `rev`.
     pub fn revert(&self, rev: &str) -> Result<Outcome> {
         check_rev(rev)?;
         self.no_operation()?;

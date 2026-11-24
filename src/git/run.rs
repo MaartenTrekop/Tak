@@ -1,4 +1,4 @@
-//! Git uitvoeren: zonder shell, zonder prompts en met een vaste taal.
+//! Running git: without a shell, without prompts and with a fixed language.
 
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -9,12 +9,12 @@ pub(super) fn run_in(dir: &Path, args: &[&str]) -> Result<String> {
     run(Some(dir), args)
 }
 
-/// Voert git uit zonder repository, bijvoorbeeld voor `git config --file`.
+/// Runs git without a repository, for example for `git config --file`.
 pub(crate) fn run_plain(args: &[&str]) -> Result<String> {
     run(None, args)
 }
 
-/// Maakt van "sleutel bestaat niet" (foutcode `code`) een `None` in plaats van een fout.
+/// Turns "key does not exist" (exit code `code`) into `None` instead of an error.
 pub(crate) fn absent_on(code: i32, result: Result<String>) -> Result<Option<String>> {
     match result {
         Ok(out) => Ok(Some(out)),
@@ -23,13 +23,13 @@ pub(crate) fn absent_on(code: i32, result: Result<String>) -> Result<Option<Stri
     }
 }
 
-/// Voert git uit in een repository en stuurt `input` naar de standaardinvoer,
-/// bijvoorbeeld een patch voor `git apply`.
+/// Runs git in a repository and sends `input` to standard input,
+/// for example a patch for `git apply`.
 pub(crate) fn run_input(dir: &Path, args: &[&str], input: &[u8]) -> Result<String> {
     run_env_input(dir, args, &[], input)
 }
 
-/// Als `run_input`, met extra omgevingsvariabelen (bijvoorbeeld de auteur voor commit-tree).
+/// Like `run_input`, with extra environment variables (for example the author for commit-tree).
 pub(crate) fn run_env_input(
     dir: &Path,
     args: &[&str],
@@ -74,8 +74,8 @@ pub(crate) fn run_env_input(
 
 fn run(dir: Option<&Path>, args: &[&str]) -> Result<String> {
     let mut command = Command::new("git");
-    // Vanuit een programma met een venster zou Windows voor elke git-aanroep
-    // kort een zwart consolevenster tonen. Deze vlag voorkomt dat.
+    // From a program with a window, Windows would briefly show a black console
+    // window for every git call. This flag prevents that.
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -86,12 +86,12 @@ fn run(dir: Option<&Path>, args: &[&str]) -> Result<String> {
         command.arg("-C").arg(dir);
     }
     let output = command
-        // Paden met niet-ASCII-tekens ongewijzigd teruggeven in plaats van als \303\251.
+        // Return paths with non-ASCII characters unchanged instead of as \303\251.
         .args(["-c", "core.quotepath=false"])
         .args(args)
-        // Nooit op invoer wachten: een leeslaag mag niet blijven hangen op een wachtwoordvraag.
+        // Never wait for input: a read layer must not hang on a password prompt.
         .env("GIT_TERMINAL_PROMPT", "0")
-        // Vaste taal, zodat teksten als "ahead 2, behind 3" niet vertaald worden.
+        // Fixed language, so texts like "ahead 2, behind 3" are not translated.
         .env("LC_ALL", "C")
         .stdin(Stdio::null())
         .output()

@@ -1,9 +1,9 @@
-//! Merge en rebase, en de lopende bewerking.
+//! Merge and rebase, and the operation in progress.
 
 use super::*;
 
 impl Repo {
-    // ------------------------------------------------------------- Merge en rebase
+    // ------------------------------------------------------------- Merge and rebase
 
     pub(super) fn check_branch_ref(&self, name: &str) -> Result<()> {
         if self.branches()?.iter().any(|b| b.name == name) {
@@ -13,7 +13,7 @@ impl Repo {
         }
     }
 
-    /// Wat mergen of rebasen met `other` zou doen.
+    /// What merging or rebasing with `other` would do.
     pub fn merge_check(&self, other: &str) -> Result<MergeCheck> {
         self.check_branch_ref(other)?;
         let incoming = count(&self.run(&["rev-list", "--count", &format!("HEAD..{other}")])?);
@@ -64,7 +64,7 @@ impl Repo {
         ))
     }
 
-    /// De merge, rebase, cherry-pick of revert die loopt, als die er is.
+    /// The merge, rebase, cherry-pick or revert in progress, if any.
     pub fn operation(&self) -> Result<Option<Operation>> {
         let dir = self.git_dir()?;
         let first_line = |name: &str| {
@@ -125,8 +125,8 @@ impl Repo {
             .collect())
     }
 
-    /// Rondt de lopende actie af nadat alle conflicten zijn opgelost. Een rebase kan bij
-    /// de volgende commit weer op conflicten stoppen.
+    /// Finishes the action in progress after all conflicts are resolved. A rebase may
+    /// stop on conflicts again at the next commit.
     pub fn continue_operation(&self) -> Result<Outcome> {
         let op = self
             .operation()?
@@ -143,7 +143,7 @@ impl Repo {
         self.with_conflicts(&["-c", "core.editor=true", verb, "--continue"])
     }
 
-    /// Breekt de lopende actie af; alles staat daarna weer zoals ervoor.
+    /// Aborts the action in progress; afterwards everything is as it was before.
     pub fn abort_operation(&self) -> Result<()> {
         let op = self
             .operation()?

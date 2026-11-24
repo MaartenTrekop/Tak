@@ -28,7 +28,7 @@ import { keyText } from '../shared/shortcuts';
       <span id="busy" class="busy muted" role="status" aria-live="polite">{{ store.busy() ? store.busy() + '…' : '' }}</span>
     </div>
 
-    <!-- In het midden: welke repository open is, met ophalen ernaast. -->
+    <!-- In the middle: which repository is open, with fetch next to it. -->
     <div class="bar-mid">
       <div class="menu-wrap">
         <button type="button" id="repo-btn" class="btn" [attr.aria-expanded]="store.menu() === 'repo'" aria-controls="repo-menu" (click)="openRepoMenu()">

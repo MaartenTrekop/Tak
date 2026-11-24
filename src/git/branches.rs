@@ -1,8 +1,8 @@
-//! Parser voor `git for-each-ref` over lokale en remote branches.
+//! Parser for `git for-each-ref` over local and remote branches.
 
 use super::{GitError, Result};
 
-/// Velden gescheiden door het unit-separator-teken (0x1f), dat niet in refnamen kan voorkomen.
+/// Fields separated by the unit separator character (0x1f), which cannot appear in ref names.
 pub(super) const FORMAT: &str = "--format=%(refname)%1f%(objectname)%1f%(upstream:short)%1f%(upstream:track,nobracket)%1f%(HEAD)%1f%(committerdate:unix)%1f%(subject)";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -11,29 +11,29 @@ pub enum BranchKind {
     Remote,
 }
 
-/// Hoe een lokale branch staat ten opzichte van zijn upstream.
+/// How a local branch relates to its upstream.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Tracking {
-    /// Geen upstream ingesteld.
+    /// No upstream configured.
     None,
-    /// De upstream is ingesteld, maar bestaat niet meer op de remote.
+    /// The upstream is configured, but no longer exists on the remote.
     Gone,
-    /// Aantal commits vooruit en achter; (0, 0) betekent gelijk.
+    /// Number of commits ahead and behind; (0, 0) means in sync.
     Counts { ahead: u32, behind: u32 },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Branch {
-    /// Korte naam: `main` of `origin/main`.
+    /// Short name: `main` or `origin/main`.
     pub name: String,
     pub kind: BranchKind,
-    /// Commit waar de branch naar wijst.
+    /// Commit the branch points to.
     pub tip: String,
     pub upstream: Option<String>,
     pub tracking: Tracking,
-    /// Dit is de uitgecheckte branch.
+    /// This is the checked-out branch.
     pub is_head: bool,
-    /// Tijdstip van de laatste commit (seconden sinds 1970).
+    /// Time of the last commit (seconds since 1970).
     pub last_commit_time: i64,
     pub last_commit_subject: String,
 }
@@ -71,7 +71,7 @@ pub(super) fn parse(out: &str) -> Result<Vec<Branch>> {
         let (name, kind) = if let Some(n) = f[0].strip_prefix("refs/heads/") {
             (n, BranchKind::Local)
         } else if let Some(n) = f[0].strip_prefix("refs/remotes/") {
-            // origin/HEAD is een verwijzing naar de standaardbranch, geen eigen branch.
+            // origin/HEAD points to the default branch, it is not a branch of its own.
             if n.ends_with("/HEAD") {
                 continue;
             }

@@ -1,27 +1,27 @@
-//! Fouten van de git-laag en de redenen waarom Tak een actie weigert.
+//! Errors of the git layer and the reasons why Tak refuses an action.
 
 use std::fmt;
 
 #[derive(Debug)]
 pub enum GitError {
-    /// `git` kon niet gestart worden (niet geïnstalleerd of niet in PATH).
+    /// `git` could not be started (not installed or not in PATH).
     Spawn(std::io::Error),
-    /// `git` draaide, maar gaf een foutcode terug.
+    /// `git` ran, but returned a non-zero exit code.
     Failed {
         args: Vec<String>,
         code: Option<i32>,
         stderr: String,
-        /// Wat git op de standaarduitvoer schreef; soms staat daar het eigenlijke antwoord.
+        /// What git wrote to standard output; sometimes the actual answer is there.
         stdout: String,
     },
-    /// De uitvoer van `git` had een onverwachte vorm.
+    /// The output of `git` had an unexpected shape.
     Parse(String),
-    /// Tak voert de actie niet uit, bijvoorbeeld committen zonder gestagede bestanden.
+    /// Tak does not perform the action, for example committing without staged files.
     Refused(Refusal),
 }
 
-/// Waarom Tak een actie weigert. Elke reden heeft een vaste code, zodat het
-/// scherm de melding in de taal van de gebruiker kan tonen.
+/// Why Tak refuses an action. Each reason has a fixed code, so the
+/// UI can show the message in the user's language.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Refusal {
     NoRemote,
@@ -31,61 +31,61 @@ pub enum Refusal {
     NothingStaged,
     UnresolvedConflicts,
     UnknownBranch(String),
-    /// De mapnaam voor een kloon is leeg of bevat tekens die niet mogen.
+    /// The directory name for a clone is empty or contains characters that are not allowed.
     CloneName(String),
-    /// Op de plek van de kloon staat al iets.
+    /// Something already exists at the clone location.
     CloneTarget(String),
-    /// Het adres om te klonen is geen https- of ssh-adres.
+    /// The address to clone is not an https or ssh address.
     CloneUrl,
-    /// Geen geldige commit-id.
+    /// Not a valid commit id.
     BadCommit(String),
-    /// Geen pad binnen de werkmap.
+    /// Not a path inside the working tree.
     BadPath(String),
-    /// Een lege of te lange zoekopdracht.
+    /// An empty or too long search query.
     BadQuery,
-    /// Geen geldige naam voor een branch.
+    /// Not a valid branch name.
     BadBranchName(String),
-    /// Er bestaat al een branch met deze naam.
+    /// A branch with this name already exists.
     BranchExists(String),
-    /// De uitgecheckte branch kan niet verwijderd worden.
+    /// The checked-out branch cannot be deleted.
     CurrentBranch(String),
-    /// Geen geldige naam voor een remote.
+    /// Not a valid remote name.
     BadRemoteName(String),
-    /// Er bestaat al een remote met deze naam.
+    /// A remote with this name already exists.
     RemoteExists(String),
-    /// Deze remote bestaat niet.
+    /// This remote does not exist.
     UnknownRemote(String),
-    /// Er loopt geen merge, rebase, cherry-pick of revert.
+    /// No merge, rebase, cherry-pick or revert is in progress.
     NoOperation,
-    /// Er loopt al een merge, rebase, cherry-pick of revert.
+    /// A merge, rebase, cherry-pick or revert is already in progress.
     OperationInProgress,
-    /// Stagen per regel kan niet bij dit bestand (binair, hernoemd of te groot).
+    /// Staging by line is not possible for this file (binary, renamed or too large).
     PartialNotPossible(String),
-    /// De gekozen regels horen niet bij een wijziging.
+    /// The selected lines do not belong to a change.
     NothingSelected,
-    /// De lijst met opzijgezette wijzigingen is veranderd sinds hij getoond werd.
+    /// The list of stashed changes has changed since it was shown.
     StashMoved,
-    /// Er is niets om op te slaan of weg te gooien.
+    /// There is nothing to save or discard.
     NothingToSave,
-    /// De keuzes passen niet bij de conflicten in het bestand.
+    /// The choices do not match the conflicts in the file.
     ConflictChoices,
-    /// De upstream is veranderd sinds de controle; eerst opnieuw kijken.
+    /// The upstream has changed since the check; look again first.
     LeaseChanged,
-    /// Er zit een mergecommit tussen de commits die opgeschoond worden.
+    /// There is a merge commit among the commits being cleaned up.
     MergeInRange,
-    /// De eerste commit van de repository kan niet meegenomen worden.
+    /// The first commit of the repository cannot be included.
     RootCommit,
-    /// De branch is veranderd sinds het plan gemaakt werd.
+    /// The branch has changed since the plan was made.
     PlanStale,
-    /// Het plan klopt niet: samenvoegen zonder commit eronder, of commits die ontbreken.
+    /// The plan is invalid: squashing without a commit below it, or missing commits.
     BadPlan,
-    /// Er zijn lokale wijzigingen; eerst committen of opzijzetten.
+    /// There are local changes; commit or stash them first.
     LocalChanges,
 }
 
 impl Refusal {
-    /// Het veranderlijke deel van de melding, bijvoorbeeld de naam van de branch.
-    /// Bewust zonder `_`: een nieuwe reden moet hier een keuze krijgen.
+    /// The variable part of the message, for example the name of the branch.
+    /// Deliberately without `_`: a new reason must get an explicit choice here.
     pub fn arg(&self) -> Option<String> {
         match self {
             Refusal::UnknownBranch(value)
@@ -223,7 +223,7 @@ impl fmt::Display for Refusal {
 }
 
 impl GitError {
-    /// Vaste code van de fout, voor vertaling in het scherm.
+    /// Fixed code of the error, for translation in the UI.
     pub fn code(&self) -> &'static str {
         match self {
             GitError::Spawn(_) => "git_missing",
@@ -233,7 +233,7 @@ impl GitError {
         }
     }
 
-    /// Het veranderlijke deel van de melding, bijvoorbeeld de naam van de branch.
+    /// The variable part of the message, for example the name of the branch.
     pub fn arg(&self) -> Option<String> {
         match self {
             GitError::Refused(reason) => reason.arg(),

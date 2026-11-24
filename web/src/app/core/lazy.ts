@@ -1,17 +1,17 @@
 import { Injector, Type, inject, signal } from '@angular/core';
 
-/// Een service die pas bij het eerste gebruik wordt opgehaald. De services van Tak roepen
-/// elkaar over en weer aan (openen ververst de pipelines, de pipelines openen een pagina…);
-/// zo hoeven ze elkaar niet al bij het maken te kennen.
+/// A service that is only fetched on first use. Tak's services call each other
+/// back and forth (opening refreshes the pipelines, the pipelines open a page…);
+/// this way they do not need to know each other at construction time.
 export function lazy<T>(token: Type<T>): () => T {
   const injector = inject(Injector);
   let value: T | undefined;
   return () => (value ??= injector.get(token));
 }
 
-/// Een gewone, veranderlijke stand met één signal ernaast. `state()` leest het signal, dus een
-/// template dat `state()` gebruikt tekent opnieuw na `touch()`. Handig voor onderdelen met veel
-/// kleine velden die altijd samen veranderen (pipelines, klonen, conflicten…).
+/// A plain, mutable state with one signal next to it. `state()` reads the signal, so a
+/// template using `state()` re-renders after `touch()`. Handy for parts with many
+/// small fields that always change together (pipelines, cloning, conflicts…).
 export class Versioned<T extends object> {
   private readonly version = signal(0);
 
@@ -22,7 +22,7 @@ export class Versioned<T extends object> {
     return this.value;
   };
 
-  /// Zonder het signal te lezen, voor code buiten een template.
+  /// Without reading the signal, for code outside a template.
   get raw(): T {
     return this.value;
   }

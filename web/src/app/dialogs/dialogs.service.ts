@@ -6,7 +6,7 @@ import { Store } from '../core/store';
 import { Commit } from '../core/types';
 
 export type CheckKind = 'ok' | 'warn' | 'bad' | 'wait';
-/// Een controle: toestand, tekst, toelichting en eventueel een lijst commits eronder.
+/// A check: state, text, explanation and optionally a list of commits below it.
 export type Check = [CheckKind, string, string?, Pick<Commit, 'shortId' | 'subject'>[]?] | null | false | undefined;
 
 export interface Btn {
@@ -16,16 +16,16 @@ export interface Btn {
   disabled?: boolean;
 }
 
-/// Wat een actievenster kan tonen. Bewust een kleine set: tekst, invoervelden, keuzes,
-/// controles en een paar lijsten.
+/// What an action dialog can show. Deliberately a small set: text, input fields, choices,
+/// checks and a few lists.
 export type Block =
   | { k: 'p'; text: string; cls?: string }
   | { k: 'h3'; text: string }
   | {
       k: 'text'; label: string; key: string; mono?: boolean; placeholder?: string; hint?: string;
-      /// Spaties worden meteen een streepje (voor namen van branches).
+      /// Spaces become a dash right away (for branch names).
       noSpaces?: boolean;
-      /// Een aanvulling op wat er staat; Tab neemt hem over.
+      /// A completion for what is typed; Tab accepts it.
       suggest?: (value: string) => string | null;
     }
   | { k: 'tick'; label: string; key: string; hint?: string; disabled?: boolean }
@@ -46,9 +46,9 @@ export interface DialogView {
 
 export type DialogForm = Record<string, any>;
 
-/// Eén venster voor alle acties: een titel, een inhoud die opnieuw getekend kan worden
-/// (bijvoorbeeld als een controle binnen is) en knoppen. Invoer staat in `form`, zodat
-/// opnieuw tekenen niets kwijtraakt.
+/// One dialog for all actions: a title, content that can be re-rendered
+/// (for example when a check comes in) and buttons. Input lives in `form`, so
+/// re-rendering loses nothing.
 @Injectable({ providedIn: 'root' })
 export class Dialogs {
   private readonly store = inject(Store);
@@ -61,10 +61,10 @@ export class Dialogs {
   private renderFn: ((form: DialogForm) => DialogView) | null = null;
   form: DialogForm = {};
 
-  /// De inhoud zoals hij nu getekend moet worden.
+  /// The content as it should be rendered now.
   readonly view = (): DialogView | null => {
     this.version();
-    this.store.busy(); // knoppen staan uit zolang er iets loopt
+    this.store.busy(); // buttons are disabled while something is running
     this.i18n.lang();
     return this.renderFn ? this.renderFn(this.form) : null;
   };
@@ -97,13 +97,13 @@ export class Dialogs {
     this.draw();
   }
 
-  /// Het venster is dicht gegaan (Esc, klik ernaast of het kruisje).
+  /// The dialog was closed (Esc, click outside or the close button).
   closed(): void {
     this.renderFn = null;
     this.draw();
   }
 
-  /// Voert de actie van een venster uit. Bij een fout blijft het venster open met de melding.
+  /// Runs the action of a dialog. On an error the dialog stays open with the message.
   async run(label: string, fn: () => Promise<unknown>): Promise<boolean> {
     let ok = false;
     this.note.set('');
@@ -122,7 +122,7 @@ export class Dialogs {
     return ok;
   }
 
-  // ---------- Bouwstenen ----------
+  // ---------- Building blocks ----------
 
   p = (text: string, cls = 'muted'): Block => ({ k: 'p', text, cls });
 

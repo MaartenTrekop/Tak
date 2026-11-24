@@ -1,35 +1,35 @@
-//! Parser voor `git log` met een eigen, eenduidig formaat.
+//! Parser for `git log` with a custom, unambiguous format.
 
 use super::{GitError, Result};
 
-/// Velden gescheiden door 0x1f, commits door 0x1e. Het onderwerp staat als laatste.
+/// Fields separated by 0x1f, commits by 0x1e. The subject comes last.
 pub(super) const FORMAT: &str = "--format=%H%x1f%P%x1f%an%x1f%at%x1f%D%x1f%s%x1e";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Commit {
     pub id: String,
-    /// Ouders van de commit; twee of meer bij een merge. Nodig om de graph te tekenen.
+    /// Parents of the commit; two or more for a merge. Needed to draw the graph.
     pub parents: Vec<String>,
     pub author: String,
-    /// Tijdstip van de auteur (seconden sinds 1970).
+    /// Author time (seconds since 1970).
     pub time: i64,
-    /// Lokale en remote branches die naar deze commit wijzen.
+    /// Local and remote branches pointing to this commit.
     pub branches: Vec<String>,
     pub tags: Vec<String>,
-    /// HEAD wijst naar deze commit.
+    /// HEAD points to this commit.
     pub is_head: bool,
     pub subject: String,
 }
 
 impl Commit {
-    /// De eerste zeven tekens van de hash, zoals in de commitlijst.
+    /// The first seven characters of the hash, as in the commit list.
     pub fn short_id(&self) -> &str {
         &self.id[..self.id.len().min(7)]
     }
 }
 
-/// Branches, tags en of HEAD hier staat, uit `%D`,
-/// bijvoorbeeld "HEAD -> main, tag: v1.0, origin/main".
+/// Branches, tags and whether HEAD is here, from `%D`,
+/// for example "HEAD -> main, tag: v1.0, origin/main".
 pub(super) fn decorations(d: &str) -> (Vec<String>, Vec<String>, bool) {
     let (mut branches, mut tags, mut is_head) = (Vec::new(), Vec::new(), false);
     for deco in d.split(", ").filter(|d| !d.is_empty()) {
@@ -41,7 +41,7 @@ pub(super) fn decorations(d: &str) -> (Vec<String>, Vec<String>, bool) {
         } else if deco == "HEAD" {
             is_head = true;
         } else if deco == "grafted" {
-            // Markering van git voor de grens van een ondiepe kloon; geen branch.
+            // git's marker for the boundary of a shallow clone; not a branch.
         } else if !deco.ends_with("/HEAD") {
             branches.push(deco.to_string());
         }

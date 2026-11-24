@@ -17,8 +17,8 @@ import { Workspace } from './workspace';
 export const SIDE_MIN = 200;
 export const SIDE_MAX = 640;
 
-/// Het dagelijkse werk: stagen, committen, ophalen, pullen, pushen en wisselen, plus de
-/// kleine voorkeuren (pins, groepen, breedte, thema, taal, extra onderdelen).
+/// The daily work: stage, commit, fetch, pull, push and switch, plus the
+/// small preferences (pins, groups, width, theme, language, extra features).
 @Injectable({ providedIn: 'root' })
 export class Work {
   private readonly store = inject(Store);
@@ -36,7 +36,7 @@ export class Work {
   toggleFile(change: Change): Promise<void> {
     const fully = change.staged && !change.unstaged;
     const files = [change.path];
-    // Bij een hernoeming hoort het oude pad erbij, anders blijft de verwijdering gestaged.
+    // For a rename the old path belongs to it, otherwise the deletion stays staged.
     if (fully && change.originalPath) files.push(change.originalPath);
     return this.ui.act(this.i18n.t(fully ? 'Unstaging' : 'Staging'), async () => {
       await this.tauri.invoke(fully ? 'unstage' : 'stage', { path: this.store.repo(), files });
@@ -89,8 +89,8 @@ export class Work {
     });
   }
 
-  /// Haalt op de achtergrond op en draait de regels die daarop wachten. Een mislukte poging
-  /// (bijvoorbeeld zonder netwerk) geeft geen melding; de volgende poging komt vanzelf.
+  /// Fetches in the background and runs the rules waiting for it. A failed attempt
+  /// (for example without network) gives no message; the next attempt comes by itself.
   async autoFetchTick(): Promise<void> {
     const s = this.store;
     const snap = s.snap();
@@ -108,7 +108,7 @@ export class Work {
       if (ran.blocked) this.ui.note(t('After an automatic fetch, rules stopped for {blocked}. See Rules.', { blocked: plural(ran.blocked, 'branch', 'branches') }), 'info');
       else if (ran.changed) this.ui.note(t('Rules updated {changed} after an automatic fetch.', { changed: plural(ran.changed, 'branch', 'branches') }), 'ok');
     } catch {
-      // Stil: zie de toelichting hierboven.
+      // Silent: see the explanation above.
     } finally {
       s.busy.set(null);
     }
@@ -183,7 +183,7 @@ export class Work {
     this.prefs.set('tak.pushAfter', on);
   }
 
-  // ---------- Kleine voorkeuren ----------
+  // ---------- Small preferences ----------
 
   togglePin(name: string): void {
     const pins = this.store.pins();
@@ -198,7 +198,7 @@ export class Work {
     this.prefs.set(`tak.pinDirs.${this.store.repo()}`, this.store.pinDirs());
   }
 
-  /// Een groep is dicht als de gebruiker dat koos; anders geldt de standaard van die plek.
+  /// A group is collapsed if the user chose that; otherwise the default of that place applies.
   isClosed = (key: string, byDefault = false): boolean => {
     const collapsed = this.store.collapsed();
     return key in collapsed ? !!collapsed[key] : byDefault;
@@ -230,7 +230,7 @@ export class Work {
     this.store.lastFetch = Date.now();
   }
 
-  /// Zet een extra onderdeel aan of uit en ruimt op wat erbij hoort.
+  /// Switches an extra feature on or off and cleans up what belongs to it.
   setFeature(name: Feature, on: boolean): void {
     const s = this.store;
     s.features.set({ ...s.features(), [name]: on });

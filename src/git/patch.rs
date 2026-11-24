@@ -1,8 +1,8 @@
-//! Stagen, unstagen en weggooien per regel of per blok.
+//! Staging, unstaging and discarding by line or by hunk.
 //!
-//! Het scherm toont een diff (niet gestaged of gestaged) en stuurt de nummers van de
-//! gekozen regels terug; die nummers zijn de posities in `FileDiff::lines`. Hier wordt
-//! daaruit een patch gemaakt die alleen die regels raakt, en `git apply` past hem toe.
+//! The UI shows a diff (unstaged or staged) and sends back the numbers of the
+//! selected lines; those numbers are positions in `FileDiff::lines`. Here a patch is
+//! built from them that touches only those lines, and `git apply` applies it.
 
 use super::diff::{self, FileDiff};
 use super::inspect::check_path;
@@ -12,12 +12,12 @@ fn refused(reason: Refusal) -> GitError {
     GitError::Refused(reason)
 }
 
-/// Bouwt een patch uit de ruwe diff van één bestand met alleen de gekozen regels.
+/// Builds a patch from the raw diff of one file with only the selected lines.
 ///
-/// `selected` zijn posities zoals `diff::parse` ze telt (kop, `+`, `-` en contextregels).
-/// Vooruit (`reverse == false`): niet gekozen `-` worden context, niet gekozen `+` vallen weg.
-/// Achteruit (voor `git apply -R`): niet gekozen `+` worden context, niet gekozen `-` vallen weg.
-/// Geeft `None` als er geen gekozen wijziging in zit.
+/// `selected` are positions as `diff::parse` counts them (header, `+`, `-` and context lines).
+/// Forward (`reverse == false`): unselected `-` become context, unselected `+` are dropped.
+/// Reverse (for `git apply -R`): unselected `+` become context, unselected `-` are dropped.
+/// Returns `None` if no selected change is included.
 pub(super) fn build_patch(raw: &str, selected: &[usize], reverse: bool) -> Option<String> {
     let mut header = String::new();
     let mut out = String::new();
@@ -44,7 +44,7 @@ pub(super) fn build_patch(raw: &str, selected: &[usize], reverse: bool) -> Optio
 
     for line in raw.lines() {
         if line.starts_with("diff --git ") {
-            // Eén bestand per patch; een tweede bestand hoort er niet bij.
+            // One file per patch; a second file does not belong to it.
             if in_hunk || !header.is_empty() {
                 break;
             }
@@ -65,7 +65,7 @@ pub(super) fn build_patch(raw: &str, selected: &[usize], reverse: bool) -> Optio
             continue;
         }
         if line.starts_with('\\') {
-            // "\ No newline at end of file" hoort bij de regel ervoor.
+            // "\ No newline at end of file" belongs to the line before it.
             if last_kept {
                 hunk.push(line.to_string());
             }
@@ -97,11 +97,11 @@ pub(super) fn build_patch(raw: &str, selected: &[usize], reverse: bool) -> Optio
     Some(format!("{header}{out}"))
 }
 
-/// Een patch die een nieuw bestand toevoegt met alleen de gekozen regels.
+/// A patch that adds a new file with only the selected lines.
 fn new_file_patch(path: &str, content: &str, selected: &[usize]) -> Option<String> {
     let mut body = String::new();
     let mut n = 0;
-    // Positie 0 is de kop die het scherm voor een nieuw bestand toont.
+    // Position 0 is the header the UI shows for a new file.
     for (i, line) in content.split_inclusive('\n').enumerate() {
         if !selected.contains(&(i + 1)) {
             continue;
@@ -144,8 +144,8 @@ impl Repo {
         self.run(&args)
     }
 
-    /// De wijzigingen in één bestand: nog niet gestaged (werkmap tegen index) of gestaged
-    /// (index tegen HEAD). De regelnummers hiervan gaan terug naar `stage_lines` en co.
+    /// The changes in one file: not staged yet (working tree against index) or staged
+    /// (index against HEAD). The line numbers from this go back to `stage_lines` and co.
     pub fn diff_view(&self, path: &str, staged: bool) -> Result<FileDiff> {
         check_path(path)?;
         if !staged && self.is_untracked(path)? {
@@ -191,7 +191,7 @@ impl Repo {
         Ok(raw)
     }
 
-    /// Staget alleen de gekozen regels uit de diff "niet gestaged".
+    /// Stages only the selected lines from the "not staged" diff.
     pub fn stage_lines(&self, path: &str, lines: &[usize]) -> Result<()> {
         check_path(path)?;
         if self.is_untracked(path)? {
@@ -209,7 +209,7 @@ impl Repo {
         self.apply(&patch, true, false)
     }
 
-    /// Haalt alleen de gekozen regels uit de index (diff "gestaged").
+    /// Removes only the selected lines from the index ("staged" diff).
     pub fn unstage_lines(&self, path: &str, lines: &[usize]) -> Result<()> {
         let raw = self.check_partial(path, true)?;
         let patch =
@@ -217,8 +217,8 @@ impl Repo {
         self.apply(&patch, true, true)
     }
 
-    /// Gooit de gekozen regels uit de werkmap weg (diff "niet gestaged"). Eerst gaat een
-    /// kopie van de werkmap naar de opzijgezette wijzigingen.
+    /// Discards the selected lines from the working tree ("not staged" diff). First a
+    /// copy of the working tree goes to the stashed changes.
     pub fn discard_lines(&self, path: &str, lines: &[usize]) -> Result<()> {
         if self.is_untracked(path)? {
             return Err(refused(Refusal::PartialNotPossible(path.to_string())));

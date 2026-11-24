@@ -1,8 +1,8 @@
-//! De git-laag: de enige plek waar `git` wordt uitgevoerd.
+//! The git layer: the only place where `git` is run.
 //!
-//! Elk commando draait zonder shell (argumenten gaan als losse waarden mee),
-//! zonder interactieve prompts en met een vaste taal, zodat de uitvoer
-//! betrouwbaar te parsen is.
+//! Every command runs without a shell (arguments are passed as separate values),
+//! without interactive prompts and with a fixed language, so the output
+//! can be parsed reliably.
 
 mod branches;
 mod cleanup;
@@ -45,14 +45,14 @@ pub use error::{GitError, Refusal, Result};
 use run::run_in;
 pub(crate) use run::{absent_on, run_env_input, run_input, run_plain};
 
-/// Een geopende repository. Bewaart alleen het pad; elke aanroep leest de actuele staat.
+/// An opened repository. Only keeps the path; every call reads the current state.
 #[derive(Debug, Clone)]
 pub struct Repo {
     root: PathBuf,
 }
 
 impl Repo {
-    /// Opent de repository waar `path` in ligt. Faalt als `path` geen git-repository is.
+    /// Opens the repository that contains `path`. Fails if `path` is not a git repository.
     pub fn open(path: impl AsRef<Path>) -> Result<Repo> {
         let out = run_in(path.as_ref(), &["rev-parse", "--show-toplevel"])?;
         let root = out.trim_end_matches(['\n', '\r']);
@@ -64,15 +64,15 @@ impl Repo {
         })
     }
 
-    /// De hoofdmap van de werkmap.
+    /// The root directory of the working tree.
     pub fn root(&self) -> &Path {
         &self.root
     }
 
-    /// Lokale wijzigingen plus de stand van de huidige branch.
+    /// Local changes plus the state of the current branch.
     pub fn status(&self) -> Result<Status> {
-        // --no-optional-locks: lezen op de achtergrond mag een lopend git-commando
-        // van de gebruiker niet in de weg zitten.
+        // --no-optional-locks: reading in the background must not get in the way
+        // of a git command the user is running.
         let out = self.run(&[
             "--no-optional-locks",
             "status",
@@ -84,7 +84,7 @@ impl Repo {
         status::parse(&out)
     }
 
-    /// Alle lokale en remote branches.
+    /// All local and remote branches.
     pub fn branches(&self) -> Result<Vec<Branch>> {
         let out = self.run(&[
             "for-each-ref",
@@ -95,7 +95,7 @@ impl Repo {
         branches::parse(&out)
     }
 
-    /// De laatste `limit` commits over alle branches, nieuwste eerst.
+    /// The last `limit` commits across all branches, newest first.
     pub fn log(&self, limit: usize) -> Result<Vec<Commit>> {
         let n = format!("-n{limit}");
         let out = self.run(&[
@@ -110,13 +110,13 @@ impl Repo {
         ]);
         match out {
             Ok(out) => log::parse(&out),
-            // Een repository zonder commits heeft nog geen HEAD: dat is een lege historie, geen fout.
+            // A repository without commits has no HEAD yet: that is an empty history, not an error.
             Err(GitError::Failed { .. }) if self.is_unborn() => Ok(Vec::new()),
             Err(e) => Err(e),
         }
     }
 
-    /// Remotes met hun URL, bijvoorbeeld `("origin", "git@github.com:naam/repo.git")`.
+    /// Remotes with their URL, for example `("origin", "git@github.com:user/repo.git")`.
     pub fn remote_urls(&self) -> Result<Vec<(String, String)>> {
         let out = absent_on(
             1,
@@ -138,10 +138,10 @@ impl Repo {
         Ok(remotes)
     }
 
-    /// De wijzigingen in één bestand ten opzichte van de laatste commit, gestaged en
-    /// niet gestaged samen. Een nieuw bestand dat git nog niet kent, komt als geheel toegevoegd.
+    /// The changes in one file compared to the last commit, staged and
+    /// unstaged together. A new file git does not know yet shows up as fully added.
     pub fn diff(&self, path: &str) -> Result<FileDiff> {
-        // Alleen paden binnen de werkmap: geen absoluut pad en geen stap omhoog.
+        // Only paths inside the working tree: no absolute path and no step up.
         let relative = Path::new(path);
         if !relative
             .components()
@@ -168,7 +168,7 @@ impl Repo {
             against,
             "--",
         ];
-        // Bij een hernoeming hoort het oude pad erbij, anders lijkt het een nieuw bestand.
+        // For a rename the old path belongs to it, otherwise it looks like a new file.
         if let Some(original) = change.and_then(|c| c.original_path.as_deref()) {
             args.push(original);
         }
@@ -176,8 +176,8 @@ impl Repo {
         Ok(diff::parse(&self.run(&args)?))
     }
 
-    /// Voert git uit en geeft ook bij een foutcode de uitvoer terug, voor commando's
-    /// waarbij de code een antwoord is (bijvoorbeeld "er zijn conflicten").
+    /// Runs git and also returns the output on a non-zero exit code, for commands
+    /// where the code is an answer (for example "there are conflicts").
     pub(crate) fn run_status(&self, args: &[&str]) -> Result<(i32, String)> {
         match self.run(args) {
             Ok(out) => Ok((0, out)),

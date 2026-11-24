@@ -34,10 +34,10 @@ interface CloneState {
   parent: string | null;
 }
 
-/// Een repository van een account klonen. Voor GitHub haalt Tak de lijst op met het
-/// token van dat account (hetzelfde token als voor Pipelines). Klonen gaat via SSH als
-/// het account een sleutel heeft, anders via HTTPS; de kloon wordt meteen aan het account
-/// gekoppeld.
+/// Cloning a repository of an account. For GitHub Tak fetches the list with the
+/// token of that account (the same token as for Pipelines). Cloning goes over SSH if
+/// the account has a key, otherwise over HTTPS; the clone is linked to the account
+/// right away.
 @Injectable({ providedIn: 'root' })
 export class CloneService extends Versioned<CloneState> {
   private readonly store = inject(Store);

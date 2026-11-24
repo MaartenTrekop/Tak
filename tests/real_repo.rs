@@ -1,4 +1,4 @@
-//! Draait de git-laag tegen een echte, tijdelijke repository.
+//! Runs the git layer against a real, temporary repository.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -62,8 +62,8 @@ fn write(dir: &Path, name: &str, text: &str) {
 }
 
 #[test]
-fn lege_repository_heeft_lege_historie() {
-    let t = TempRepo::new("leeg");
+fn empty_repository_has_empty_history() {
+    let t = TempRepo::new("empty");
     git(&t.dir, &["init", "-q", "-b", "main"]);
     let repo = Repo::open(&t.dir).unwrap();
     assert!(repo.log(10).unwrap().is_empty());
@@ -74,48 +74,48 @@ fn lege_repository_heeft_lege_historie() {
 }
 
 #[test]
-fn map_zonder_repository_geeft_fout() {
-    let t = TempRepo::new("geen-repo");
+fn directory_without_repository_gives_error() {
+    let t = TempRepo::new("no-repo");
     assert!(Repo::open(&t.dir).is_err());
 }
 
 #[test]
-fn status_branches_en_log_op_een_kloon() {
-    let t = TempRepo::new("kloon");
+fn status_branches_and_log_on_a_clone() {
+    let t = TempRepo::new("clone");
     let origin = t.sub("origin");
     let work = t.sub("werk");
 
-    // Een "remote" met twee commits op main.
+    // A "remote" with two commits on main.
     git(&origin, &["init", "-q", "-b", "main"]);
-    write(&origin, "a.txt", "een\n");
+    write(&origin, "a.txt", "one\n");
     git(&origin, &["add", "."]);
-    git(&origin, &["commit", "-q", "-m", "eerste commit"]);
+    git(&origin, &["commit", "-q", "-m", "first commit"]);
     git(&origin, &["tag", "v1.0"]);
-    write(&origin, "a.txt", "een\ntwee\n");
-    git(&origin, &["commit", "-q", "-am", "tweede commit"]);
+    write(&origin, "a.txt", "one\ntwo\n");
+    git(&origin, &["commit", "-q", "-am", "second commit"]);
 
-    // Klonen en lokaal verder werken op een feature-branch.
+    // Clone and keep working locally on a feature branch.
     git(&t.dir, &["clone", "-q", origin.to_str().unwrap(), "werk"]);
     git(
         &work,
         &["switch", "-q", "-c", "feature/x", "--track", "origin/main"],
     );
-    write(&work, "b met spatie.txt", "nieuw\n");
+    write(&work, "b with space.txt", "new\n");
     git(&work, &["add", "."]);
-    git(&work, &["commit", "-q", "-m", "werk op feature"]);
+    git(&work, &["commit", "-q", "-m", "work on feature"]);
 
-    // Ondertussen komt er op de remote een commit bij.
+    // Meanwhile a commit lands on the remote.
     write(&origin, "c.txt", "remote\n");
     git(&origin, &["add", "."]);
-    git(&origin, &["commit", "-q", "-m", "derde commit"]);
+    git(&origin, &["commit", "-q", "-m", "third commit"]);
     git(&work, &["fetch", "-q"]);
 
-    // Lokale wijzigingen: één gestaged, één niet, één onbekend, één hernoemd.
-    write(&work, "a.txt", "een\ntwee\ndrie\n");
+    // Local changes: one staged, one not, one untracked, one renamed.
+    write(&work, "a.txt", "one\ntwo\nthree\n");
     write(&work, "gestaged.txt", "x\n");
     git(&work, &["add", "gestaged.txt"]);
-    git(&work, &["mv", "b met spatie.txt", "b hernoemd.txt"]);
-    write(&work, "los.txt", "y\n");
+    git(&work, &["mv", "b with space.txt", "b renamed.txt"]);
+    write(&work, "loose.txt", "y\n");
 
     let repo = Repo::open(&work).unwrap();
 
@@ -127,15 +127,15 @@ fn status_branches_en_log_op_een_kloon() {
         s.changes
             .iter()
             .find(|c| c.path == p)
-            .unwrap_or_else(|| panic!("{p} ontbreekt"))
+            .unwrap_or_else(|| panic!("{p} is missing"))
     };
     assert_eq!(find("a.txt").unstaged, Some(ChangeKind::Modified));
     assert_eq!(find("a.txt").staged, None);
     assert_eq!(find("gestaged.txt").staged, Some(ChangeKind::Added));
-    assert_eq!(find("los.txt").unstaged, Some(ChangeKind::Untracked));
-    let renamed = find("b hernoemd.txt");
+    assert_eq!(find("loose.txt").unstaged, Some(ChangeKind::Untracked));
+    let renamed = find("b renamed.txt");
     assert_eq!(renamed.staged, Some(ChangeKind::Renamed));
-    assert_eq!(renamed.original_path.as_deref(), Some("b met spatie.txt"));
+    assert_eq!(renamed.original_path.as_deref(), Some("b with space.txt"));
 
     let branches = repo.branches().unwrap();
     let feature = branches.iter().find(|b| b.name == "feature/x").unwrap();
@@ -164,33 +164,33 @@ fn status_branches_en_log_op_een_kloon() {
     let log = repo.log(10).unwrap();
     assert_eq!(log.len(), 4);
     let head = log.iter().find(|c| c.is_head).unwrap();
-    assert_eq!(head.subject, "werk op feature");
+    assert_eq!(head.subject, "work on feature");
     assert_eq!(head.branches, vec!["feature/x"]);
     assert_eq!(head.parents.len(), 1);
-    let first = log.iter().find(|c| c.subject == "eerste commit").unwrap();
+    let first = log.iter().find(|c| c.subject == "first commit").unwrap();
     assert_eq!(first.tags, vec!["v1.0"]);
     assert!(first.parents.is_empty());
-    let third = log.iter().find(|c| c.subject == "derde commit").unwrap();
+    let third = log.iter().find(|c| c.subject == "third commit").unwrap();
     assert!(third.branches.contains(&"origin/main".to_string()));
     assert_eq!(repo.log(2).unwrap().len(), 2);
 }
 
 #[test]
-fn conflict_wordt_herkend() {
+fn conflict_is_detected() {
     let t = TempRepo::new("conflict");
     git(&t.dir, &["init", "-q", "-b", "main"]);
-    write(&t.dir, "a.txt", "basis\n");
+    write(&t.dir, "a.txt", "base\n");
     git(&t.dir, &["add", "."]);
-    git(&t.dir, &["commit", "-q", "-m", "basis"]);
-    git(&t.dir, &["switch", "-q", "-c", "ander"]);
-    write(&t.dir, "a.txt", "ander\n");
-    git(&t.dir, &["commit", "-q", "-am", "ander"]);
+    git(&t.dir, &["commit", "-q", "-m", "base"]);
+    git(&t.dir, &["switch", "-q", "-c", "other"]);
+    write(&t.dir, "a.txt", "other\n");
+    git(&t.dir, &["commit", "-q", "-am", "other"]);
     git(&t.dir, &["switch", "-q", "main"]);
     write(&t.dir, "a.txt", "main\n");
     git(&t.dir, &["commit", "-q", "-am", "main"]);
-    // De merge mislukt bewust; dat levert het conflict op.
-    // De identiteit gaat expliciet mee: zonder globale git-config (zoals in CI) stopt
-    // git anders al vóór de merge.
+    // The merge fails on purpose; that produces the conflict.
+    // The identity is passed explicitly: without a global git config (as in CI)
+    // git would otherwise stop before the merge.
     let merge = Command::new("git")
         .arg("-C")
         .arg(&t.dir)
@@ -200,16 +200,16 @@ fn conflict_wordt_herkend() {
             "-c",
             "user.email=test@example.invalid",
         ])
-        .args(["merge", "-q", "ander"])
+        .args(["merge", "-q", "other"])
         .output()
         .unwrap();
     assert!(
         !merge.status.success(),
-        "de merge hoort op een conflict te stoppen"
+        "the merge should stop on a conflict"
     );
     assert!(
         String::from_utf8_lossy(&merge.stdout).contains("CONFLICT"),
-        "onverwachte uitvoer: {}{}",
+        "unexpected output: {}{}",
         String::from_utf8_lossy(&merge.stdout),
         String::from_utf8_lossy(&merge.stderr)
     );

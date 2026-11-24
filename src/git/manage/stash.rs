@@ -1,9 +1,9 @@
-//! Opzijzetten (stash) en weggooien.
+//! Stash and discard.
 
 use super::*;
 
 impl Repo {
-    // ------------------------------------------------------------- Opzijzetten en weggooien
+    // ------------------------------------------------------------- Stash and discard
 
     pub fn stashes(&self) -> Result<Vec<StashEntry>> {
         let out = self.run(&["stash", "list", "--format=%gd%x1f%H%x1f%ct%x1f%gs"])?;
@@ -29,7 +29,7 @@ impl Repo {
         Ok(list)
     }
 
-    /// `stash@{n}`, maar alleen als die nog naar `id` wijst.
+    /// `stash@{n}`, but only if it still points to `id`.
     pub(super) fn stash_ref(&self, index: usize, id: &str) -> Result<String> {
         check_rev(id)?;
         let name = format!("stash@{{{index}}}");
@@ -42,7 +42,7 @@ impl Repo {
         Ok(name)
     }
 
-    /// Zet wijzigingen opzij. Geeft `false` als er niets was.
+    /// Stashes changes. Returns `false` if there was nothing.
     pub fn stash_push(&self, message: &str, scope: StashScope) -> Result<bool> {
         let changes = self.status()?.changes;
         if changes.iter().any(|c| c.conflicted) {
@@ -77,8 +77,8 @@ impl Repo {
         Ok(self.stashes()?.len() > before)
     }
 
-    /// Zet opzijgezette wijzigingen terug en haalt ze uit de lijst. Bij conflicten
-    /// blijven ze in de lijst staan.
+    /// Restores stashed changes and removes them from the list. On conflicts
+    /// they stay in the list.
     pub fn stash_pop(&self, index: usize, id: &str) -> Result<Outcome> {
         let name = self.stash_ref(index, id)?;
         match self.run(&["stash", "pop", "--quiet", &name]) {
@@ -100,8 +100,8 @@ impl Repo {
         Ok(())
     }
 
-    /// Gooit de wijzigingen in deze bestanden weg (gestaged en niet gestaged, ook nieuwe
-    /// bestanden). Ze gaan eerst naar de opzijgezette wijzigingen, zodat ze terug te halen zijn.
+    /// Discards the changes in these files (staged and unstaged, including new
+    /// files). They first go to the stashed changes, so they can be restored.
     pub fn discard(&self, paths: &[&str]) -> Result<()> {
         for p in paths {
             check_path(p)?;
@@ -143,7 +143,7 @@ impl Repo {
         Ok(())
     }
 
-    /// Gooit alle lokale wijzigingen weg, met een kopie bij de opzijgezette wijzigingen.
+    /// Discards all local changes, with a copy in the stashed changes.
     pub fn discard_all(&self) -> Result<()> {
         if self.status()?.changes.iter().any(|c| c.conflicted) {
             return Err(refused(Refusal::UnresolvedConflicts));
@@ -160,7 +160,7 @@ impl Repo {
         Ok(())
     }
 
-    /// Bewaart de huidige werkmap als opzijgezette wijzigingen zonder iets te veranderen.
+    /// Saves the current working tree as a stash without changing anything.
     pub(in crate::git) fn backup(&self, message: &str) -> Result<()> {
         let id = self.run(&["stash", "create", message])?;
         let id = id.trim();

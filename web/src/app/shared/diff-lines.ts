@@ -5,8 +5,8 @@ import { Diff } from '../core/types';
 
 const MARK: Record<string, string> = { added: '+', removed: '−', hunk: '', context: '' };
 
-/// De regels van een diff; gedeeld door alle voorbeelden. Staat op het element dat de
-/// regels bevat: `<div class="preview mono" [takDiff]="diff">`.
+/// The lines of a diff; shared by all previews. Sits on the element that contains the
+/// lines: `<div class="preview mono" [takDiff]="diff">`.
 @Component({
   selector: '[takDiff]',
   template: `

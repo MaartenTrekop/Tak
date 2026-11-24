@@ -6,7 +6,7 @@ import { FIELDS_NL, NL, NOTICES } from './text';
 export type Lang = 'en' | 'nl';
 export type Vars = Record<string, unknown>;
 
-/// Een fout of waarschuwing van de Rust-kant: een vaste code, de Engelse tekst en het veranderlijke deel.
+/// An error or warning from the Rust side: a fixed code, the English text and the variable part.
 export interface Notice {
   code: string;
   message?: string;
@@ -17,19 +17,19 @@ export function fill(text: string, vars?: Vars): string {
   return vars ? text.replace(/\{(\w+)\}/g, (all, key: string) => (key in vars ? String(vars[key]) : all)) : text;
 }
 
-/// Taal zoals in de eerste versie: de Engelse tekst is de sleutel, Nederlands is een vertaling,
-/// en wisselen werkt meteen. Leest een component `t()` in zijn template, dan tekent hij
-/// opnieuw zodra de taal verandert.
+/// Language as in the first version: the English text is the key, Dutch is a translation,
+/// and switching takes effect immediately. If a component reads `t()` in its template, it
+/// re-renders as soon as the language changes.
 @Injectable({ providedIn: 'root' })
 export class I18n {
   private readonly prefs = inject(Prefs);
   readonly lang = signal<Lang>(this.prefs.get<string>('tak.lang', 'en') === 'nl' ? 'nl' : 'en');
 
-  /// Vertaalt een Engelse tekst naar de gekozen taal en vult de {plekken} in.
+  /// Translates an English text into the chosen language and fills in the {placeholders}.
   t = (english: string, vars?: Vars): string =>
     fill(this.lang() === 'nl' ? NL[english] || english : english, vars);
 
-  /// Maakt van een fout of waarschuwing van de Rust-kant een zin in de gekozen taal.
+  /// Turns an error or warning from the Rust side into a sentence in the chosen language.
   noticeText = (n: unknown): string => {
     if (n == null) return '';
     if (typeof n !== 'object') return String(n);

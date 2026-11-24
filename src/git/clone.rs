@@ -1,13 +1,13 @@
-//! Klonen, met controle van het adres en de mapnaam.
+//! Cloning, with validation of the address and the directory name.
 
 use std::path::Path;
 
 use super::run::run_in;
 use super::{GitError, Refusal, Repo, Result};
 
-/// Kloont `url` naar de map `name` in `parent` en opent het resultaat.
-/// `config` zijn extra instellingen voor het klonen zelf, zoals `core.sshCommand=…`.
-/// Alleen https- en ssh-adressen; de mapnaam is één eenvoudig woord en mag nog niet bestaan.
+/// Clones `url` into directory `name` in `parent` and opens the result.
+/// `config` holds extra settings for the clone itself, such as `core.sshCommand=…`.
+/// Only https and ssh addresses; the directory name is one simple word and must not exist yet.
 pub fn clone(url: &str, parent: &Path, name: &str, config: &[String]) -> Result<Repo> {
     if !clone_url_allowed(url) {
         return Err(GitError::Refused(Refusal::CloneUrl));
@@ -22,15 +22,15 @@ pub(super) fn clone_url_allowed(url: &str) -> bool {
     if url.starts_with("https://") || url.starts_with("ssh://") {
         return true;
     }
-    // scp-vorm: gebruiker@host:pad (zonder schema, met een @ vóór de dubbele punt)
+    // scp form: user@host:path (no scheme, with an @ before the colon)
     match url.split_once(':') {
         Some((left, path)) => left.contains('@') && !left.contains('/') && !path.is_empty(),
         None => false,
     }
 }
 
-/// Een mapnaam die op elk systeem werkt: letters, cijfers, punt, streepje en liggend streepje,
-/// niet beginnend met een punt of streepje en niet eindigend op een punt.
+/// A directory name that works on every system: letters, digits, dot, dash and underscore,
+/// not starting with a dot or dash and not ending with a dot.
 fn clone_name_allowed(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 100

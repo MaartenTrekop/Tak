@@ -20,9 +20,9 @@ export interface TreeOptions {
   isClosed: (key: string, byDefault?: boolean) => boolean;
 }
 
-/// Bouwt een boom uit de delen van de naam tussen de schuine strepen:
-/// 'feature/team/x' komt in de groep 'feature', daarbinnen in 'team'.
-/// `strip` is het aantal tekens dat van het pad af moet (voor een vastgepinde groep).
+/// Builds a tree from the parts of the name between the slashes:
+/// 'feature/team/x' goes into the group 'feature', and within it into 'team'.
+/// `strip` is the number of characters to remove from the path (for a pinned group).
 function branchTree(list: Branch[], strip = 0): Dir {
   const root: Dir = { name: '', path: '', dirs: new Map(), leaves: [], count: 0 };
   for (const b of list) {
@@ -41,8 +41,8 @@ function branchTree(list: Branch[], strip = 0): Dir {
   return root;
 }
 
-/// De inhoud van een groep: eerst de subgroepen, dan de branches.
-/// Een groep met maar één branch wordt geen groep; die branch staat er met zijn pad.
+/// The contents of a group: first the subgroups, then the branches.
+/// A group with only one branch does not become a group; that branch is shown with its path.
 function treeKids(node: Dir, scope: string, closedByDefault: boolean, o: TreeOptions): TreeNode[] {
   const out: TreeNode[] = [];
   const loose = [...node.leaves];
@@ -71,8 +71,8 @@ function folder(dir: Dir, scope: string, closedByDefault: boolean, o: TreeOption
   };
 }
 
-/// De inhoud van één sectie (lokaal, of één remote). Wat in deze sectie is
-/// vastgepind staat bovenaan de sectie; daaronder de rest als boom.
+/// The contents of one section (local, or one remote). What is pinned in this section
+/// is at the top of the section; below it the rest as a tree.
 export function sectionKids(list: Branch[], scope: string, closedByDefault: boolean, o: TreeOptions): TreeNode[] {
   const dirs = o.pinDirs
     .filter((k) => k.startsWith(`${scope}|`))
@@ -80,7 +80,7 @@ export function sectionKids(list: Branch[], scope: string, closedByDefault: bool
     .sort((a, b) => a.localeCompare(b));
   const rows = list.filter((b) => o.pins.includes(b.name)).sort((a, b) => shortName(a).localeCompare(shortName(b)));
   const free = list.filter((b) => !o.pins.includes(b.name));
-  // Een branch hoort bij de langste vastgepinde groep waar hij in valt.
+  // A branch belongs to the longest pinned group it falls into.
   const owner = (b: Branch) => dirs.filter((d) => shortName(b).startsWith(`${d}/`)).sort((a, b) => b.length - a.length)[0];
   const top: TreeNode[] = [
     ...dirs.map((d) => {

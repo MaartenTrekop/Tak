@@ -1,7 +1,7 @@
-//! Tak met een venster. Deze laag is bewust dun: elk commando roept de
-//! `tak`-bibliotheek aan en zet het resultaat om naar gegevens voor het scherm.
+//! Tak with a window. This layer is deliberately thin: every command calls the
+//! `tak` library and converts the result into data for the UI.
 
-// Geen consolevenster naast het programma in een release-build op Windows.
+// No console window next to the program in a release build on Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde::Serialize;
@@ -19,11 +19,11 @@ mod repo;
 mod rules;
 mod terminal;
 
-/// Aantal commits dat de historie in één keer laadt.
+/// Number of commits the history loads at once.
 const HISTORY_LIMIT: usize = 300;
 
-/// Een fout of waarschuwing voor het scherm: een vaste code om te vertalen,
-/// de Engelse tekst als terugval en het veranderlijke deel van de melding.
+/// An error or warning for the UI: a fixed code to translate,
+/// the English text as a fallback and the variable part of the message.
 #[derive(Clone, Debug, Serialize)]
 struct Notice {
     code: String,
@@ -131,7 +131,7 @@ struct CommitDto {
 
 #[derive(Serialize)]
 struct DiffLineDto {
-    /// "hunk", "added", "removed" of "context"
+    /// "hunk", "added", "removed" or "context"
     kind: &'static str,
     text: String,
 }

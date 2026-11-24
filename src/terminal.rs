@@ -1,8 +1,8 @@
-//! Een programma in een pseudo-terminal, voor de ingebouwde terminal van het venster.
+//! A program in a pseudo terminal, for the built-in terminal of the window.
 //!
-//! Hier draait lazygit (of een shell) alsof het in een echt terminalvenster staat.
-//! Deze module weet niets van het scherm: ze levert de uitvoer als bytes en neemt
-//! toetsaanslagen als bytes aan.
+//! lazygit (or a shell) runs here as if it were in a real terminal window.
+//! This module knows nothing about the UI: it delivers the output as bytes and accepts
+//! keystrokes as bytes.
 
 use std::fmt;
 use std::io::{Read, Write};
@@ -12,11 +12,11 @@ use portable_pty::{native_pty_system, Child, ChildKiller, CommandBuilder, Master
 
 #[derive(Debug)]
 pub enum TerminalError {
-    /// De pseudo-terminal kon niet worden aangemaakt.
+    /// The pseudo terminal could not be created.
     Pty(String),
-    /// Het programma kon niet worden gestart, meestal omdat het niet geïnstalleerd is.
+    /// The program could not be started, usually because it is not installed.
     Spawn { program: String, reason: String },
-    /// Schrijven naar of het formaat wijzigen van de terminal mislukte.
+    /// Writing to or resizing the terminal failed.
     Io(String),
 }
 
@@ -60,7 +60,7 @@ fn size(cols: u16, rows: u16) -> PtySize {
     }
 }
 
-/// De shell die bij het systeem hoort.
+/// The system's default shell.
 pub fn default_shell() -> String {
     if cfg!(windows) {
         "powershell.exe".to_string()
@@ -72,21 +72,21 @@ pub fn default_shell() -> String {
     }
 }
 
-/// De kant van de terminal waar het scherm tegen praat: schrijven, formaat en stoppen.
+/// The side of the terminal the UI talks to: writing, resizing and stopping.
 pub struct Terminal {
     master: Box<dyn MasterPty + Send>,
     writer: Box<dyn Write + Send>,
     killer: Box<dyn ChildKiller + Send + Sync>,
 }
 
-/// Een gestart programma: de bedienkant, de uitvoer om te lezen en het proces om op te wachten.
+/// A started program: the control side, the output to read and the process to wait for.
 pub struct Session {
     pub terminal: Terminal,
     pub output: Box<dyn Read + Send>,
     pub child: Box<dyn Child + Send + Sync>,
 }
 
-/// Start `program` in een pseudo-terminal, in de map `dir`.
+/// Starts `program` in a pseudo terminal, in directory `dir`.
 pub fn spawn(
     program: &str,
     args: &[&str],
@@ -100,7 +100,7 @@ pub fn spawn(
     let mut command = CommandBuilder::new(program);
     command.args(args);
     command.cwd(dir);
-    // Programma's als lazygit kijken hiernaar om kleuren en toetsen goed te kiezen.
+    // Programs like lazygit look at this to pick the right colours and keys.
     command.env("TERM", "xterm-256color");
     let child = pair
         .slave
@@ -109,7 +109,7 @@ pub fn spawn(
             program: program.to_string(),
             reason: e.to_string(),
         })?;
-    // De terminal-kant van het kind is niet meer nodig; openhouden zou het einde van de uitvoer verbergen.
+    // The child's side of the terminal is no longer needed; keeping it open would hide the end of the output.
     drop(pair.slave);
     let output = pair
         .master
@@ -132,7 +132,7 @@ pub fn spawn(
 }
 
 impl Terminal {
-    /// Stuurt toetsaanslagen naar het programma.
+    /// Sends keystrokes to the program.
     pub fn write(&mut self, data: &[u8]) -> Result<(), TerminalError> {
         self.writer
             .write_all(data)
@@ -140,14 +140,14 @@ impl Terminal {
             .map_err(|e| TerminalError::Io(e.to_string()))
     }
 
-    /// Past het formaat aan, zodat het programma zijn scherm opnieuw indeelt.
+    /// Resizes, so the program re-lays out its screen.
     pub fn resize(&self, cols: u16, rows: u16) -> Result<(), TerminalError> {
         self.master
             .resize(size(cols, rows))
             .map_err(|e| TerminalError::Io(e.to_string()))
     }
 
-    /// Stopt het programma. Een al gestopt programma is geen fout.
+    /// Stops the program. A program that already stopped is not an error.
     pub fn kill(&mut self) {
         let _ = self.killer.kill();
     }

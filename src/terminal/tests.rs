@@ -2,11 +2,11 @@ use super::*;
 use std::sync::mpsc;
 use std::time::Duration;
 
-/// Leest de uitvoer tot `needle` voorbij komt, met een tijdslimiet.
+/// Reads the output until `needle` comes by, with a time limit.
 ///
-/// Op Windows vraagt de pseudo-terminal bij het starten eerst waar de cursor staat
-/// (ESC [ 6 n) en wacht op antwoord voordat er uitvoer komt. Een echt terminalvenster
-/// zoals xterm.js antwoordt vanzelf; deze test doet dat hier met de hand.
+/// On Windows the pseudo terminal first asks where the cursor is when it starts
+/// (ESC [ 6 n) and waits for an answer before any output comes. A real terminal window
+/// such as xterm.js answers by itself; this test does it by hand.
 fn read_until(session: Session, needle: &'static str) -> String {
     let Session {
         mut terminal,
@@ -49,16 +49,16 @@ fn echo(text: &str) -> (String, Vec<String>) {
 }
 
 #[test]
-fn uitvoer_van_het_programma_komt_binnen() {
-    let (program, args) = echo("hallo-uit-de-terminal");
+fn output_of_the_program_arrives() {
+    let (program, args) = echo("hello-from-the-terminal");
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let session = spawn(&program, &args, &std::env::temp_dir(), 80, 24).unwrap();
-    let seen = read_until(session, "hallo-uit-de-terminal");
-    assert!(seen.contains("hallo-uit-de-terminal"), "{seen:?}");
+    let seen = read_until(session, "hello-from-the-terminal");
+    assert!(seen.contains("hello-from-the-terminal"), "{seen:?}");
 }
 
 #[test]
-fn invoer_bereikt_het_programma_en_formaat_wijzigen_werkt() {
+fn input_reaches_the_program_and_resize_works() {
     let shell = if cfg!(windows) {
         "cmd.exe".to_string()
     } else {
@@ -67,26 +67,26 @@ fn invoer_bereikt_het_programma_en_formaat_wijzigen_werkt() {
     let mut session = spawn(&shell, &[], &std::env::temp_dir(), 80, 24).unwrap();
     session.terminal.resize(120, 40).unwrap();
     let newline = if cfg!(windows) { "\r\n" } else { "\n" };
-    // De tekst die we zoeken staat niet letterlijk in de invoer, zodat de echo van de
-    // getypte regel niet meetelt: alleen de uitvoer van het commando bevat hem.
+    // The text we look for is not literally in the input, so the echo of the
+    // typed line does not count: only the output of the command contains it.
     session
         .terminal
         .write(
             format!(
-                "echo ant{}woord{newline}",
+                "echo ans{}wer{newline}",
                 if cfg!(windows) { "" } else { "\"\"" }
             )
             .as_bytes(),
         )
         .unwrap();
-    let seen = read_until(session, "antwoord");
-    assert!(seen.contains("antwoord"), "{seen:?}");
+    let seen = read_until(session, "answer");
+    assert!(seen.contains("answer"), "{seen:?}");
 }
 
 #[test]
-fn onbekend_programma_geeft_een_duidelijke_fout() {
+fn unknown_program_gives_a_clear_error() {
     let result = spawn(
-        "dit-programma-bestaat-niet-tak",
+        "this-program-does-not-exist-tak",
         &[],
         &std::env::temp_dir(),
         80,
@@ -95,9 +95,9 @@ fn onbekend_programma_geeft_een_duidelijke_fout() {
     match result {
         Err(e @ TerminalError::Spawn { .. }) => {
             assert_eq!(e.code(), "terminal_spawn");
-            assert_eq!(e.arg().as_deref(), Some("dit-programma-bestaat-niet-tak"));
+            assert_eq!(e.arg().as_deref(), Some("this-program-does-not-exist-tak"));
         }
-        Ok(_) => panic!("een onbekend programma hoort niet te starten"),
-        Err(other) => panic!("verwachtte een startfout, kreeg {other}"),
+        Ok(_) => panic!("an unknown program should not start"),
+        Err(other) => panic!("expected a start error, got {other}"),
     }
 }

@@ -10,7 +10,7 @@ import { providerName } from '../shared/format';
 import { Icon } from '../shared/icon';
 import { OutsideClose } from '../shared/outside-close';
 
-/// Accounts beheren: toevoegen, wijzigen en verwijderen.
+/// Manage accounts: add, edit and remove.
 @Injectable({ providedIn: 'root' })
 export class AccountsDialogService {
   private readonly tauri = inject(Tauri);
@@ -20,7 +20,7 @@ export class AccountsDialogService {
 
   readonly list = signal<Account[]>([]);
   readonly note = signal('');
-  /// Een account om in het formulier te zetten.
+  /// An account to put in the form.
   readonly fill = signal<{ account: Account; n: number } | null>(null);
 
   async open(): Promise<void> {
@@ -55,7 +55,7 @@ export class AccountsDialogService {
     }
   }
 
-  /// Slaat op; geeft true als het lukte (dan gaat het formulier leeg).
+  /// Saves; returns true if it succeeded (then the form is cleared).
   async save(account: Account): Promise<boolean> {
     const t = this.i18n.t;
     try {

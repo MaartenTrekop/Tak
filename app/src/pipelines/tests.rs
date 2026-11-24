@@ -1,10 +1,10 @@
 use super::*;
 
-/// Opslaan, lezen en verwijderen in de echte geheimenopslag. Draait op Windows
-/// (Referentiebeheer); op Linux in CI is er geen Secret Service.
+/// Saving, reading and deleting in the real secret store. Runs on Windows
+/// (Credential Manager); on Linux in CI there is no Secret Service.
 #[test]
 #[cfg(windows)]
-fn token_in_de_geheimenopslag() {
+fn token_in_the_secret_store() {
     let account = format!("tak-test-{}", std::process::id());
     assert!(matches!(read_token(&account), Ok(None)));
     entry(&account)
@@ -18,7 +18,7 @@ fn token_in_de_geheimenopslag() {
 }
 
 #[test]
-fn kloonadres_per_account() {
+fn clone_url_per_account() {
     assert_eq!(
         clone_url("o/r", true).ok().unwrap(),
         "git@github.com:o/r.git"
@@ -33,7 +33,7 @@ fn kloonadres_per_account() {
 }
 
 #[test]
-fn een_vreemd_token_wordt_niet_bewaard() {
+fn an_odd_token_is_not_stored() {
     assert!(plausible_token("ghp_abcDEF123"));
     assert!(plausible_token("github_pat_11AAAA_bbbb"));
     for bad in ["", "ghp_a b", "ghp_a\nb", "ghp_é", &"x".repeat(1025)] {

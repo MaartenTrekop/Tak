@@ -132,7 +132,7 @@ export class ActDialog {
     return CHECK_ICON[kind];
   }
 
-  /// Invoer die de inhoud verandert (vinkjes, keuzes, een naam die een knop aanzet).
+  /// Input that changes the content (checkboxes, choices, a name that enables a button).
   protected set(key: string, value: unknown): void {
     this.dialogs.form[key] = value;
     this.dialogs.draw();
@@ -153,7 +153,7 @@ export class ActDialog {
     return next ? this.t('Press Tab for {folder}', { folder: next }) : '';
   }
 
-  /// Tab neemt de aanvulling over; zonder aanvulling gaat Tab gewoon naar het volgende veld.
+  /// Tab accepts the suggestion; without a suggestion Tab just moves to the next field.
   protected complete(b: Extract<Block, { k: 'text' }>, event: KeyboardEvent): void {
     if (!b.suggest || event.key !== 'Tab' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
     const el = event.target as HTMLInputElement;
@@ -165,7 +165,7 @@ export class ActDialog {
     this.set(b.key, next);
   }
 
-  /// Invoer die niets anders verandert.
+  /// Input that changes nothing else.
   protected setQuiet(key: string, value: unknown): void {
     this.dialogs.form[key] = value;
   }

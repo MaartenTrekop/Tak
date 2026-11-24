@@ -1,5 +1,5 @@
-// Nagebootste Rust-kant met voorbeeldgegevens voor de schermafdrukken van de site (docs/).
-// Alles hier is verzonnen; namen en bedragen zijn voorbeelden.
+// Fake Rust side with sample data for the site screenshots (docs/).
+// Everything here is made up; names and amounts are examples.
 (() => {
   const now = Math.floor(Date.now() / 1000);
   const ago = (min) => now - min * 60;
@@ -10,7 +10,7 @@
     const id = hex();
     return { id, shortId: id.slice(0, 7), author, time: ago(min), branches: [], tags: [], isHead: false, subject, lane, joins: [lane], through: [], parentLanes: [lane], ...extra };
   };
-  // Twee lanes: 0 = feature-branch, 1 = main.
+  // Two lanes: 0 = feature branch, 1 = main.
   const commits = [
     c('TRAIL-142 Cache map tiles for offline use', 'Maarten Trekop', 4, 0, { isHead: true, branches: ['feature/TRAIL-142-offline-maps', 'origin/feature/TRAIL-142-offline-maps'], joins: [], through: [] }),
     c('TRAIL-142 Show the offline status in the top bar', 'Maarten Trekop', 52, 0, { through: [1] }),
@@ -28,7 +28,7 @@
     c('TRAIL-110 Handle a route without waypoints', 'Noah Smit', 9000, 1),
     c('Release 2.2.0', 'Eva de Boer', 11500, 1, { tags: ['v2.2.0'] }),
   ];
-  // Bovenste commit staat op lane 0 met een lijn naar main op lane 1 die nog niet begonnen is.
+  // The top commit is on lane 0 with a line to main on lane 1 that has not started yet.
   commits[0].through = [];
   commits[1].through = [];
   commits[2].joins = []; commits[2].through = [0];

@@ -1,4 +1,4 @@
-//! Draait de accountlaag tegen een echt accountbestand en een echte repository.
+//! Runs the account layer against a real account file and a real repository.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -42,22 +42,22 @@ fn git(dir: &Path, args: &[&str]) -> String {
     String::from_utf8_lossy(&out.stdout).trim().to_string()
 }
 
-fn werk() -> Account {
+fn work() -> Account {
     Account {
-        id: "werk".into(),
-        name: "Test van Werk".into(),
-        email: "test@werk.invalid".into(),
+        id: "work".into(),
+        name: "Test at Work".into(),
+        email: "test@work.invalid".into(),
         provider: Provider::AzureDevOps,
         ssh_key: None,
-        username: Some("test@werk.invalid".into()),
+        username: Some("test@work.invalid".into()),
     }
 }
 
-fn prive() -> Account {
+fn personal() -> Account {
     Account {
-        id: "prive".into(),
-        name: "Test Privé".into(),
-        email: "test@prive.invalid".into(),
+        id: "personal".into(),
+        name: "Test Personal".into(),
+        email: "test@personal.invalid".into(),
         provider: Provider::GitHub,
         ssh_key: None,
         username: None,
@@ -65,86 +65,86 @@ fn prive() -> Account {
 }
 
 #[test]
-fn opslaan_lezen_wijzigen_en_verwijderen() {
+fn save_read_update_and_delete() {
     let t = Temp::new("store");
     let store = AccountStore::at(t.dir.join("sub").join("accounts"));
     assert!(
         store.list().unwrap().is_empty(),
-        "een ontbrekend bestand is een lege lijst"
+        "a missing file is an empty list"
     );
 
-    store.save(&werk()).unwrap();
-    store.save(&prive()).unwrap();
+    store.save(&work()).unwrap();
+    store.save(&personal()).unwrap();
     let all = store.list().unwrap();
     assert_eq!(
         all,
-        vec![prive(), werk()],
-        "gesorteerd op naam, alle velden behouden"
+        vec![personal(), work()],
+        "sorted by name, all fields kept"
     );
 
-    // Overschrijven: de gebruikersnaam verdwijnt, er komt een sleutel bij.
-    let mut changed = werk();
+    // Overwrite: the username disappears, a key is added.
+    let mut changed = work();
     changed.username = None;
-    changed.ssh_key = Some(t.dir.join("id met spatie"));
+    changed.ssh_key = Some(t.dir.join("id with space"));
     store.save(&changed).unwrap();
-    assert_eq!(store.get("werk").unwrap(), changed);
+    assert_eq!(store.get("work").unwrap(), changed);
     assert_eq!(store.list().unwrap().len(), 2);
 
-    store.remove("werk").unwrap();
-    assert_eq!(store.list().unwrap(), vec![prive()]);
-    assert!(matches!(store.get("werk"), Err(AccountError::Unknown(_))));
+    store.remove("work").unwrap();
+    assert_eq!(store.list().unwrap(), vec![personal()]);
+    assert!(matches!(store.get("work"), Err(AccountError::Unknown(_))));
     assert!(matches!(
-        store.remove("werk"),
+        store.remove("work"),
         Err(AccountError::Unknown(_))
     ));
 }
 
 #[test]
-fn ongeldig_account_wordt_niet_opgeslagen() {
-    let t = Temp::new("ongeldig");
+fn invalid_account_is_not_saved() {
+    let t = Temp::new("invalid");
     let store = AccountStore::at(t.dir.join("accounts"));
-    let mut bad = werk();
-    bad.email = "x@y.invalid\n[user]\nname = ander".into();
+    let mut bad = work();
+    bad.email = "x@y.invalid\n[user]\nname = other".into();
     assert!(matches!(store.save(&bad), Err(AccountError::Invalid(_))));
     assert!(!store.file().exists());
 }
 
 #[test]
-fn koppelen_wisselen_en_ontkoppelen() {
-    let t = Temp::new("koppel");
+fn link_switch_and_unlink() {
+    let t = Temp::new("link");
     git(&t.dir, &["init", "-q", "-b", "main"]);
     git(
         &t.dir,
-        &["remote", "add", "origin", "git@github.com:naam/repo.git"],
+        &["remote", "add", "origin", "git@github.com:user/repo.git"],
     );
     let repo = Repo::open(&t.dir).unwrap();
 
     assert_eq!(repo.account_id().unwrap(), None);
-    assert!(!repo.clear_account().unwrap(), "niets te ontkoppelen");
+    assert!(!repo.clear_account().unwrap(), "nothing to unlink");
 
-    let accounts = vec![prive(), werk()];
+    let accounts = vec![personal(), work()];
     let fitting = suggest(&accounts, &repo.remote_urls().unwrap());
     assert_eq!(fitting.len(), 1);
-    assert_eq!(fitting[0].id, "prive");
+    assert_eq!(fitting[0].id, "personal");
 
-    // Koppelen aan werk, met een sleutelpad dat een spatie en een aanhalingsteken bevat.
-    let key = t.dir.join("id o'werk");
-    std::fs::write(&key, "geen echte sleutel").unwrap();
-    let mut w = werk();
+    // Link to work, with a key path containing a space and a quote.
+    let key = t.dir.join("id o'work");
+    std::fs::write(&key, "not a real key").unwrap();
+    let mut w = work();
     w.ssh_key = Some(key.clone());
     let warnings = repo.apply_account(&w).unwrap();
     assert!(
         warnings.is_empty(),
-        "sleutel bestaat en er is geen .pub om te controleren"
+        "key exists and there is no .pub to check"
     );
-    assert_eq!(repo.account_id().unwrap().as_deref(), Some("werk"));
+    assert_eq!(repo.account_id().unwrap().as_deref(), Some("work"));
     assert_eq!(
         git(&t.dir, &["config", "--local", "user.email"]),
-        "test@werk.invalid"
+        "test@work.invalid"
     );
     assert_eq!(
         git(&t.dir, &["config", "--local", "credential.username"]),
-        "test@werk.invalid"
+        "test@work.invalid"
     );
     let ssh = git(&t.dir, &["config", "--local", "core.sshCommand"]);
     assert!(
@@ -152,7 +152,7 @@ fn koppelen_wisselen_en_ontkoppelen() {
         "{ssh}"
     );
 
-    // Een commit komt nu op naam van het werkaccount.
+    // A commit is now made in the name of the work account.
     std::fs::write(t.dir.join("a.txt"), "x").unwrap();
     git(&t.dir, &["add", "."]);
     git(
@@ -161,19 +161,19 @@ fn koppelen_wisselen_en_ontkoppelen() {
     );
     assert_eq!(
         git(&t.dir, &["log", "-1", "--format=%an <%ae>"]),
-        "Test van Werk <test@werk.invalid>"
+        "Test at Work <test@work.invalid>"
     );
 
-    // Wisselen naar privé: sleutel en gebruikersnaam van werk moeten weg zijn.
-    repo.apply_account(&prive()).unwrap();
-    assert_eq!(repo.account_id().unwrap().as_deref(), Some("prive"));
+    // Switch to personal: key and username of work must be gone.
+    repo.apply_account(&personal()).unwrap();
+    assert_eq!(repo.account_id().unwrap().as_deref(), Some("personal"));
     let identity = repo.identity().unwrap();
-    assert_eq!(identity.email.as_deref(), Some("test@prive.invalid"));
+    assert_eq!(identity.email.as_deref(), Some("test@personal.invalid"));
     let local = git(&t.dir, &["config", "--local", "--list"]);
     assert!(!local.contains("sshcommand"), "{local}");
     assert!(!local.contains("credential.username"), "{local}");
 
-    // Ontkoppelen haalt alles weg wat Tak heeft gezet en laat de remote staan.
+    // Unlinking removes everything Tak set and leaves the remote in place.
     assert!(repo.clear_account().unwrap());
     let local = git(&t.dir, &["config", "--local", "--list"]);
     assert!(
@@ -184,18 +184,18 @@ fn koppelen_wisselen_en_ontkoppelen() {
 }
 
 #[test]
-fn waarschuwt_bij_ontbrekende_sleutel_en_bij_azure_zonder_rsa() {
-    let t = Temp::new("sleutel");
-    let mut w = werk();
-    w.ssh_key = Some(t.dir.join("bestaat-niet"));
+fn warns_on_missing_key_and_azure_without_rsa() {
+    let t = Temp::new("key");
+    let mut w = work();
+    w.ssh_key = Some(t.dir.join("does-not-exist"));
     assert_eq!(
         w.warnings(),
-        vec![Warning::KeyMissing(t.dir.join("bestaat-niet"))]
+        vec![Warning::KeyMissing(t.dir.join("does-not-exist"))]
     );
 
-    let key = t.dir.join("id_werk");
-    std::fs::write(&key, "geen echte sleutel").unwrap();
-    std::fs::write(t.dir.join("id_werk.pub"), "ssh-ed25519 AAAA test\n").unwrap();
+    let key = t.dir.join("id_work");
+    std::fs::write(&key, "not a real key").unwrap();
+    std::fs::write(t.dir.join("id_work.pub"), "ssh-ed25519 AAAA test\n").unwrap();
     w.ssh_key = Some(key.clone());
     assert_eq!(
         w.warnings(),
@@ -204,55 +204,55 @@ fn waarschuwt_bij_ontbrekende_sleutel_en_bij_azure_zonder_rsa() {
         }]
     );
 
-    std::fs::write(t.dir.join("id_werk.pub"), "ssh-rsa AAAA test\n").unwrap();
+    std::fs::write(t.dir.join("id_work.pub"), "ssh-rsa AAAA test\n").unwrap();
     assert!(w.warnings().is_empty());
 
-    // Voor GitHub is elk sleuteltype goed.
-    std::fs::write(t.dir.join("id_werk.pub"), "ssh-ed25519 AAAA test\n").unwrap();
-    let mut p = prive();
+    // For GitHub any key type is fine.
+    std::fs::write(t.dir.join("id_work.pub"), "ssh-ed25519 AAAA test\n").unwrap();
+    let mut p = personal();
     p.ssh_key = Some(key);
     assert!(p.warnings().is_empty());
 }
 
 #[test]
-fn koppelen_bij_openen_kiest_het_juiste_account() {
-    let accounts = vec![werk(), prive()];
+fn linking_on_open_picks_the_right_account() {
+    let accounts = vec![work(), personal()];
     let github = vec![(
         "origin".to_string(),
-        "git@github.com:naam/repo.git".to_string(),
+        "git@github.com:user/repo.git".to_string(),
     )];
     let id = |a: Option<&Account>| a.map(|a| a.id.clone());
-    // Al gekoppeld aan een bestaand account: niets doen.
+    // Already linked to an existing account: do nothing.
     assert_eq!(
-        id(link_target(&accounts, Some("werk"), &github, None, None)),
+        id(link_target(&accounts, Some("work"), &github, None, None)),
         None
     );
-    // Gekoppeld aan een account dat niet meer bestaat: opnieuw kiezen.
+    // Linked to an account that no longer exists: pick again.
     assert_eq!(
-        id(link_target(&accounts, Some("weg"), &github, None, None)),
-        Some(prive().id)
+        id(link_target(&accounts, Some("gone"), &github, None, None)),
+        Some(personal().id)
     );
-    // Gevraagd account gaat voor de remote.
+    // The requested account wins over the remote.
     assert_eq!(
-        id(link_target(&accounts, None, &github, Some("werk"), None)),
-        Some(werk().id)
+        id(link_target(&accounts, None, &github, Some("work"), None)),
+        Some(work().id)
     );
-    // Zonder vraag: het enige account dat bij de remote past.
+    // Without a request: the only account that matches the remote.
     assert_eq!(
-        id(link_target(&accounts, None, &github, None, Some("werk"))),
-        Some(prive().id)
+        id(link_target(&accounts, None, &github, None, Some("work"))),
+        Some(personal().id)
     );
-    // Geen herkenbare remote: het actieve account, anders het eerste.
+    // No recognisable remote: the active account, otherwise the first.
     assert_eq!(
-        id(link_target(&accounts, None, &[], None, Some("prive"))),
-        Some(prive().id)
+        id(link_target(&accounts, None, &[], None, Some("personal"))),
+        Some(personal().id)
     );
     assert_eq!(
-        id(link_target(&accounts, None, &[], Some("onbekend"), None)),
-        Some(werk().id)
+        id(link_target(&accounts, None, &[], Some("unknown"), None)),
+        Some(work().id)
     );
     assert_eq!(id(link_target(&[], None, &github, None, None)), None);
-    // Voorstellen alleen voor een repository zonder koppeling.
-    assert_eq!(suggested_ids(&accounts, None, &github), vec![prive().id]);
-    assert!(suggested_ids(&accounts, Some("werk"), &github).is_empty());
+    // Suggestions only for a repository without a link.
+    assert_eq!(suggested_ids(&accounts, None, &github), vec![personal().id]);
+    assert!(suggested_ids(&accounts, Some("work"), &github).is_empty());
 }
