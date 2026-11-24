@@ -106,30 +106,41 @@ pub fn extras(repo: &Repo) -> CmdResult<(Option<OperationDto>, Vec<StashDto>)> {
 /// Creates a branch; with `publish` also on the remote. Returns the upstream if there is one.
 #[tauri::command(async)]
 pub fn branch_create(
+    app: tauri::AppHandle,
     path: String,
     name: String,
     start: String,
     checkout: bool,
     publish: bool,
 ) -> CmdResult<Option<String>> {
-    let repo = open(&path)?;
-    repo.create_branch(&name, &start, checkout)?;
-    Ok(if publish {
-        Some(repo.publish_branch(&name)?)
-    } else {
-        None
+    crate::progress::with_progress(&app, || {
+        let repo = open(&path)?;
+        repo.create_branch(&name, &start, checkout)?;
+        Ok(if publish {
+            Some(repo.publish_branch(&name)?)
+        } else {
+            None
+        })
     })
 }
 
 /// Publishes an existing local branch to the remote and sets the upstream.
 #[tauri::command(async)]
-pub fn branch_publish(path: String, name: String) -> CmdResult<String> {
-    Ok(open(&path)?.publish_branch(&name)?)
+pub fn branch_publish(app: tauri::AppHandle, path: String, name: String) -> CmdResult<String> {
+    crate::progress::with_progress(&app, || Ok(open(&path)?.publish_branch(&name)?))
 }
 
 #[tauri::command(async)]
-pub fn branch_rename(path: String, old: String, new: String, on_remote: bool) -> CmdResult<()> {
-    Ok(open(&path)?.rename_branch(&old, &new, on_remote)?)
+pub fn branch_rename(
+    app: tauri::AppHandle,
+    path: String,
+    old: String,
+    new: String,
+    on_remote: bool,
+) -> CmdResult<()> {
+    crate::progress::with_progress(&app, || {
+        Ok(open(&path)?.rename_branch(&old, &new, on_remote)?)
+    })
 }
 
 #[derive(Serialize)]
@@ -152,13 +163,18 @@ pub fn branch_delete_check(path: String, name: String) -> CmdResult<DeleteCheckD
 
 /// Deletes a branch and returns the commit it pointed to (to restore it).
 #[tauri::command(async)]
-pub fn branch_delete(path: String, name: String, on_remote: bool) -> CmdResult<String> {
-    Ok(open(&path)?.delete_branch(&name, on_remote)?)
+pub fn branch_delete(
+    app: tauri::AppHandle,
+    path: String,
+    name: String,
+    on_remote: bool,
+) -> CmdResult<String> {
+    crate::progress::with_progress(&app, || Ok(open(&path)?.delete_branch(&name, on_remote)?))
 }
 
 #[tauri::command(async)]
-pub fn remote_branch_delete(path: String, name: String) -> CmdResult<()> {
-    Ok(open(&path)?.delete_remote_branch(&name)?)
+pub fn remote_branch_delete(app: tauri::AppHandle, path: String, name: String) -> CmdResult<()> {
+    crate::progress::with_progress(&app, || Ok(open(&path)?.delete_remote_branch(&name)?))
 }
 
 // ------------------------------------------------------------- Remotes
@@ -223,8 +239,8 @@ pub fn push_state(path: String) -> CmdResult<PushStateDto> {
 }
 
 #[tauri::command(async)]
-pub fn push_force(path: String, expected: String) -> CmdResult<()> {
-    Ok(open(&path)?.push_force_with_lease(&expected)?)
+pub fn push_force(app: tauri::AppHandle, path: String, expected: String) -> CmdResult<()> {
+    crate::progress::with_progress(&app, || Ok(open(&path)?.push_force_with_lease(&expected)?))
 }
 
 #[derive(Serialize)]

@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use tak::git::progress::{report_to, Progress};
 use tak::git::{ChangeKind, GitError, PullOutcome, Refusal, Repo, Tracking};
 
 struct Temp {
@@ -246,6 +247,79 @@ fn push_without_force() {
             behind: 0
         }
     );
+}
+
+/// Collects everything the git layer reports while `f` runs.
+fn reported<R>(f: impl FnOnce() -> R) -> (R, Vec<Progress>) {
+    let seen = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let sink = seen.clone();
+    let result = report_to(move |p| sink.borrow_mut().push(p.clone()), f);
+    let seen = seen.borrow().clone();
+    (result, seen)
+}
+
+fn has_step(seen: &[Progress], wanted: &str) -> bool {
+    seen.iter()
+        .any(|p| matches!(p, Progress::Step { key, .. } if *key == wanted))
+}
+
+#[test]
+fn push_and_fetch_report_progress() {
+    let t = Temp::new("progress");
+    let (me, colleague) = setup(&t);
+    let repo = Repo::open(&me).unwrap();
+
+    // A new branch with enough content that git reports how far it is.
+    git(&me, &["switch", "-q", "-c", "feature/team/big"]);
+    for i in 0..20 {
+        write(&me, &format!("f{i}.txt"), &format!("{i}\n").repeat(2000));
+    }
+    repo.stage_all().unwrap();
+    repo.commit("big").unwrap();
+    let (upstream, seen) = reported(|| repo.push());
+    assert_eq!(
+        upstream.unwrap().as_deref(),
+        Some("origin/feature/team/big")
+    );
+    assert!(seen.contains(&Progress::Step {
+        key: "Pushing {name} to {remote}",
+        args: vec![
+            ("name", "feature/team/big".into()),
+            ("remote", "origin".into())
+        ],
+    }));
+    assert!(
+        seen.iter().any(|p| matches!(p, Progress::Transfer { phase, percent: Some(100) } if phase == "Writing objects")),
+        "{seen:?}"
+    );
+
+    let other = Repo::open(&colleague).unwrap();
+    let (fetched, seen) = reported(|| other.fetch());
+    fetched.unwrap();
+    assert!(has_step(&seen, "Fetching from the remotes"));
+    assert!(
+        seen.iter().any(|p| matches!(p, Progress::Transfer { .. })),
+        "{seen:?}"
+    );
+
+    // A refused push still gives git's message, without the progress lines in it.
+    commit_and_push(&colleague, "c.txt", "y\n", "colleague moves on");
+    git(&me, &["switch", "-q", "main"]);
+    write(&me, "g.txt", "z\n");
+    repo.stage(&["g.txt"]).unwrap();
+    repo.commit("me too").unwrap();
+    let (result, _) = reported(|| repo.push());
+    match result {
+        Err(GitError::Failed { stderr, .. }) => {
+            assert!(stderr.contains("rejected"), "{stderr}");
+            assert!(!stderr.contains('%'), "{stderr}");
+            assert!(!stderr.contains('\r'), "{stderr}");
+        }
+        other => panic!("expected a failed push, got {other:?}"),
+    }
+
+    // Without a sink nothing is reported and git runs quietly as before.
+    assert_eq!(repo.status().unwrap().branch.as_deref(), Some("main"));
 }
 
 #[test]

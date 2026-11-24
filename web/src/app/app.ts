@@ -1,5 +1,6 @@
 import { Component, ElementRef, afterNextRender, inject, viewChild } from '@angular/core';
 
+import { Activity } from './core/activity';
 import { Found } from './core/found';
 import { I18n } from './core/i18n';
 import { Nav } from './core/nav';
@@ -162,6 +163,7 @@ export class App {
 
   constructor() {
     inject(Found);
+    inject(Activity); // listens to the progress of slow actions from the start
     document.documentElement.lang = this.i18n.lang();
 
     document.addEventListener('keydown', (event) => { this.shortcut(event); this.render.now(); });

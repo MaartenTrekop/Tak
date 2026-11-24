@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 
+import { Activity } from '../core/activity';
 import { Found } from '../core/found';
 import { I18n } from '../core/i18n';
 import { Store } from '../core/store';
@@ -10,12 +11,13 @@ import { Account } from '../core/types';
 import { AccountsDialogService } from '../dialogs/accounts-dialog';
 import { KeysDialogService } from '../dialogs/keys-dialog';
 import { baseName, providerName } from '../shared/format';
+import { ActivityView } from '../shared/activity';
 import { Icon } from '../shared/icon';
 import { keyText } from '../shared/shortcuts';
 
 @Component({
   selector: 'header[takTopBar]',
-  imports: [Icon],
+  imports: [Icon, ActivityView],
   host: { class: 'bar' },
   template: `
     @let snap = store.snap();
@@ -25,7 +27,8 @@ import { keyText } from '../shared/shortcuts';
         <svg [takIcon]="['c:6,5,2.5', 'c:6,19,2.5', 'c:18,9,2.5', 'M6 7.5v9', 'M18 11.5c0 4-6 3-12 5']" [size]="22"></svg>
         <span>Tak</span>
       </div>
-      <span id="busy" class="busy muted" role="status" aria-live="polite">{{ store.busy() ? store.busy() + '…' : '' }}</span>
+      <span id="busy" class="sr" role="status" aria-live="polite">{{ busyText() }}</span>
+      <tak-activity mode="bar" />
     </div>
 
     <!-- In the middle: which repository is open, with fetch next to it. -->
@@ -105,7 +108,16 @@ export class TopBar {
   private readonly i18n = inject(I18n);
   protected readonly t = this.i18n.t;
 
+  private readonly activity = inject(Activity);
+
   protected readonly account = this.store.currentAccount;
+  /// For screen readers: the action and its step, without the percentages that change all the time.
+  protected readonly busyText = computed(() => {
+    const busy = this.store.busy();
+    if (!busy) return '';
+    const step = this.activity.step();
+    return step ? `${busy}… ${step}` : `${busy}…`;
+  });
   protected readonly others = computed(() => (this.store.snap() ? this.store.accounts().filter((a) => a.id !== this.store.account()) : []));
 
   protected provider(p: string): string {

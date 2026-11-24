@@ -30,7 +30,7 @@ export type Block =
     }
   | { k: 'tick'; label: string; key: string; hint?: string; disabled?: boolean }
   | { k: 'radio'; name: string; key: string; value: string; label: string; hint?: string; danger?: boolean }
-  | { k: 'select'; id: string; label: string; key: string; options: { value: string; label: string }[] }
+  | { k: 'select'; id: string; label: string; key: string; options: { value: string; label: string }[]; change?: (value: string) => void }
   | { k: 'checks'; items: Check[] }
   | { k: 'files'; items: { text: string; note?: string }[]; more?: string }
   | { k: 'segs'; aria: string; items: { label: string; on: boolean; run: () => void }[] }

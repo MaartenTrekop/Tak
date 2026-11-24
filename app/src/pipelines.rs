@@ -487,24 +487,27 @@ fn clone_url(full_name: &str, ssh: bool) -> CmdResult<String> {
 /// account and returns the path to open.
 #[tauri::command(async)]
 pub fn clone_repo(
+    app: tauri::AppHandle,
     account: String,
     full_name: String,
     parent: String,
     name: String,
 ) -> CmdResult<CloneDto> {
-    let profile = store()?.get(&account)?;
-    let parent = std::path::PathBuf::from(parent);
-    if !parent.is_absolute() || !parent.is_dir() {
-        return Err(notice(
-            "clone_parent",
-            "choose an existing folder to clone into",
-        ));
-    }
-    let url = clone_url(&full_name, profile.ssh_key.is_some())?;
-    let (repo, warnings) = clone_as(&profile, &url, &parent, &name)?;
-    Ok(CloneDto {
-        path: repo.root().display().to_string(),
-        warnings: warnings.iter().map(Notice::from).collect(),
+    crate::progress::with_progress(&app, || {
+        let profile = store()?.get(&account)?;
+        let parent = std::path::PathBuf::from(parent);
+        if !parent.is_absolute() || !parent.is_dir() {
+            return Err(notice(
+                "clone_parent",
+                "choose an existing folder to clone into",
+            ));
+        }
+        let url = clone_url(&full_name, profile.ssh_key.is_some())?;
+        let (repo, warnings) = clone_as(&profile, &url, &parent, &name)?;
+        Ok(CloneDto {
+            path: repo.root().display().to_string(),
+            warnings: warnings.iter().map(Notice::from).collect(),
+        })
     })
 }
 

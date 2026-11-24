@@ -14,6 +14,7 @@ mod inspect;
 mod log;
 mod manage;
 mod patch;
+pub mod progress;
 mod refs;
 mod run;
 mod status;

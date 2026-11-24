@@ -15,6 +15,7 @@ mod cleanup;
 mod inspect;
 mod manage;
 mod pipelines;
+mod progress;
 mod repo;
 mod rules;
 mod terminal;
@@ -201,6 +202,7 @@ fn main() {
             rules::rule_save,
             rules::rule_remove,
             rules::rule_run,
+            rules::branch_update,
             pipelines::pipelines_info,
             pipelines::pipelines_token_save,
             pipelines::pipelines_token_remove,

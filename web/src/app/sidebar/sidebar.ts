@@ -16,6 +16,7 @@ import { Terminals } from '../pages/terminal/terminals.service';
 import { branchMeta, remoteOf, when } from '../shared/format';
 import { Icon } from '../shared/icon';
 import { keyText } from '../shared/shortcuts';
+import { BranchDrag } from './branch-drag';
 import { TreeNode, sectionKids } from './branch-tree';
 
 interface Group {
@@ -103,6 +104,18 @@ interface Group {
       }
     </div>
 
+    @if (drag.state(); as ds) {
+      <div class="drag-ghost" [style.left.px]="ds.x + 14" [style.top.px]="ds.y + 10" aria-hidden="true">
+        <span class="mono strong">{{ ds.source }}</span>
+        @if (ds.target) {
+          <span>→</span><span class="mono strong">{{ ds.target }}</span>
+          <span class="small muted">{{ t('Release to update {name}', { name: ds.target }) }}</span>
+        } @else {
+          <span class="small muted">{{ t('Drop on a local branch to update it') }}</span>
+        }
+      </div>
+    }
+
     <ng-template #node let-n>
       @switch (n.kind) {
         @case ('pinned') {
@@ -131,9 +144,10 @@ interface Group {
           @let b = n.branch;
           @let selected = b.name === store.selected();
           @let pinned = store.pins().includes(b.name);
-          <div class="branch" [class.selected]="selected" [class.head]="b.isHead">
-            <button type="button" class="branch-main" [attr.aria-pressed]="selected" [title]="b.name + ' · ' + t('Double-click to check out')"
-              (contextmenu)="store.selected.set(b.name); ui.openCtx($event, branchItems(b))" (click)="store.selected.set(b.name)" (dblclick)="checkout(b)">
+          <div class="branch" [class.selected]="selected" [class.head]="b.isHead" [attr.data-name]="b.name"
+            [class.drop-target]="drag.isTarget(b.name)" [class.drag-source]="drag.state()?.source === b.name" (dragstart)="$event.preventDefault()">
+            <button type="button" class="branch-main" [attr.aria-pressed]="selected" [title]="b.name + ' · ' + t('Double-click to check out') + ' · ' + t('Drag onto another branch to update it')"
+              (pointerdown)="drag.down($event, b.name)" (contextmenu)="store.selected.set(b.name); ui.openCtx($event, branchItems(b))" (click)="store.selected.set(b.name)" (dblclick)="checkout(b)">
               <span class="col grow" style="gap:0">
                 <span class="mono name">{{ n.label }}</span>
                 <span class="small muted">{{ branchMeta(b) }}</span>
@@ -175,6 +189,7 @@ export class Sidebar {
   protected readonly pipelines = inject(Pipelines);
   protected readonly terminals = inject(Terminals);
   protected readonly find = inject(FindService);
+  protected readonly drag = inject(BranchDrag);
   protected readonly i18n = inject(I18n);
   protected readonly t = this.i18n.t;
   protected readonly keyText = keyText;

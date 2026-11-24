@@ -307,26 +307,33 @@ pub(crate) struct CommitResult {
 }
 
 #[tauri::command(async)]
-pub fn commit(path: String, message: String, push: bool) -> CmdResult<CommitResult> {
-    let repo = open(&path)?;
-    let id = repo.commit(&message).map_err(Notice::from)?;
-    let short_id = id.chars().take(7).collect();
-    // The commit is already there; a failed push must not hide that message.
-    let (pushed, push_error) = match push.then(|| repo.push()) {
-        None => (false, None),
-        Some(Ok(_)) => (true, None),
-        Some(Err(e)) => (false, Some(Notice::from(e))),
-    };
-    Ok(CommitResult {
-        short_id,
-        pushed,
-        push_error,
+pub fn commit(
+    app: tauri::AppHandle,
+    path: String,
+    message: String,
+    push: bool,
+) -> CmdResult<CommitResult> {
+    crate::progress::with_progress(&app, || {
+        let repo = open(&path)?;
+        let id = repo.commit(&message).map_err(Notice::from)?;
+        let short_id = id.chars().take(7).collect();
+        // The commit is already there; a failed push must not hide that message.
+        let (pushed, push_error) = match push.then(|| repo.push()) {
+            None => (false, None),
+            Some(Ok(_)) => (true, None),
+            Some(Err(e)) => (false, Some(Notice::from(e))),
+        };
+        Ok(CommitResult {
+            short_id,
+            pushed,
+            push_error,
+        })
     })
 }
 
 #[tauri::command(async)]
-pub fn fetch(path: String) -> CmdResult<()> {
-    open(&path)?.fetch().map_err(Notice::from)
+pub fn fetch(app: tauri::AppHandle, path: String) -> CmdResult<()> {
+    crate::progress::with_progress(&app, || open(&path)?.fetch().map_err(Notice::from))
 }
 
 #[derive(Serialize)]
@@ -340,33 +347,35 @@ pub(crate) struct PullResult {
 }
 
 #[tauri::command(async)]
-pub fn pull(path: String) -> CmdResult<PullResult> {
-    Ok(match open(&path)?.pull().map_err(Notice::from)? {
-        PullOutcome::UpToDate => PullResult {
-            outcome: "uptodate",
-            commits: 0,
-            ahead: 0,
-            behind: 0,
-        },
-        PullOutcome::FastForwarded { commits } => PullResult {
-            outcome: "fastforwarded",
-            commits,
-            ahead: 0,
-            behind: 0,
-        },
-        PullOutcome::Diverged { ahead, behind } => PullResult {
-            outcome: "diverged",
-            commits: 0,
-            ahead,
-            behind,
-        },
+pub fn pull(app: tauri::AppHandle, path: String) -> CmdResult<PullResult> {
+    crate::progress::with_progress(&app, || {
+        Ok(match open(&path)?.pull().map_err(Notice::from)? {
+            PullOutcome::UpToDate => PullResult {
+                outcome: "uptodate",
+                commits: 0,
+                ahead: 0,
+                behind: 0,
+            },
+            PullOutcome::FastForwarded { commits } => PullResult {
+                outcome: "fastforwarded",
+                commits,
+                ahead: 0,
+                behind: 0,
+            },
+            PullOutcome::Diverged { ahead, behind } => PullResult {
+                outcome: "diverged",
+                commits: 0,
+                ahead,
+                behind,
+            },
+        })
     })
 }
 
 /// Returns the name of the upstream if it was set by this push.
 #[tauri::command(async)]
-pub fn push(path: String) -> CmdResult<Option<String>> {
-    open(&path)?.push().map_err(Notice::from)
+pub fn push(app: tauri::AppHandle, path: String) -> CmdResult<Option<String>> {
+    crate::progress::with_progress(&app, || open(&path)?.push().map_err(Notice::from))
 }
 
 #[tauri::command(async)]

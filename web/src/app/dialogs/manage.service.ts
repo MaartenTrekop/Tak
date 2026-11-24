@@ -282,6 +282,113 @@ export class Manage {
     d.draw();
   }
 
+  // ---------- Update one branch with another (also by dragging) ----------
+
+  /// The branch you would usually update with: main, master or develop, locally or on the remote.
+  private defaultBase(target: string): string | null {
+    const names = (this.store.snap()?.branches || []).map((b) => b.name).filter((n) => n !== target && !n.endsWith('/HEAD'));
+    for (const want of ['main', 'master', 'develop']) {
+      const hit = names.find((n) => n === want) || names.find((n) => n.endsWith(`/${want}`));
+      if (hit) return hit;
+    }
+    return names[0] || null;
+  }
+
+  /// Brings `target` up to date with `source`, for example after dragging main onto a branch.
+  /// The branch does not have to be checked out. Tak first shows what will happen; with
+  /// expected conflicts nothing changes and you can choose to merge and resolve them.
+  updateBranch(target: string, source?: string): void {
+    const t = this.t;
+    const d = this.dialogs;
+    const snap = this.store.snap();
+    const base = source || this.defaultBase(target);
+    if (!snap || !base) return;
+    const isCurrent = snap.branch === target;
+    const options = snap.branches.filter((b) => b.name !== target && !b.name.endsWith('/HEAD')).map((b) => ({ value: b.name, label: b.name }));
+    const form: DialogForm = { source: base, check: null };
+    const load = async (from: string) => {
+      form['check'] = null;
+      d.draw();
+      let check: unknown;
+      try {
+        check = { source: from, ...(await this.tauri.invoke('branch_update', { path: this.store.repo(), name: target, base: from, apply: false })) };
+      } catch (e) {
+        check = { source: from, error: e };
+      }
+      // Only the answer for the branch that is chosen now counts.
+      if (form['source'] === from) {
+        form['check'] = check;
+        d.draw();
+      }
+    };
+    d.open(t('Update {name}', { name: target }), (f) => {
+      const c = f['check'];
+      const from = String(f['source']);
+      const n = c?.count || 0;
+      const items: Check[] = [];
+      if (!c) items.push(['wait', t('Checking…')]);
+      else if (c.error) items.push(['bad', this.i18n.noticeText(c.error)]);
+      else if (c.code === 'up_to_date') items.push(['ok', t('{name} already has everything from {other}', { name: target, other: from })]);
+      else if (c.code === 'would_fast_forward') {
+        items.push(['ok', t(n === 1 ? '1 new commit from {other}' : '{n} new commits from {other}', { n, other: from })]);
+        items.push(['ok', t('{cur} only moves forward; no merge commit is needed', { cur: target })]);
+      } else if (c.code === 'would_merge') {
+        items.push(['ok', t(n === 1 ? '1 new commit from {other}' : '{n} new commits from {other}', { n, other: from })]);
+        items.push(['ok', t('No conflicts expected')]);
+        items.push(['ok', t('A merge commit is added to {name}', { name: target })]);
+      } else if (c.code === 'conflict') {
+        items.push(['warn', t(c.files.length === 1 ? 'A conflict is expected in 1 file' : 'Conflicts are expected in {n} files', { n: c.files.length }), c.files.join(', ')]);
+      }
+      if (c && !c.error && c.code !== 'conflict' && !isCurrent) items.push(['ok', t('{name} is not checked out; your working tree stays as it is', { name: target })]);
+      const ready = !!c && !c.error && (c.code === 'would_fast_forward' || c.code === 'would_merge');
+      return {
+        body: [
+          d.p(t('Bring {name} up to date with the changes from another branch.', { name: target })),
+          { k: 'select', id: 'dlg-source', label: t('Update with'), key: 'source', options, change: (v) => load(v) },
+          { k: 'checks', items },
+          c && c.code === 'conflict' ? d.p(isCurrent
+            ? t('Merging stops on the conflicts so you can resolve them in Tak.')
+            : t('To resolve them, Tak checks out {name} and merges there.', { name: target }), 'small muted') : null,
+        ],
+        buttons: [
+          c && c.code === 'conflict'
+            ? d.button(isCurrent ? t('Merge and resolve…') : t('Check out and merge…'), () => this.mergeWithConflicts(target, from, isCurrent), 'primary')
+            : d.button(t('Update'), () => this.applyUpdate(target, from), 'primary', !ready),
+          isCurrent && ready ? d.button(t('Rebase instead…'), () => this.mergeOrRebase(from, 'rebase')) : null,
+          d.cancel(),
+        ],
+      };
+    }, form);
+    load(base);
+  }
+
+  private async applyUpdate(target: string, source: string): Promise<void> {
+    const t = this.t;
+    let step: { code: string; count: number; files: string[] } | null = null;
+    const ok = await this.dialogs.run(t('Updating {name} with {base}', { name: target, base: source }), async () => {
+      step = await this.tauri.invoke('branch_update', { path: this.store.repo(), name: target, base: source, apply: true });
+      await this.refresh();
+    });
+    if (!ok || !step) return;
+    const s = step as { code: string; count: number; files: string[] };
+    const commits = this.i18n.plural(s.count, 'commit', 'commits');
+    if (s.code === 'fast_forwarded') this.ui.note(t('{name} moved forward by {commits} from {other}.', { name: target, commits, other: source }), 'ok');
+    else if (s.code === 'merged') this.ui.note(t('{other} is merged into {cur}.', { cur: target, other: source }), 'ok');
+    else if (s.code === 'up_to_date') this.ui.note(t('{name} already has everything from {other}', { name: target, other: source }), 'ok');
+    else if (s.code === 'dirty_worktree') this.ui.note(t('Nothing changed: {name} is checked out and has local changes. Commit or stash them first.', { name: target }), 'error');
+    else if (s.code === 'conflict') this.ui.note(t('Nothing changed: conflicts are expected in {files}.', { files: s.files.join(', ') }), 'error');
+  }
+
+  /// With conflicts: check the branch out if needed and merge there, so the conflicts page takes over.
+  private async mergeWithConflicts(target: string, source: string, isCurrent: boolean): Promise<void> {
+    if (!isCurrent) {
+      this.dialogs.close();
+      await this.work.switchBranch(target);
+      if (this.store.snap()?.branch !== target) return;
+    }
+    await this.mergeOrRebase(source, 'merge');
+  }
+
   /// After an action that can cause conflicts: done, or to the conflicts page.
   afterOutcome(outcome: Outcome | null, doneText?: string): void {
     const t = this.t;
@@ -304,6 +411,7 @@ export class Manage {
     const items: CtxItem[] = [];
     if (!isCurrent) items.push([t('Check out'), () => this.work.switchBranch(b.name)]);
     items.push([t('New branch from here…'), () => this.newBranch(b.name)]);
+    if (!b.remote) items.push([t('Update with…'), () => this.updateBranch(b.name)]);
     if (!isCurrent && cur) {
       items.push(null);
       items.push([t('Merge into {cur}…', { cur }), () => this.mergeOrRebase(b.name, 'merge')]);

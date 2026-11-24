@@ -4,13 +4,14 @@ import { I18n } from '../core/i18n';
 import { Store } from '../core/store';
 import { Pipelines } from '../pages/pipelines/pipelines.service';
 import { providerName, when } from '../shared/format';
+import { ActivityView } from '../shared/activity';
 import { Icon } from '../shared/icon';
 import { OutsideClose } from '../shared/outside-close';
 import { CloneService, RemoteRepo } from './clone.service';
 
 @Component({
   selector: 'tak-clone-dialog',
-  imports: [Icon, OutsideClose],
+  imports: [Icon, OutsideClose, ActivityView],
   host: { style: 'display: contents' },
   template: `
     @let cl = clone.state();
@@ -78,6 +79,7 @@ import { CloneService, RemoteRepo } from './clone.service';
       </div>
       <span id="c-target" class="small muted">{{ target() ? t('Clones into {path}', { path: target() }) : '' }}</span>
       <span id="c-how" class="small muted">{{ how() }}</span>
+      <tak-activity mode="inline" />
       <div class="row">
         <button type="button" id="clone-go" class="btn primary" [disabled]="store.busyNow() || !searchable() || !cl.selected || !cl.parent || !cl.name.trim()" (click)="clone.go()">{{ t('Clone') }}</button>
         <span id="clone-note" class="small" role="status"></span>

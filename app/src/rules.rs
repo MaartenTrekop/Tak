@@ -76,13 +76,43 @@ pub fn rule_remove(path: String, id: String) -> CmdResult<()> {
 
 /// Runs a rule. With `apply = false` it is a dry run that changes nothing.
 #[tauri::command(async)]
-pub fn rule_run(path: String, id: String, apply: bool) -> CmdResult<Vec<StepDto>> {
-    let repo = open(&path)?;
-    let rule = RuleStore::for_repo(&repo)?.get(&id)?;
-    let steps = tak::rules::evaluate(&repo, &rule, apply)?;
-    Ok(steps
-        .into_iter()
-        .map(|s| StepDto {
+pub fn rule_run(
+    app: tauri::AppHandle,
+    path: String,
+    id: String,
+    apply: bool,
+) -> CmdResult<Vec<StepDto>> {
+    crate::progress::with_progress(&app, || {
+        let repo = open(&path)?;
+        let rule = RuleStore::for_repo(&repo)?.get(&id)?;
+        let steps = tak::rules::evaluate(&repo, &rule, apply)?;
+        Ok(steps
+            .into_iter()
+            .map(|s| StepDto {
+                branch: s.branch,
+                code: s.code,
+                count: s.count,
+                files: s.files,
+                changed: s.changed,
+                blocked: s.blocked,
+            })
+            .collect())
+    })
+}
+
+/// Brings one local branch up to date with another, for example after dragging `main`
+/// onto it. With `apply = false` it only tells what would happen.
+#[tauri::command(async)]
+pub fn branch_update(
+    app: tauri::AppHandle,
+    path: String,
+    name: String,
+    base: String,
+    apply: bool,
+) -> CmdResult<StepDto> {
+    crate::progress::with_progress(&app, || {
+        let s = tak::rules::update_branch(&open(&path)?, &name, &base, apply)?;
+        Ok(StepDto {
             branch: s.branch,
             code: s.code,
             count: s.count,
@@ -90,5 +120,5 @@ pub fn rule_run(path: String, id: String, apply: bool) -> CmdResult<Vec<StepDto>
             changed: s.changed,
             blocked: s.blocked,
         })
-        .collect())
+    })
 }

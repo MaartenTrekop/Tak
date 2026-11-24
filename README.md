@@ -35,6 +35,8 @@ Tak does not reimplement git. Every action runs the real `git` on your machine, 
 - **Remotes:** add, change the URL, rename and remove (https and ssh only).
 - **Stash** everything or only what is staged, then view, restore or drop it.
 - **From a commit:** create a branch, cherry-pick, revert, or reset (soft, mixed or hard).
+- **Update a branch by dragging:** drop `main` onto another branch and Tak brings that branch up to date (fast-forward or merge commit), without checking it out. Expected conflicts are shown first and nothing changes until you choose to merge and resolve them. Also in the branch menu as *Update with…*.
+- **Live feedback on slow actions:** while pushing, fetching, pulling, cloning, creating or deleting a branch on the remote, or running rules, Tak shows the current step ("Pushing feature/x to origin"), git's own progress with a percentage, and how long it has been running.
 - **Merge and rebase** with a check beforehand. On conflicts, the Conflicts page lets you pick a side per hunk, take both, edit by hand, or take a whole side per file, then finish or abort.
 - **Clean up commits (interactive rebase)** without a text editor: reword, squash, fixup, drop and reorder by dragging. Tak simulates the result first, applies it in one step and offers Undo.
 - **Inspect:** search the whole history (<kbd>Ctrl</kbd>+<kbd>F</kbd>) by message, author or file; commit details with diff; file history across renames; blame.

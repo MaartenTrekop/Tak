@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use tak::git::{LineKind, Repo};
-use tak::rules::{evaluate, Action, Rule, RuleError, RuleStore, Step, Trigger};
+use tak::rules::{evaluate, update_branch, Action, Rule, RuleError, RuleStore, Step, Trigger};
 
 struct Temp {
     dir: PathBuf,
@@ -385,4 +385,59 @@ fn preview_of_a_file() {
     git(&me, &["add", "."]);
     git(&me, &["commit", "-q", "-m", "everything"]);
     assert!(repo.diff("b.txt").unwrap().lines.is_empty());
+}
+
+#[test]
+fn update_one_branch_with_another() {
+    let t = Temp::new("update-one");
+    let (me, _) = setup(&t);
+    let repo = Repo::open(&me).unwrap();
+
+    // Two branches from main, then main moves on; we stay on main.
+    git(&me, &["branch", "feature/clean"]);
+    git(&me, &["switch", "-q", "-c", "feature/own"]);
+    commit(&me, "own.txt", "mine\n", "own work");
+    git(&me, &["switch", "-q", "-c", "feature/clash", "main"]);
+    commit(&me, "a.txt", "one\nCLASH\nthree\n", "clashing work");
+    git(&me, &["switch", "-q", "main"]);
+    commit(&me, "a.txt", "one\nTWO\nthree\n", "main moves on");
+    let main = git(&me, &["rev-parse", "main"]);
+
+    // Only a check: nothing changes.
+    let s = update_branch(&repo, "feature/clean", "main", false).unwrap();
+    assert_eq!((s.code, s.count), ("would_fast_forward", 1));
+    let s = update_branch(&repo, "feature/own", "main", false).unwrap();
+    assert_eq!(s.code, "would_merge");
+    let s = update_branch(&repo, "feature/clash", "main", false).unwrap();
+    assert_eq!(
+        (s.code, s.blocked, s.files.clone()),
+        ("conflict", true, vec!["a.txt".to_string()])
+    );
+
+    // For real, without checking anything out.
+    let s = update_branch(&repo, "feature/clean", "main", true).unwrap();
+    assert!(s.changed);
+    assert_eq!(git(&me, &["rev-parse", "feature/clean"]), main);
+    let s = update_branch(&repo, "feature/own", "main", true).unwrap();
+    assert_eq!(s.code, "merged");
+    git(&me, &["merge-base", "--is-ancestor", "main", "feature/own"]);
+    let before = git(&me, &["rev-parse", "feature/clash"]);
+    let s = update_branch(&repo, "feature/clash", "main", true).unwrap();
+    assert_eq!(s.code, "conflict");
+    assert_eq!(
+        git(&me, &["rev-parse", "feature/clash"]),
+        before,
+        "a conflict changes nothing"
+    );
+    assert_eq!(git(&me, &["branch", "--show-current"]), "main");
+
+    // Up to date, and unknown names.
+    assert_eq!(
+        update_branch(&repo, "feature/clean", "main", true)
+            .unwrap()
+            .code,
+        "up_to_date"
+    );
+    assert!(update_branch(&repo, "nope", "main", false).is_err());
+    assert!(update_branch(&repo, "feature/own", "nope", false).is_err());
 }

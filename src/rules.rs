@@ -12,7 +12,10 @@
 use std::fmt;
 use std::path::PathBuf;
 
-use crate::git::{absent_on, run_plain, Branch, BranchKind, GitError, Repo, Tracking, TrialMerge};
+use crate::git::progress;
+use crate::git::{
+    absent_on, run_plain, Branch, BranchKind, GitError, Refusal, Repo, Tracking, TrialMerge,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -384,9 +387,22 @@ fn fast_forward(
     })
 }
 
+/// Tells the progress sink which branch the rule is working on now.
+fn report_branch(name: &str, base: Option<&str>, apply: bool) {
+    match (apply, base) {
+        (false, _) => progress::step("Checking {name}", &[("name", name)]),
+        (true, Some(base)) => progress::step(
+            "Updating {name} with {base}",
+            &[("name", name), ("base", base)],
+        ),
+        (true, None) => progress::step("Updating {name}", &[("name", name)]),
+    }
+}
+
 fn run_fast_forward(repo: &Repo, branches: &[&Branch], apply: bool) -> Result<Vec<Step>> {
     let mut steps = Vec::new();
     for branch in branches {
+        report_branch(&branch.name, None, apply);
         let s = match (&branch.upstream, &branch.tracking) {
             (_, Tracking::None) | (None, _) => step(&branch.name, "no_upstream"),
             (_, Tracking::Gone) => step(&branch.name, "upstream_gone"),
@@ -410,6 +426,7 @@ fn run_merge_base(repo: &Repo, branches: &[&Branch], base: &str, apply: bool) ->
     let mut steps = Vec::new();
     for branch in branches.iter().filter(|b| b.name != base) {
         let name = branch.name.as_str();
+        report_branch(name, Some(base), apply);
         let behind = repo.count_commits(&format!("{name}..{base}"))?;
         if behind == 0 {
             steps.push(step(name, "up_to_date"));
@@ -475,6 +492,7 @@ fn run_delete_merged(
         .filter(|b| b.name != base && b.tracking == Tracking::Gone)
     {
         let name = branch.name.as_str();
+        report_branch(name, None, apply);
         if branch.is_head {
             steps.push(step(name, "is_current"));
             continue;
@@ -516,6 +534,28 @@ pub fn evaluate(repo: &Repo, rule: &Rule, apply: bool) -> Result<Vec<Step>> {
         Action::MergeBase => run_merge_base(repo, &branches, base, apply),
         Action::DeleteMerged => run_delete_merged(repo, &branches, base, apply),
     }
+}
+
+/// Brings one local branch up to date with `base`, the way the "merge base" rule does it:
+/// a fast-forward when the branch has nothing of its own, otherwise a merge commit.
+/// It never stops halfway: with expected conflicts nothing changes and the step says
+/// which files. A branch that is not checked out is updated without touching the
+/// working tree. With `apply = false` it only tells what would happen.
+pub fn update_branch(repo: &Repo, name: &str, base: &str, apply: bool) -> Result<Step> {
+    let all = repo.branches()?;
+    let branch = all
+        .iter()
+        .find(|b| b.kind == BranchKind::Local && b.name == name)
+        .ok_or_else(|| GitError::Refused(Refusal::UnknownBranch(name.to_string())))?;
+    if !all.iter().any(|b| b.name == base) {
+        return Err(GitError::Refused(Refusal::UnknownBranch(base.to_string())).into());
+    }
+    if base == name {
+        return Ok(step(name, "up_to_date"));
+    }
+    Ok(run_merge_base(repo, &[branch], base, apply)?
+        .pop()
+        .unwrap_or_else(|| step(name, "up_to_date")))
 }
 
 #[cfg(test)]

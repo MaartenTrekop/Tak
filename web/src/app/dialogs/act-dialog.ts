@@ -3,6 +3,7 @@ import { Component, inject } from '@angular/core';
 
 import { I18n } from '../core/i18n';
 import { Store } from '../core/store';
+import { ActivityView } from '../shared/activity';
 import { Icon, IconName } from '../shared/icon';
 import { OutsideClose } from '../shared/outside-close';
 import { Block, Btn, CheckKind, Dialogs } from './dialogs.service';
@@ -11,7 +12,7 @@ const CHECK_ICON: Record<CheckKind, IconName> = { ok: 'check', warn: 'warn', bad
 
 @Component({
   selector: 'tak-act-dialog',
-  imports: [Icon, OutsideClose, NgTemplateOutlet],
+  imports: [Icon, OutsideClose, NgTemplateOutlet, ActivityView],
   host: { style: 'display: contents' },
   template: `
     <dialog id="act-dialog" aria-labelledby="act-title" (close)="dialogs.closed()">
@@ -26,6 +27,7 @@ const CHECK_ICON: Record<CheckKind, IconName> = { ok: 'check', warn: 'warn', bad
         }
       </div>
       <div id="act-note" class="small warn-text" role="alert" [textContent]="dialogs.note()"></div>
+      <tak-activity mode="inline" />
       <div id="act-buttons" class="row">
         @for (btn of view?.buttons || []; track $index) {
           @if (btn) {<ng-container *ngTemplateOutlet="button; context: { $implicit: btn }" />}
@@ -66,7 +68,7 @@ const CHECK_ICON: Record<CheckKind, IconName> = { ok: 'check', warn: 'warn', bad
         @case ('select') {
           <div class="field">
             <label [for]="b.id" class="small strong">{{ b.label }}</label>
-            <select [id]="b.id" (change)="setQuiet(b.key, $any($event.target).value)">
+            <select [id]="b.id" (change)="setQuiet(b.key, $any($event.target).value); b.change?.($any($event.target).value)">
               @for (o of b.options; track $index) {<option [value]="o.value" [selected]="o.value === form()[b.key]">{{ o.label }}</option>}
             </select>
           </div>

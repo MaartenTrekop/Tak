@@ -60,6 +60,8 @@ function snapshot(overrides = {}) {
 const calls = [];
 let current = snapshot();
 let failNext = null;
+// Keeps a command waiting until `hold.release()`, to look at the UI while it runs.
+let hold = null;
 let terminalId = 6;
 let rules = [];
 let ruleSteps = () => [];
@@ -105,7 +107,12 @@ async function invoke(command, args) {
     failNext = null;
     throw error;
   }
+  if (hold && hold.command === command) await hold.promise;
   switch (command) {
+    case 'branch_update': {
+      if (args.base === 'origin/main') return { branch: args.name, code: 'conflict', count: 1, files: ['src/a.rs'], changed: false, blocked: true };
+      return { branch: args.name, code: args.apply ? 'merged' : 'would_merge', count: 3, files: [], changed: !!args.apply, blocked: false };
+    }
     case 'pick_folder': return clFolder;
     case 'scan_repos': return Array.from({ length: 9 }, (_, i) => ({ name: i === 0 ? 'mortgages-api' : `repo-${i}`, path: `${args.folder}/${i === 0 ? 'mortgages-api' : `repo-${i}`}` }));
     case 'snapshot': return mockSnapshot(args.path);
@@ -1655,6 +1662,88 @@ for (const [btn, dlg] of [['settings-btn', 'settings-dialog'], ['keys-btn', 'key
   assert.equal(d.hasAttribute('open'), true, `${dlg}: a click inside keeps it open`);
   clickAt(d, 20, 20);
   assert.equal(d.hasAttribute('open'), false, `${dlg}: a click outside closes it`);
+}
+
+// 51b. Feedback while something slow runs: the action, the step and how far git is.
+{
+  let release;
+  hold = { command: 'push', promise: new Promise((r) => { release = r; }) };
+  $('push-btn').click();
+  await tick();
+  const bar = () => document.querySelector('header .activity');
+  assert.ok(bar(), 'the indicator appears right away');
+  assert.match(bar().textContent, /Pushing…/, 'before the first step: the action itself');
+  handlers['git-progress']({ payload: { step: 'Pushing {name} to {remote}', args: { name: 'feature/x', remote: 'origin' }, phase: null, percent: null } });
+  await tick();
+  assert.match(bar().textContent, /Pushing feature\/x to origin…/);
+  assert.doesNotMatch(bar().textContent, /Pushing…/, 'the step replaces the general text');
+  assert.equal(bar().querySelector('[role=progressbar]').getAttribute('aria-valuenow'), null, 'no percentage yet');
+  handlers['git-progress']({ payload: { step: null, args: {}, phase: 'Writing objects', percent: 45 } });
+  await tick();
+  assert.match(bar().textContent, /Writing objects 45%/);
+  assert.equal(bar().querySelector('[role=progressbar]').getAttribute('aria-valuenow'), '45');
+  assert.equal($('busy').textContent, 'Pushing… Pushing feature/x to origin', 'screen readers get the step, not every percentage');
+  hold = null;
+  release();
+  await tick(); await tick();
+  assert.equal(bar(), null, 'gone when the action is done');
+  // Progress that arrives after the action is ignored.
+  handlers['git-progress']({ payload: { step: 'Fetching from the remotes', args: {}, phase: null, percent: null } });
+  await tick();
+  assert.equal(bar(), null);
+}
+
+// 51c. Dragging main onto the current branch offers to update it; a click stays a click.
+{
+  const row = (name) => document.querySelector(`.branch[data-name="${name}"]`);
+  const main = row('main').querySelector('.branch-main');
+  const target = row('feature/x');
+  const realFromPoint = document.elementFromPoint;
+  document.elementFromPoint = () => target.querySelector('.branch-main');
+  const ev = (type, x, y) => new window.MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y });
+  // A tiny movement is not a drag.
+  main.dispatchEvent(ev('pointerdown', 10, 10));
+  window.dispatchEvent(ev('pointermove', 12, 11));
+  await tick();
+  assert.equal(document.querySelector('.drag-ghost'), null);
+  window.dispatchEvent(ev('pointerup', 12, 11));
+  // A real drag shows where it would go.
+  main.dispatchEvent(ev('pointerdown', 10, 10));
+  window.dispatchEvent(ev('pointermove', 60, 80));
+  await tick();
+  assert.match(document.querySelector('.drag-ghost').textContent, /main\s*→\s*feature\/x/);
+  assert.ok(target.classList.contains('drop-target'));
+  assert.ok(row('main').classList.contains('drag-source'));
+  // Escape cancels.
+  window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await tick();
+  assert.equal(document.querySelector('.drag-ghost'), null);
+  assert.equal($('act-dialog').hasAttribute('open'), false);
+  // Drag again and drop.
+  main.dispatchEvent(ev('pointerdown', 10, 10));
+  window.dispatchEvent(ev('pointermove', 60, 80));
+  window.dispatchEvent(ev('pointerup', 60, 80));
+  await tick(); await tick();
+  document.elementFromPoint = realFromPoint;
+  assert.equal(document.querySelector('.drag-ghost'), null);
+  assert.equal($('act-title').textContent, 'Update feature/x');
+  assert.deepEqual(plain(last('branch_update').args), { path: '/work/customer-portal', name: 'feature/x', base: 'main', apply: false });
+  assert.match($('act-body').textContent, /3 new commits from main/);
+  assert.ok(dlgBtn('Rebase instead…'), 'the current branch can also be rebased');
+  // Another source with expected conflicts: nothing is changed, merging and resolving is offered.
+  $('dlg-source').value = 'origin/main';
+  $('dlg-source').dispatchEvent(new window.Event('change'));
+  await tick(); await tick();
+  assert.match($('act-body').textContent, /A conflict is expected in 1 file/);
+  assert.ok(dlgBtn('Merge and resolve…'));
+  $('dlg-source').value = 'main';
+  $('dlg-source').dispatchEvent(new window.Event('change'));
+  await tick(); await tick();
+  dlgBtn('Update').click();
+  await tick(); await tick();
+  assert.deepEqual(plain(last('branch_update').args), { path: '/work/customer-portal', name: 'feature/x', base: 'main', apply: true });
+  assert.equal($('act-dialog').hasAttribute('open'), false);
+  assert.match($('toast-text').textContent, /main is merged into feature\/x/);
 }
 
 // 52. Removing a repository: from the list, or the folder to the trash.
