@@ -40,6 +40,8 @@ export class Store {
   readonly accounts = signal<Account[]>([]);
   readonly light = signal(this.prefs.get<string>('tak.theme', 'dark') === 'light');
   readonly menu = signal<MenuName>(null);
+  // Warn before closing while the open repository has local changes or commits that are not pushed.
+  readonly quitWarn = signal(this.prefs.get<boolean>('tak.quitWarn', true));
   readonly autoFetch = signal(Number(this.prefs.get('tak.autoFetch', 0)) || 0); // minutes; 0 is off
   lastFetch = Date.now();
   readonly page = signal<Page>('history');

@@ -16,6 +16,7 @@ mod inspect;
 mod manage;
 mod pipelines;
 mod progress;
+mod quit;
 mod repo;
 mod rules;
 mod terminal;
@@ -174,6 +175,22 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .manage(terminal::Terminals::default())
         .manage(pipelines::Clients::default())
+        .manage(quit::QuitGuard::default())
+        .setup(|_app| {
+            // Windows asks every window before signing out or shutting down.
+            #[cfg(windows)]
+            if let Some(window) = tauri::Manager::get_webview_window(&*_app, "main") {
+                quit::session::watch(&window);
+            }
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if quit::hold(tauri::Manager::app_handle(window)) {
+                    api.prevent_close();
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             repo::snapshot,
             repo::open_repo,
@@ -268,8 +285,22 @@ fn main() {
             manage::resolve_text,
             manage::resolve_side,
             manage::repo_remove_check,
-            manage::repo_trash
+            manage::repo_trash,
+            quit::quit_guard,
+            quit::quit_cancel,
+            quit::quit_now
         ])
-        .run(tauri::generate_context!())
-        .expect("Tak could not start");
+        .build(tauri::generate_context!())
+        .expect("Tak could not start")
+        .run(|app, event| {
+            // Quitting the whole program (Cmd+Q on macOS). Tak's own exit has a code.
+            if let tauri::RunEvent::ExitRequested {
+                code: None, api, ..
+            } = event
+            {
+                if quit::hold(app) {
+                    api.prevent_exit();
+                }
+            }
+        });
 }

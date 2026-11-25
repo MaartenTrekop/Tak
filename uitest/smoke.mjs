@@ -1792,6 +1792,38 @@ for (const [btn, dlg] of [['settings-btn', 'settings-dialog'], ['keys-btn', 'key
   assert.match($('toast-text').textContent, /main is merged into feature\/x/);
 }
 
+// 61. Before closing: Rust watches the open repository while the setting is on, and Tak
+// asks when work would stay behind (also when Windows signs out or shuts down).
+assert.equal(plain(last('quit_guard').args).path, '/work/customer-portal');
+assert.equal($('s-quit').value, 'warn', 'on by default');
+$('s-quit').value = 'close';
+$('s-quit').dispatchEvent(new window.Event('change'));
+await tick();
+assert.equal(plain(last('quit_guard').args).path, null);
+$('s-quit').value = 'warn';
+$('s-quit').dispatchEvent(new window.Event('change'));
+await tick();
+assert.equal(plain(last('quit_guard').args).path, '/work/customer-portal');
+handlers['quit-requested']({ payload: { path: '/work/customer-portal', changes: 1, unpushed: [{ branch: 'feature/x', count: 2 }], session: true } });
+await tick();
+assert.equal($('act-title').textContent, 'Close Tak?');
+assert.match($('act-body').textContent, /2 commits on feature\/x are not pushed/);
+assert.match($('act-body').textContent, /1 file has local changes/);
+assert.match($('act-body').textContent, /Windows is waiting to sign out or shut down/);
+dlgBtn('Keep Tak open').click();
+await tick();
+assert.equal($('act-dialog').hasAttribute('open'), false);
+assert.ok(last('quit_cancel'), 'keeping Tak open: the next close asks again');
+assert.equal(last('quit_now'), undefined, 'keeping Tak open does not close');
+handlers['quit-requested']({ payload: { path: '/work/customer-portal', changes: 0, unpushed: [{ branch: 'main', count: 1 }], session: false } });
+await tick();
+assert.match($('act-body').textContent, /1 commit on main is not pushed/);
+assert.doesNotMatch($('act-body').textContent, /Windows is waiting|local changes/);
+dlgBtn('Close anyway').click();
+await tick();
+assert.ok(last('quit_now'), 'closing anyway goes to Rust');
+$('act-dialog').removeAttribute('open');
+
 // 52. Removing a repository: from the list, or the folder to the trash.
 $('repo-btn').click();
 document.querySelector('#recent-list .recent-remove').click();

@@ -229,6 +229,11 @@ export class Work {
     this.prefs.set('tak.conflictView', view);
   }
 
+  setQuitWarn(on: boolean): void {
+    this.store.quitWarn.set(on);
+    this.prefs.set('tak.quitWarn', on);
+  }
+
   setAutoFetch(minutes: number): void {
     this.store.autoFetch.set(minutes);
     this.prefs.set('tak.autoFetch', minutes);

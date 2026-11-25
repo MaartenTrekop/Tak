@@ -20,3 +20,7 @@ base64 = "0.22"
 keyring = "4"
 # Move a repository to the trash, never delete permanently.
 trash = "5"
+
+# Windows: hold back signing out or shutting down while work is not pushed (see src/quit.rs).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Shutdown", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }

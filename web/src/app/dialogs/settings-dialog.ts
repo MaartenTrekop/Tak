@@ -34,6 +34,10 @@ const FEATURE_TEXT: Record<Feature, [string, string]> = {
               <option [value]="'' + m" [selected]="store.autoFetch() === m">{{ m ? t('Every {m} minutes'.replace('{m}', '' + m)) : t('Off') }}</option>
             }
           </select></div>
+        <div class="field"><label for="s-quit">{{ t('When closing Tak') }}</label>
+          <select id="s-quit" (change)="work.setQuitWarn($any($event.target).value === 'warn')">
+            <option value="warn" [selected]="store.quitWarn()">{{ t('Warn about work that is not committed or pushed') }}</option><option value="close" [selected]="!store.quitWarn()">{{ t('Just close') }}</option>
+          </select></div>
         <div class="field"><label for="s-conflicts">{{ t('Resolving conflicts') }}</label>
           <select id="s-conflicts" (change)="work.setConflictView($any($event.target).value === 'two' ? 'two' : 'three')">
             <option value="three" [selected]="store.conflictView() === 'three'">{{ t('Three-way: A, B and C (like KDiff3)') }}</option><option value="two" [selected]="store.conflictView() === 'two'">{{ t('Two sides next to each other') }}</option>
