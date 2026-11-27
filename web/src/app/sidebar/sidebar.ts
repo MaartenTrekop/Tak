@@ -31,26 +31,34 @@ interface Group {
   imports: [Icon, NgTemplateOutlet],
   host: { class: 'side', '[attr.aria-label]': "t('Branches')" },
   template: `
-    <nav class="nav" [attr.aria-label]="t('Pages')">
-      <button type="button" id="nav-history" class="nav-item" [class.on]="on('history')" [attr.aria-current]="on('history') ? 'page' : null" (click)="nav.showPage('history')">
+    @let navClosed = work.isClosed('pages');
+    <nav class="nav" [class.compact]="navClosed" [attr.aria-label]="t('Pages')">
+      <h3 class="nav-head"><button type="button" id="nav-toggle" class="group-head" [attr.aria-expanded]="!navClosed" [title]="t(navClosed ? 'Expand pages' : 'Collapse pages for more room')" (click)="work.toggleGroup('pages')">
+        <svg [takIcon]="navClosed ? 'right' : 'down'" [size]="12" [strokeWidth]="2.4"></svg>
+        <span>{{ t('Pages') }}</span>
+        @if (navClosed) {<span class="count nav-state">{{ t('collapsed') }}</span>}
+      </button></h3>
+      <div class="nav-list">
+      <button type="button" id="nav-history" class="nav-item" [attr.title]="navClosed ? t('History') : null" [class.on]="on('history')" [attr.aria-current]="on('history') ? 'page' : null" (click)="nav.showPage('history')">
         <svg [takIcon]="['c:12,12,3.5', 'M12 3v5.5', 'M12 15.5V21']"></svg>
-        <span>{{ t('History') }}</span>
+        <span class="nav-label">{{ t('History') }}</span>
       </button>
-      <button type="button" id="nav-rules" class="nav-item" [class.on]="on('rules')" [attr.aria-current]="on('rules') ? 'page' : null" [hidden]="!store.feat('rules')" (click)="nav.showPage('rules')">
+      <button type="button" id="nav-rules" class="nav-item" [attr.title]="navClosed ? t('Rules') : null" [class.on]="on('rules')" [attr.aria-current]="on('rules') ? 'page' : null" [hidden]="!store.feat('rules')" (click)="nav.showPage('rules')">
         <svg [takIcon]="['M13 3L5 13h6l-1 8 8-10h-6z']"></svg>
-        <span>{{ t('Rules') }}</span>
+        <span class="nav-label">{{ t('Rules') }}</span>
         <span id="nav-rules-badge" class="pill warn" [hidden]="!rules.stopped() || !store.feat('rules')">{{ t('{n} stopped', { n: rules.stopped() }) }}</span>
       </button>
-      <button type="button" id="nav-terminal" class="nav-item" [class.on]="on('terminal')" [attr.aria-current]="on('terminal') ? 'page' : null" [hidden]="!store.feat('terminal')" (click)="terminals.show()">
+      <button type="button" id="nav-terminal" class="nav-item" [attr.title]="navClosed ? t('Terminal') : null" [class.on]="on('terminal')" [attr.aria-current]="on('terminal') ? 'page' : null" [hidden]="!store.feat('terminal')" (click)="terminals.show()">
         <svg [takIcon]="['M5 8l4 4-4 4', 'M12 16h7']"></svg>
-        <span>{{ t('Terminal') }}</span>
+        <span class="nav-label">{{ t('Terminal') }}</span>
       </button>
-      <button type="button" id="nav-pipelines" class="nav-item" [class.on]="on('pipelines')" [attr.aria-current]="on('pipelines') ? 'page' : null" [hidden]="!store.feat('pipelines')" (click)="pipelines.show()">
+      <button type="button" id="nav-pipelines" class="nav-item" [attr.title]="navClosed ? t('Pipelines') : null" [class.on]="on('pipelines')" [attr.aria-current]="on('pipelines') ? 'page' : null" [hidden]="!store.feat('pipelines')" (click)="pipelines.show()">
         <svg [takIcon]="['c:12,12,9', 'M10 8.5l5 3.5-5 3.5z']"></svg>
-        <span>{{ t('Pipelines') }}</span>
+        <span class="nav-label">{{ t('Pipelines') }}</span>
         @let failed = pipelines.state().failed;
         <span id="nav-pipelines-badge" class="pill warn" [hidden]="!failed || !store.feat('pipelines')" [attr.aria-label]="t(failed === 1 ? '{n} failed run' : '{n} failed runs', { n: failed })">{{ failed }}</span>
       </button>
+      </div>
     </nav>
     <div class="side-tools">
       <button type="button" id="find-open" class="btn find-open grow" [disabled]="!store.snap()" [title]="t('Find remote branch…') + ' (' + keyText('find') + ')'" (click)="find.open()">

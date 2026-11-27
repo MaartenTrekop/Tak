@@ -587,6 +587,19 @@ assert.match(document.querySelector('.rule-status').textContent, /Stopped for 1 
 assert.equal($('nav-rules-badge').hidden, false);
 assert.equal($('nav-rules-badge').textContent, '1 stopped');
 
+// The page list collapses to a row of icon buttons; the badge stays.
+$('nav-toggle').click();
+await tick();
+assert.equal($('nav-toggle').getAttribute('aria-expanded'), 'false');
+assert.ok(document.querySelector('.nav').classList.contains('compact'));
+assert.equal($('nav-rules').getAttribute('title'), 'Rules');
+assert.equal($('nav-rules-badge').hidden, false);
+$('nav-toggle').click();
+await tick();
+assert.equal($('nav-toggle').getAttribute('aria-expanded'), 'true');
+assert.ok(!document.querySelector('.nav').classList.contains('compact'));
+assert.equal($('nav-rules').getAttribute('title'), null);
+
 // Run applies and refreshes.
 ruleButton('Run').click();
 await tick(); await tick();
@@ -1366,6 +1379,9 @@ assert.equal($('cf-finish').disabled, true);
 assert.equal($('cf-body').querySelectorAll('.cf-pane').length, 3);
 assert.equal($('cf-body').querySelectorAll('b').length, 0, 'content is text');
 assert.equal($('cf-pos').textContent, 'Conflict 1 of 1');
+assert.ok($('cf-body').classList.contains('fill'), 'the editors fill the free height');
+assert.ok($('cf-body').querySelector('.cf-pane .cf-ln.cur'), 'opens on the first open conflict');
+assert.ok($('cf-result').querySelector('.cf-ln.cur'));
 assert.equal($('cf-resolve').disabled, true);
 assert.match($('cf-result').textContent, /C\/\/ header/, 'one-sided change taken over, marked C');
 assert.match($('cf-result').textContent, /<Conflict: choose A, B or C>/);

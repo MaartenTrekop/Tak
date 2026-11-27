@@ -36,7 +36,7 @@ function show(line: string): string {
     @let op = store.snap()?.operation;
     @let files = cf.files();
     @let s = cf.state();
-    <section class="panel col" [attr.aria-label]="t('Conflicts')" (keydown)="keys($event)">
+    <section class="panel col cf-page" [attr.aria-label]="t('Conflicts')" (keydown)="keys($event)">
       <div class="panel-head">
         <button type="button" id="cf-back" class="btn" (click)="nav.showPage('history')"><svg takIcon="left" [size]="14"></svg><span>{{ t('History') }}</span></button>
         <div class="col tight grow">
@@ -59,7 +59,7 @@ function show(line: string): string {
             <li class="empty">{{ t('No conflicts left.') }}</li>
           }
         </ul>
-        <div id="cf-body" class="col cf-body">
+        <div id="cf-body" class="col cf-body" [class.fill]="store.conflictView() === 'three' && !!s.data?.threeWay && !s.editing">
           @if (s.file) {
             @if (s.error) {
               <p class="warn-text">{{ i18n.noticeText(s.error) }}</p>
@@ -284,7 +284,24 @@ export class ConflictsPage {
         if (now.file && !now.data && !now.error) this.cf.load();
       });
     });
+    // As soon as a file is shown, jump to its first open conflict in all four editors.
+    effect(() => {
+      const s = this.cf.state();
+      const shown = this.store.page() === 'conflicts' && this.store.conflictView() === 'three' && !!s.data?.threeWay && !s.editing;
+      if (!shown) {
+        this.revealedFor = null;
+        return;
+      }
+      if (s.data === this.revealedFor) return;
+      this.revealedFor = s.data;
+      untracked(() => {
+        this.cf.goTo(Math.max(s.choices.findIndex((c) => !c.length), 0));
+        this.reveal(false);
+      });
+    });
   }
+
+  private revealedFor: unknown = null;
 
   protected chosenCount(choices: Choice[]): number {
     return choices.filter(Boolean).length;
@@ -300,26 +317,32 @@ export class ConflictsPage {
 
   protected go(index: number): void {
     this.cf.goTo(index);
-    this.reveal();
+    this.reveal(true);
   }
 
   protected nextOpen(): void {
+    const file = this.cf.raw.file;
     this.cf.nextOpen();
-    this.reveal();
+    // Another file is revealed when it has loaded.
+    if (this.cf.raw.file === file) this.reveal(true);
   }
 
-  /// Scrolls the panes and the result to the current conflict.
-  private reveal(): void {
-    setTimeout(() => {
+  /// Puts the current conflict a third from the top in the three panes and in the result.
+  /// Only the first pane is scrolled; the other two follow it through `sync`.
+  private reveal(smooth: boolean): void {
+    setTimeout(() => requestAnimationFrame(() => {
       const current = this.cf.raw.current;
       const root = this.host.nativeElement;
-      for (const box of Array.from(root.querySelectorAll<HTMLElement>('.cf-lines'))) {
-        const row = box.querySelector<HTMLElement>(`[data-ci="${current}"]`);
-        if (!row) continue;
-        const top = row.offsetTop - box.offsetTop;
-        if (top < box.scrollTop || top > box.scrollTop + box.clientHeight - 40) box.scrollTop = Math.max(0, top - 60);
+      const boxes = [root.querySelector<HTMLElement>('.cf-lines[data-pane="0"]'), root.querySelector<HTMLElement>('#cf-result')];
+      for (const box of boxes) {
+        const row = box?.querySelector<HTMLElement>(`[data-ci="${current}"]`);
+        if (!box || !row) continue;
+        const top = Math.max(0, row.offsetTop - box.offsetTop - Math.round(box.clientHeight / 3));
+        const calm = typeof matchMedia !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (typeof box.scrollTo === 'function') box.scrollTo({ top, behavior: smooth && !calm ? 'smooth' : 'auto' });
+        else box.scrollTop = top;
       }
-    });
+    }));
   }
 
   /// The three panes scroll together, like in KDiff3.
