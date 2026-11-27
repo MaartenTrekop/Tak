@@ -45,7 +45,7 @@ Tak does not reimplement git. Every action runs the real `git` on your machine, 
 ### Beyond the basics
 
 - **Multiple accounts.** Work and personal side by side. Every repository belongs to one account with its own name, email and SSH key, and every account remembers its own repositories, page and branch.
-- **Rules.** Let branches keep themselves up to date: fast-forward to the upstream, merge the base branch in, or clean up after a merge. Rules run on demand or after every fetch, never force-push, and stop on a conflict. "Check" is a dry run.
+- **Rules.** Let branches keep themselves up to date: pull from the upstream (fast-forward only, also for branches that are not checked out), merge the base branch in, or clean up after a merge. Rules run on demand or after every fetch, never force-push, and stop on a conflict. "Check" is a dry run.
 - **Pipelines.** Follow and start GitHub Actions, read job logs, re-run failed jobs and cancel runs, without leaving Tak.
 - **Clone** from the repository list of your GitHub account.
 - **Terminal.** A shell in the repository folder, on a page of its own, to run git commands yourself.

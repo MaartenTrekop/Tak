@@ -28,7 +28,7 @@ import { RulesService, Tone } from './rules.service';
           <div class="field"><label for="r-trigger">{{ t('When') }}</label>
             <select #trigger (input)="readForm()" (change)="readForm()" id="r-trigger"><option value="after-fetch">{{ t('after every fetch') }}</option><option value="manual">{{ t('only when I run it') }}</option></select></div>
           <div class="field"><label for="r-action">{{ t('Then') }}</label>
-            <select #action (input)="readForm()" (change)="readForm()" id="r-action"><option value="fast-forward">{{ t('fast-forward to the upstream') }}</option><option value="merge-base">{{ t('merge the base branch in') }}</option><option value="delete-merged">{{ t('delete when merged and the upstream is gone') }}</option></select></div>
+            <select #action (input)="readForm()" (change)="readForm()" id="r-action"><option value="fast-forward">{{ t('pull / update from the upstream') }}</option><option value="merge-base">{{ t('merge the base branch in') }}</option><option value="delete-merged">{{ t('delete when merged and the upstream is gone') }}</option></select></div>
           <div class="field"><label for="r-pattern">{{ t('Apply to branches') }}</label><input #pattern (input)="readForm()" (change)="readForm()" id="r-pattern" type="text" class="mono" value="feature/*" autocomplete="off" required></div>
           <div class="field" id="r-base-field" [hidden]="form().action === 'fast-forward'"><label for="r-base">{{ t('Base branch') }}</label><input #base (input)="readForm()" (change)="readForm()" id="r-base" type="text" class="mono" value="main" autocomplete="off"></div>
         </div>

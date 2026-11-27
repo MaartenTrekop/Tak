@@ -53,7 +53,7 @@ export class RulesService {
     const t = this.i18n.t;
     const when = t(rule.trigger === 'after-fetch' ? 'After every fetch' : 'When I run it');
     const vars = { pattern: rule.pattern || '…', base: rule.base || '…' };
-    const then = rule.action === 'fast-forward' ? t('fast-forward {pattern} to the upstream', vars)
+    const then = rule.action === 'fast-forward' ? t('pull {pattern} from the upstream', vars)
       : rule.action === 'merge-base' ? t('merge {base} into {pattern}', vars)
         : t('delete {pattern} when merged into {base} and the upstream is gone', vars);
     return `${when}: ${then}.`;
