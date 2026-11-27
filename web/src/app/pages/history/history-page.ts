@@ -80,6 +80,28 @@ interface GraphRow {
             } @empty {
               <div class="empty">{{ t('No local changes. New changes show up here by themselves.') }}</div>
             }
+            @if (snap.kept?.length) {
+              @let keptClosed = work.isClosed('kept');
+              <div class="kept">
+                <button type="button" id="kept-toggle" class="group-head" [attr.aria-expanded]="!keptClosed" (click)="work.toggleGroup('kept')" [title]="t('Changes in these files stay on this computer: never committed or pushed.')">
+                  <svg [takIcon]="keptClosed ? 'right' : 'down'" [size]="12" [strokeWidth]="2.4"></svg>
+                  <span>{{ t('Kept local') }}</span>
+                  <span class="count">{{ snap.kept!.length }}</span>
+                </button>
+                @if (!keptClosed) {
+                  @for (k of snap.kept; track k.path) {
+                    <div class="file kept-file">
+                      <span class="file-check" aria-hidden="true"><svg [takIcon]="['M7 11V8a5 5 0 0 1 10 0v3', 'M6 11h12v9H6z']" [size]="15"></svg></span>
+                      <span class="file-main">
+                        <span class="mono path">{{ k.path }}</span>
+                        <span class="kind">{{ k.changed ? t('changed here') : t('same as the repository') }}</span>
+                      </span>
+                      <button type="button" class="btn tiny" [attr.aria-label]="t('Commit normally again: {path}', { path: k.path })" [title]="t('Its changes show up again and can be committed.')" [disabled]="store.busyNow()" (click)="manage.stopKeeping(k.path)">{{ t('Commit normally') }}</button>
+                    </div>
+                  }
+                }
+              </div>
+            }
           </div>
           @let ticket = ticketOf(snap.branch);
           <div class="msg-head">

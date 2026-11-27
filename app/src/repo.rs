@@ -18,6 +18,15 @@ pub(crate) struct ChangeDto {
     conflicted: bool,
 }
 
+/// A file whose local changes are never committed.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct KeptDto {
+    path: String,
+    /// The local copy differs from the version in the repository.
+    changed: bool,
+}
+
 pub fn kind(kind: Option<ChangeKind>) -> Option<&'static str> {
     Some(match kind? {
         ChangeKind::Added => "added",
@@ -68,6 +77,8 @@ pub(crate) struct Snapshot {
     /// A merge, rebase, cherry-pick or revert waiting on conflicts.
     operation: Option<manage::OperationDto>,
     stashes: Vec<manage::StashDto>,
+    /// Files kept local (never committed).
+    kept: Vec<KeptDto>,
 }
 
 /// Everything the UI needs, read in one go.
@@ -130,6 +141,15 @@ pub fn build_snapshot(repo: &Repo, accounts: Vec<Account>) -> CmdResult<Snapshot
     let identity = repo.identity().map_err(Notice::from)?;
     let suggested = suggested_ids(&accounts, account_id.as_deref(), &remotes);
     let (operation, stashes) = manage::extras(repo)?;
+    let kept = repo
+        .kept_local()
+        .map_err(Notice::from)?
+        .into_iter()
+        .map(|k| KeptDto {
+            path: k.path,
+            changed: k.changed,
+        })
+        .collect();
     let root = repo.root().display().to_string();
     let name = repo
         .root()
@@ -140,6 +160,7 @@ pub fn build_snapshot(repo: &Repo, accounts: Vec<Account>) -> CmdResult<Snapshot
     Ok(Snapshot {
         operation,
         stashes,
+        kept,
         root,
         name,
         branch: status.branch,

@@ -594,6 +594,27 @@ export class Manage {
     });
   }
 
+  /// Keeps the local changes of a file out of every commit, for example a settings
+  /// file changed to debug. The file stays in the repository as it is.
+  keepLocal(file: string): Promise<void> {
+    const t = this.t;
+    return this.ui.act(t('Keeping local'), async () => {
+      await this.tauri.invoke('keep_local', { path: this.store.repo(), file });
+      await this.refresh();
+      this.ui.note(t('{path} is kept local: its changes are never committed or pushed.', { path: file }), 'ok');
+    });
+  }
+
+  /// Lets a kept file take part in commits again; its changes show up as changes.
+  stopKeeping(file: string): Promise<void> {
+    const t = this.t;
+    return this.ui.act(t('Updating'), async () => {
+      await this.tauri.invoke('stop_keeping_local', { path: this.store.repo(), file });
+      await this.refresh();
+      this.ui.note(t('{path} can be committed again.', { path: file }), 'ok');
+    });
+  }
+
   stashDrop(s: Stash): void {
     const t = this.t;
     const d = this.dialogs;
@@ -767,6 +788,7 @@ export class Manage {
       [fully ? t('Unstage') : t('Stage'), () => this.work.toggleFile(change)],
       [t('Discard changes…'), () => this.discardDialog([change]), 'danger'],
       null,
+      [t('Keep local, never commit'), () => this.keepLocal(change.path), '', isNew || !!change.staged || change.unstaged === 'deleted'],
       isNew ? null : [t('History and blame'), () => this.inspect().openFile(change.path, 'history')],
       [t('Copy path'), () => this.ui.copyText(change.path)],
     ];

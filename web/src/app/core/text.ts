@@ -200,6 +200,18 @@ export const NL: Record<string, string> = {
   'Minimise the sidebar to icons': 'Zijbalk minimaliseren tot iconen',
   'Minimise or expand the sidebar': 'Zijbalk minimaliseren of uitklappen',
   'Open in VS Code': 'Openen in VS Code',
+  'Keep local, never commit': 'Lokaal houden, nooit committen',
+  'Keeping local': 'Lokaal houden',
+  'Updating': 'Bijwerken',
+  '{path} is kept local: its changes are never committed or pushed.': '{path} blijft lokaal: de wijzigingen worden nooit gecommit of gepusht.',
+  '{path} can be committed again.': '{path} kan weer gecommit worden.',
+  'Kept local': 'Lokaal gehouden',
+  'Changes in these files stay on this computer: never committed or pushed.': 'Wijzigingen in deze bestanden blijven op deze computer: nooit gecommit of gepusht.',
+  'changed here': 'hier aangepast',
+  'same as the repository': 'gelijk aan de repository',
+  'Commit normally again: {path}': 'Weer gewoon committen: {path}',
+  'Its changes show up again and can be committed.': 'De wijzigingen verschijnen weer en kunnen gecommit worden.',
+  'Commit normally': 'Weer committen',
   'Open the repository in VS Code': 'De repository openen in VS Code',
   'Resolve in the terminal': 'Oplossen in de terminal',
   'Fetch automatically': 'Automatisch ophalen',
@@ -360,6 +372,8 @@ Object.assign(NOTICES.en, {
   gh_bad_link: 'That is not a link to github.com.',
   open_failed: 'Could not open the browser.',
   vscode_missing: 'Could not open VS Code. Is it installed?',
+  not_tracked: 'This file is not in the repository yet. Add it to .gitignore or .git/info/exclude instead.',
+  staged_changes: 'Unstage the changes in {arg} first.',
   secret_store: 'The secret store of this computer is not available: {arg}',
 });
 Object.assign(NOTICES.nl, {
@@ -377,6 +391,8 @@ Object.assign(NOTICES.nl, {
   gh_bad_link: 'Dat is geen link naar github.com.',
   open_failed: 'De browser kon niet geopend worden.',
   vscode_missing: 'VS Code kon niet geopend worden. Is het geïnstalleerd?',
+  not_tracked: 'Dit bestand staat nog niet in de repository. Zet het dan in .gitignore of .git/info/exclude.',
+  staged_changes: 'Haal eerst de gestagede wijzigingen in {arg} uit de stage.',
   secret_store: 'De geheimenopslag van deze computer is niet beschikbaar: {arg}',
 });
 Object.assign(NL, {

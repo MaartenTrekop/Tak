@@ -62,6 +62,8 @@ export interface Operation {
 export interface Snapshot {
   operation: Operation | null;
   stashes: Stash[];
+  /** Files whose local changes are never committed (git skip-worktree). */
+  kept?: KeptFile[];
   root: string;
   name: string;
   branch: string | null;
@@ -117,4 +119,11 @@ export interface RuleResult {
   steps: Step[];
   applied: boolean;
   at?: number;
+}
+
+/** A tracked file kept local: its changes stay on this computer. */
+export interface KeptFile {
+  path: string;
+  /** The local copy differs from the version in the repository. */
+  changed: boolean;
 }

@@ -41,6 +41,10 @@ pub enum Refusal {
     BadCommit(String),
     /// Not a path inside the working tree.
     BadPath(String),
+    /// The file is not in the repository, so there is nothing to keep local.
+    NotTracked(String),
+    /// The file has staged changes; those would be committed.
+    StagedChanges(String),
     /// An empty or too long search query.
     BadQuery,
     /// Not a valid branch name.
@@ -93,6 +97,8 @@ impl Refusal {
             | Refusal::CloneTarget(value)
             | Refusal::BadCommit(value)
             | Refusal::BadPath(value)
+            | Refusal::NotTracked(value)
+            | Refusal::StagedChanges(value)
             | Refusal::BadBranchName(value)
             | Refusal::BranchExists(value)
             | Refusal::CurrentBranch(value)
@@ -137,6 +143,8 @@ impl Refusal {
             Refusal::CloneUrl => "clone_url",
             Refusal::BadCommit(_) => "bad_commit",
             Refusal::BadPath(_) => "bad_path",
+            Refusal::NotTracked(_) => "not_tracked",
+            Refusal::StagedChanges(_) => "staged_changes",
             Refusal::BadQuery => "bad_query",
             Refusal::BadBranchName(_) => "bad_branch_name",
             Refusal::BranchExists(_) => "branch_exists",
@@ -178,6 +186,10 @@ impl fmt::Display for Refusal {
             Refusal::CloneUrl => write!(f, "only https and ssh addresses can be cloned"),
             Refusal::BadCommit(rev) => write!(f, "not a commit id: {rev}"),
             Refusal::BadPath(path) => write!(f, "not a path inside the working tree: {path}"),
+            Refusal::NotTracked(path) => write!(f, "this file is not in the repository: {path}"),
+            Refusal::StagedChanges(path) => {
+                write!(f, "unstage the changes in this file first: {path}")
+            }
             Refusal::BadQuery => write!(f, "the search text is empty or too long"),
             Refusal::BadBranchName(n) => write!(f, "not a valid branch name: {n}"),
             Refusal::BranchExists(n) => write!(f, "a branch with this name already exists: {n}"),

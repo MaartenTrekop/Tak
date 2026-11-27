@@ -66,7 +66,7 @@ impl Repo {
         match (status.ahead, status.behind) {
             (_, 0) => Ok(PullOutcome::UpToDate),
             (0, commits) => {
-                self.run(&["merge", "--ff-only", "--quiet", &upstream])?;
+                self.keeping_local(|| self.run(&["merge", "--ff-only", "--quiet", &upstream]))?;
                 Ok(PullOutcome::FastForwarded { commits })
             }
             (ahead, behind) => Ok(PullOutcome::Diverged { ahead, behind }),
@@ -147,7 +147,7 @@ impl Repo {
             .ok_or_else(|| GitError::Refused(Refusal::UnknownBranch(name.to_string())))?;
         match branch.kind {
             BranchKind::Local => {
-                self.run(&["switch", "--quiet", name])?;
+                self.keeping_local(|| self.run(&["switch", "--quiet", name]))?;
                 Ok(name.to_string())
             }
             BranchKind::Remote => {
@@ -156,9 +156,9 @@ impl Repo {
                     .iter()
                     .any(|b| b.kind == BranchKind::Local && b.name == local)
                 {
-                    self.run(&["switch", "--quiet", local])?;
+                    self.keeping_local(|| self.run(&["switch", "--quiet", local]))?;
                 } else {
-                    self.run(&["switch", "--quiet", "--track", name])?;
+                    self.keeping_local(|| self.run(&["switch", "--quiet", "--track", name]))?;
                 }
                 Ok(local.to_string())
             }

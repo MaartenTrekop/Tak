@@ -11,6 +11,7 @@ mod diff;
 mod error;
 pub mod graph;
 mod inspect;
+mod keep;
 mod log;
 mod manage;
 mod patch;
@@ -29,6 +30,7 @@ pub use diff::{DiffLine, FileDiff, LineKind};
 pub use inspect::{
     Blame, BlameCommit, BlameLine, CommitDetails, FileChange, FileCommit, FileStatus, SearchField,
 };
+pub use keep::KeptFile;
 pub use log::Commit;
 pub use manage::{
     ConflictFile, ConflictSegment, DeleteCheck, MergeCheck, Operation, OperationKind, Origin,

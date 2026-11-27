@@ -115,16 +115,20 @@ impl Repo {
     /// Fast-forwards the checked-out branch to `target`. `false` if git refuses,
     /// for example because a local change is in the way; then nothing has changed.
     pub fn fast_forward_head(&self, target: &str) -> Result<bool> {
-        Ok(self.run(&["merge", "--ff-only", "--quiet", target]).is_ok())
+        Ok(self
+            .keeping_local(|| self.run(&["merge", "--ff-only", "--quiet", target]))
+            .is_ok())
     }
 
     /// Merges `other` into the checked-out branch with this message. If it fails,
     /// the merge is aborted so the working tree stays as it was.
     pub fn merge_into_head(&self, other: &str, message: &str) -> Result<()> {
-        if let Err(e) = self.run(&["merge", "--no-edit", "--quiet", "-m", message, other]) {
-            let _ = self.run(&["merge", "--abort"]);
-            return Err(e);
-        }
-        Ok(())
+        self.keeping_local(|| {
+            if let Err(e) = self.run(&["merge", "--no-edit", "--quiet", "-m", message, other]) {
+                let _ = self.run(&["merge", "--abort"]);
+                return Err(e);
+            }
+            Ok(())
+        })
     }
 }

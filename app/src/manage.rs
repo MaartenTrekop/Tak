@@ -293,6 +293,18 @@ pub fn stash_drop(path: String, index: usize, id: String) -> CmdResult<()> {
     Ok(open(&path)?.stash_drop(index, &id)?)
 }
 
+/// Keeps the local changes of a file out of every commit.
+#[tauri::command(async)]
+pub fn keep_local(path: String, file: String) -> CmdResult<()> {
+    Ok(open(&path)?.keep_local(&file)?)
+}
+
+/// Lets a kept file take part in commits again.
+#[tauri::command(async)]
+pub fn stop_keeping_local(path: String, file: String) -> CmdResult<()> {
+    Ok(open(&path)?.stop_keeping_local(&file)?)
+}
+
 #[tauri::command(async)]
 pub fn discard(path: String, files: Vec<String>) -> CmdResult<()> {
     let files: Vec<&str> = files.iter().map(String::as_str).collect();
