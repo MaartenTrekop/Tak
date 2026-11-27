@@ -25,6 +25,7 @@ export const SHORTCUTS: ShortcutRow[] = [
   { id: 'fetch', action: 'Fetch all remotes', ...PC('Ctrl', 'Shift', 'F') },
   { id: 'pull', action: 'Pull the current branch', ...PC('Ctrl', 'Shift', 'P') },
   { id: 'branch', action: 'New branch', ...PC('Ctrl', 'B') },
+  { id: 'sidebar', action: 'Minimise or expand the sidebar', ...PC('Ctrl', '\\') },
   { id: 'stash', action: 'Put changes aside', ...PC('Ctrl', 'Shift', 'S') },
   { action: 'Move a commit while cleaning up commits', pc: ['Alt', '↑ / ↓'], mac: ['⌥', '↑ / ↓'] },
   { id: 'help', action: 'Show keyboard shortcuts', ...PC('?') },

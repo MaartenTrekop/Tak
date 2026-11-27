@@ -600,6 +600,27 @@ assert.equal($('nav-toggle').getAttribute('aria-expanded'), 'true');
 assert.ok(!document.querySelector('.nav').classList.contains('compact'));
 assert.equal($('nav-rules').getAttribute('title'), null);
 
+// The whole sidebar minimises to a column of icons, and back with Ctrl+\ or a section icon.
+const side = () => document.querySelector('aside.side');
+$('side-toggle').click();
+await tick();
+assert.ok(side().classList.contains('rail'));
+assert.equal($('side-resize').hidden, true);
+assert.equal($('branch-groups'), null);
+assert.equal($('nav-rules').getAttribute('aria-label'), 'Rules, 1 stopped');
+assert.ok($('nav-rules-badge'));
+assert.match($('rail-local').getAttribute('aria-label'), /^Branches · local: \d+/);
+document.dispatchEvent(new window.KeyboardEvent('keydown', { key: '\\', ctrlKey: true, bubbles: true }));
+await tick();
+assert.ok(!side().classList.contains('rail'));
+assert.ok($('branch-groups'));
+$('side-toggle').click();
+await tick();
+$('rail-stashes').click();
+await tick();
+assert.ok(!side().classList.contains('rail'));
+assert.equal($('side-resize').hidden, false);
+
 // Run applies and refreshes.
 ruleButton('Run').click();
 await tick(); await tick();

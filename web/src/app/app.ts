@@ -69,7 +69,7 @@ import { TopBar } from './top-bar/top-bar';
 
       <div id="work" class="body" [hidden]="!snap" [style.--side-w.px]="store.sideWidth()">
         <aside takSidebar></aside>
-        <div #resizer id="side-resize" class="resizer" role="separator" aria-orientation="vertical" tabindex="0" aria-controls="branch-groups"
+        <div #resizer id="side-resize" class="resizer" [hidden]="work.isClosed('sidebar')" role="separator" aria-orientation="vertical" tabindex="0" aria-controls="branch-groups"
           [attr.aria-valuemin]="sideMin" [attr.aria-valuemax]="sideMax" [attr.aria-valuenow]="store.sideWidth()"
           [attr.aria-label]="t('Resize the branch list')" [title]="t('Resize the branch list')"
           (pointerdown)="dragStart($event)" (pointermove)="dragMove($event)" (pointerup)="dragEnd()" (pointercancel)="dragEnd()"
@@ -273,6 +273,7 @@ export class App {
       run = event.key === '[' ? () => this.nav.back() : () => this.nav.forward();
     } else if (mod && !event.shiftKey && !event.altKey && key === 'b') run = () => this.manage.newBranch();
     else if (mod && event.shiftKey && !event.altKey && key === 's') run = () => this.manage.stashDialog();
+    else if (mod && !event.shiftKey && !event.altKey && event.key === '\\') run = () => this.work.toggleGroup('sidebar');
     else if (!mod && !event.altKey && event.key === '?' && !typing(event.target)) run = () => this.keys.open();
     if (!run) return;
     event.preventDefault();
