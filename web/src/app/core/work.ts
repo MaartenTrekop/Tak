@@ -72,6 +72,13 @@ export class Work {
     });
   }
 
+  /// Opens the root of the open repository in VS Code.
+  openInVsCode(): void {
+    const path = this.store.repo();
+    if (!path) return;
+    this.tauri.invoke('open_in_vscode', { path }).catch((e) => this.ui.note(this.i18n.noticeText(e), 'error'));
+  }
+
   fetchAll(): Promise<void> {
     const t = this.i18n.t;
     const plural = this.i18n.plural;

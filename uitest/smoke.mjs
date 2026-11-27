@@ -621,6 +621,17 @@ await tick();
 assert.ok(!side().classList.contains('rail'));
 assert.equal($('side-resize').hidden, false);
 
+// VS Code opens the root of the open repository, from the top bar or with Ctrl+Shift+E.
+$('vscode-btn').click();
+await tick();
+const vscodePath = last('open_in_vscode').args.path;
+assert.ok(vscodePath);
+assert.match($('vscode-btn').getAttribute('title'), /^Open in VS Code \(Ctrl\+Shift\+E\)$/);
+const vscodeCalls = calls.filter((c) => c.command === 'open_in_vscode').length;
+document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'E', ctrlKey: true, shiftKey: true, bubbles: true }));
+await tick();
+assert.equal(calls.filter((c) => c.command === 'open_in_vscode').length, vscodeCalls + 1);
+
 // Run applies and refreshes.
 ruleButton('Run').click();
 await tick(); await tick();

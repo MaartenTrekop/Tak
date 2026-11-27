@@ -199,6 +199,8 @@ export const NL: Record<string, string> = {
   'Expand the sidebar': 'Zijbalk uitklappen',
   'Minimise the sidebar to icons': 'Zijbalk minimaliseren tot iconen',
   'Minimise or expand the sidebar': 'Zijbalk minimaliseren of uitklappen',
+  'Open in VS Code': 'Openen in VS Code',
+  'Open the repository in VS Code': 'De repository openen in VS Code',
   'Resolve in the terminal': 'Oplossen in de terminal',
   'Fetch automatically': 'Automatisch ophalen',
   'Off': 'Uit',
@@ -357,6 +359,7 @@ Object.assign(NOTICES.en, {
   gh_parse: 'GitHub sent an answer Tak could not read: {arg}',
   gh_bad_link: 'That is not a link to github.com.',
   open_failed: 'Could not open the browser.',
+  vscode_missing: 'Could not open VS Code. Is it installed?',
   secret_store: 'The secret store of this computer is not available: {arg}',
 });
 Object.assign(NOTICES.nl, {
@@ -373,6 +376,7 @@ Object.assign(NOTICES.nl, {
   gh_parse: 'GitHub stuurde een antwoord dat Tak niet kon lezen: {arg}',
   gh_bad_link: 'Dat is geen link naar github.com.',
   open_failed: 'De browser kon niet geopend worden.',
+  vscode_missing: 'VS Code kon niet geopend worden. Is het geïnstalleerd?',
   secret_store: 'De geheimenopslag van deze computer is niet beschikbaar: {arg}',
 });
 Object.assign(NL, {

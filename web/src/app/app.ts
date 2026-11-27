@@ -274,6 +274,7 @@ export class App {
     } else if (mod && !event.shiftKey && !event.altKey && key === 'b') run = () => this.manage.newBranch();
     else if (mod && event.shiftKey && !event.altKey && key === 's') run = () => this.manage.stashDialog();
     else if (mod && !event.shiftKey && !event.altKey && event.key === '\\') run = () => this.work.toggleGroup('sidebar');
+    else if (mod && event.shiftKey && !event.altKey && key === 'e') run = () => this.work.openInVsCode();
     else if (!mod && !event.altKey && event.key === '?' && !typing(event.target)) run = () => this.keys.open();
     if (!run) return;
     event.preventDefault();

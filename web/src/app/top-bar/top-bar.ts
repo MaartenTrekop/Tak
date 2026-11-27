@@ -43,6 +43,9 @@ import { keyText } from '../shared/shortcuts';
       <button type="button" id="fetch-btn" class="btn icon" [attr.aria-label]="t('Fetch all')" [disabled]="!snap || !snap.hasRemote || store.busyNow()" [title]="fetchTitle()" (click)="work.fetchAll()">
         <svg [takIcon]="['M12 4v12', 'M7 11l5 5 5-5', 'M5 20h14']"></svg>
       </button>
+      <button type="button" id="vscode-btn" class="btn icon" [attr.aria-label]="t('Open in VS Code')" [disabled]="!snap" [title]="t('Open in VS Code') + ' (' + keyText('vscode') + ')'" (click)="work.openInVsCode()">
+        <svg [takIcon]="['M8 7l-5 5 5 5', 'M16 7l5 5-5 5', 'M14 4l-4 16']"></svg>
+      </button>
     </div>
 
     <div class="bar-right">
@@ -107,6 +110,7 @@ export class TopBar {
   private readonly found = inject(Found);
   private readonly i18n = inject(I18n);
   protected readonly t = this.i18n.t;
+  protected readonly keyText = keyText;
 
   private readonly activity = inject(Activity);
 

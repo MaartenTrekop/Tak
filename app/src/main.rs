@@ -12,6 +12,7 @@ use tak::terminal::TerminalError;
 
 mod accounts;
 mod cleanup;
+mod editor;
 mod inspect;
 mod manage;
 mod pipelines;
@@ -232,6 +233,7 @@ fn main() {
             pipelines::pipelines_rerun,
             pipelines::pipelines_cancel,
             pipelines::open_github,
+            editor::open_in_vscode,
             pipelines::account_has_token,
             pipelines::account_repos,
             pipelines::clone_repo,
