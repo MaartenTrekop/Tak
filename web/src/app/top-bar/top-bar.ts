@@ -14,6 +14,7 @@ import { baseName, providerName } from '../shared/format';
 import { ActivityView } from '../shared/activity';
 import { Icon } from '../shared/icon';
 import { keyText } from '../shared/shortcuts';
+import { Manage } from '../dialogs/manage.service';
 
 @Component({
   selector: 'header[takTopBar]',
@@ -40,9 +41,24 @@ import { keyText } from '../shared/shortcuts';
           <svg takIcon="down" [size]="14"></svg>
         </button>
       </div>
-      <button type="button" id="fetch-btn" class="btn icon" [attr.aria-label]="t('Fetch all')" [disabled]="!snap || !snap.hasRemote || store.busyNow()" [title]="fetchTitle()" (click)="work.fetchAll()">
-        <svg [takIcon]="['M12 4v12', 'M7 11l5 5 5-5', 'M5 20h14']"></svg>
-      </button>
+      <!-- Fetch, pull and push together: they keep the branch in step with origin. -->
+      <div class="sync" role="group" [attr.aria-label]="t('Sync with origin')">
+        <button type="button" id="fetch-btn" class="btn icon" [attr.aria-label]="t('Fetch all')" [disabled]="!snap || !snap.hasRemote || store.busyNow()" [title]="fetchTitle()" (click)="work.fetchAll()">
+          <svg [takIcon]="['M12 4v12', 'M7 11l5 5 5-5', 'M5 20h14']"></svg>
+        </button>
+        @let behind = snap?.upstream ? snap.behind : 0;
+        @let ahead = snap?.upstream ? snap.ahead : 0;
+        <button type="button" id="pull-btn" class="btn" [disabled]="!snap || store.busyNow() || !snap.upstream" [attr.aria-label]="behind ? t('Pull: {n} new on origin', { n: behind }) : t('Pull')" [title]="snap?.upstream ? t('Pull') + ' (' + keyText('pull') + ')' : t('This branch has no upstream')" (click)="work.pull()">
+          <svg [takIcon]="['M12 5v14', 'M6 13l6 6 6-6']" [size]="15"></svg>
+          <span class="sync-label">{{ t('Pull') }}</span>
+          @if (behind) {<span id="pull-count" class="sync-count due" aria-hidden="true">{{ behind }}</span>}
+        </button>
+        <button type="button" id="push-btn" class="btn" [disabled]="!snap || store.busyNow() || !snap.branch || !snap.hasRemote" [attr.aria-label]="ahead ? t('Push: {n} not on origin yet', { n: ahead }) : t('Push')" [title]="t('Push')" (click)="manage.smartPush()">
+          <svg [takIcon]="['M12 19V5', 'M6 11l6-6 6 6']" [size]="15"></svg>
+          <span class="sync-label">{{ t('Push') }}</span>
+          @if (ahead) {<span id="push-count" class="sync-count" aria-hidden="true">{{ ahead }}</span>}
+        </button>
+      </div>
       <button type="button" id="vscode-btn" class="btn icon" [attr.aria-label]="t('Open in VS Code')" [disabled]="!snap" [title]="t('Open in VS Code') + ' (' + keyText('vscode') + ')'" (click)="work.openInVsCode()">
         <svg [takIcon]="['M8 7l-5 5 5 5', 'M16 7l5 5-5 5', 'M14 4l-4 16']"></svg>
       </button>
@@ -104,6 +120,7 @@ export class TopBar {
   protected readonly store = inject(Store);
   protected readonly ui = inject(Ui);
   protected readonly work = inject(Work);
+  protected readonly manage = inject(Manage);
   protected readonly workspace = inject(Workspace);
   protected readonly keys = inject(KeysDialogService);
   protected readonly accounts = inject(AccountsDialogService);

@@ -195,8 +195,6 @@ interface GraphRow {
             <span id="hist-meta" class="small muted">{{ selectedBranch ? selectedBranch.name + ' · ' + meta(selectedBranch) : snap.branch ? snap.branch : t('detached HEAD') }}</span>
           </div>
           <button type="button" id="switch-btn" class="btn" [hidden]="!selectedBranch || selectedBranch.isHead" [disabled]="store.busyNow()" (click)="work.switchBranch(store.selected()!)">{{ selectedBranch ? t('Check out: {name}', { name: selectedBranch.name }) : t('Check out') }}</button>
-          <button type="button" id="pull-btn" class="btn" [disabled]="store.busyNow() || !snap.upstream" [title]="snap.upstream ? t('Pull') + ' (' + keyText('pull') + ')' : t('This branch has no upstream')" (click)="work.pull()">{{ t('Pull') }}</button>
-          <button type="button" id="push-btn" class="btn" [disabled]="store.busyNow() || !snap.branch || !snap.hasRemote" (click)="manage.smartPush()">{{ t('Push') }}</button>
           <button type="button" id="hist-toggle" class="btn icon" [attr.aria-expanded]="!closed" aria-controls="commit-wrap" [attr.aria-label]="toggleLabel()" [title]="toggleLabel()" (click)="store.histClosed.set(!closed)"><svg [takIcon]="closed ? 'up' : 'down'" [size]="14"></svg></button>
         </div>
         @let search = inspect.state().search;

@@ -621,6 +621,15 @@ await tick();
 assert.ok(!side().classList.contains('rail'));
 assert.equal($('side-resize').hidden, false);
 
+// Pull and push sit in the top bar next to fetch, with what is waiting on either side.
+assert.ok($('pull-btn').closest('.sync'), 'pull is in the sync group of the top bar');
+assert.ok($('push-btn').closest('.sync'));
+assert.equal($('history').querySelector('#pull-btn'), null, 'no longer in the history panel');
+assert.equal($('pull-count').textContent, '1');
+assert.equal($('push-count').textContent, '2');
+assert.equal($('pull-btn').getAttribute('aria-label'), 'Pull: 1 new on origin');
+assert.equal($('push-btn').getAttribute('aria-label'), 'Push: 2 not on origin yet');
+
 // VS Code opens the root of the open repository, from the top bar or with Ctrl+Shift+E.
 $('vscode-btn').click();
 await tick();
