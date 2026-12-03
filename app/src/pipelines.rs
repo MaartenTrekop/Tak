@@ -10,12 +10,14 @@ use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
 use tak::accounts::{clone_as, Provider};
+
+use crate::clone::{clone_parent, CloneDto};
 use tak::github::{self, ApiError, Client, InputKind, LogKind, RepoRef};
 
 use super::{notice, open, store, CmdResult, Notice};
 
 /// Name under which Tak keeps its secrets in the system store.
-const SERVICE: &str = "nl.tak.gitclient";
+pub(crate) const SERVICE: &str = "nl.tak.gitclient";
 
 impl From<ApiError> for Notice {
     fn from(e: ApiError) -> Self {
@@ -31,7 +33,7 @@ fn entry(account: &str) -> CmdResult<keyring::Entry> {
     keyring::Entry::new(SERVICE, &format!("github:{account}")).map_err(store_error)
 }
 
-fn store_error(e: keyring::Error) -> Notice {
+pub(crate) fn store_error(e: keyring::Error) -> Notice {
     Notice {
         code: "secret_store".into(),
         message: format!("the secret store of this computer is not available: {e}"),
@@ -466,12 +468,6 @@ pub fn account_repos(
         .collect())
 }
 
-#[derive(Serialize)]
-pub struct CloneDto {
-    path: String,
-    warnings: Vec<Notice>,
-}
-
 /// The URL to clone: over SSH if the account has a key, otherwise over HTTPS.
 fn clone_url(full_name: &str, ssh: bool) -> CmdResult<String> {
     let repo = github::repo_from_remote(&format!("https://github.com/{full_name}"))
@@ -495,19 +491,9 @@ pub fn clone_repo(
 ) -> CmdResult<CloneDto> {
     crate::progress::with_progress(&app, || {
         let profile = store()?.get(&account)?;
-        let parent = std::path::PathBuf::from(parent);
-        if !parent.is_absolute() || !parent.is_dir() {
-            return Err(notice(
-                "clone_parent",
-                "choose an existing folder to clone into",
-            ));
-        }
+        let parent = clone_parent(&parent)?;
         let url = clone_url(&full_name, profile.ssh_key.is_some())?;
-        let (repo, warnings) = clone_as(&profile, &url, &parent, &name)?;
-        Ok(CloneDto {
-            path: repo.root().display().to_string(),
-            warnings: warnings.iter().map(Notice::from).collect(),
-        })
+        Ok(CloneDto::from(clone_as(&profile, &url, &parent, &name)?))
     })
 }
 

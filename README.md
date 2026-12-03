@@ -50,7 +50,7 @@ Tak does not reimplement git. Every action runs the real `git` on your machine, 
 - **Multiple accounts.** Work and personal side by side. Every repository belongs to one account with its own name, email and SSH key, and every account remembers its own repositories, page and branch.
 - **Rules.** Let branches keep themselves up to date: pull from the upstream (fast-forward only, also for branches that are not checked out), merge the base branch in, or clean up after a merge. Rules run on demand or after every fetch, never force-push, and stop on a conflict. "Check" is a dry run.
 - **Pipelines.** Follow and start GitHub Actions, read job logs, re-run failed jobs and cancel runs, without leaving Tak.
-- **Clone** from the repository list of your GitHub account.
+- **Clone** from the repository list of your GitHub or Azure DevOps account, or from any https or ssh address.
 - **Terminal.** A shell in the repository folder, on a page of its own, to run git commands yourself.
 - **Keyboard first.** Shortcuts per platform (press <kbd>?</kbd> for the overview), a context menu everywhere (also via the menu key or <kbd>Shift</kbd>+<kbd>F10</kbd>), and back/forward with the mouse buttons or <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd>.
 
@@ -84,6 +84,14 @@ Per account you can choose a folder where your repositories live (repository men
 Paste a GitHub token once per account on the Pipelines page or in the clone dialog. A fine-grained token with access to the repository and the permissions *Actions: read and write*, *Contents: read* and *Metadata: read* is enough; a classic token needs the `repo` scope.
 
 Tak validates the token with GitHub and stores it in Windows Credential Manager, the macOS Keychain or the Secret Service on Linux. The UI never gets it back. Refreshing is deliberately calm: only while the Pipelines page is open and the window has focus, every 30 seconds while a run is in progress and every 2 minutes otherwise, using ETags so unchanged responses do not count against your rate limit.
+
+### Cloning from Azure DevOps or an address
+
+For an Azure DevOps account, the clone dialog asks once for the organization (the name, or `https://dev.azure.com/<organization>`) and a personal access token with the scope *Code: Read*. Tak checks them by listing the repositories of the organization and keeps both in the same secret store as the GitHub tokens.
+
+Cloning goes over SSH if the account has a key. Otherwise it goes over HTTPS, and git gets the token as an `Authorization` header through `GIT_CONFIG_*` environment variables: only for that one clone, not in the process list and not written to the repository's config. Later fetches and pushes use git's own credential manager, as for any other repository.
+
+"From an address" clones any https or ssh address with the chosen account and links the clone to it. For an HTTPS address on Azure DevOps it uses the account's token if there is one; Tak warns if the address is on another service than the account.
 
 ### Rules
 
@@ -153,6 +161,7 @@ Cargo features of the library:
 |---|---|
 | `terminal` | The built-in terminal (pseudo terminal via `portable-pty`) |
 | `github` | The GitHub Actions client (HTTPS via `ureq` with the system's certificates and proxy) |
+| `azure` | Listing the Git repositories of an Azure DevOps organization (same HTTPS stack) |
 
 CI (`.github/workflows/ci.yml`) checks formatting and clippy, runs the tests on Linux, Windows and macOS, runs the UI smoke test, and builds the Windows desktop app and installer.
 
@@ -164,6 +173,7 @@ CI (`.github/workflows/ci.yml`) checks formatting and clippy, runs the tests on 
 | `src/accounts.rs` | Profiles, linking a repository to an account, and choosing the account when a repository is opened |
 | `src/rules.rs` | Rules, their storage and execution with dry run |
 | `src/github/` | GitHub Actions client (feature `github`) |
+| `src/azure/` | Azure DevOps client for the clone dialog (feature `azure`) |
 | `src/terminal.rs` | A program in a pseudo terminal (feature `terminal`) |
 | `src/main.rs` | The `tak` command line |
 | `app/` | The desktop app: a thin layer of Tauri commands on top of the library, one file per topic |

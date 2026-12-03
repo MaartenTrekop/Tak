@@ -9,6 +9,8 @@ description = "Git client: a layer on top of the git CLI"
 terminal = ["dep:portable-pty"]
 # View and start GitHub Actions via GitHub's REST API.
 github = ["dep:ureq", "dep:serde_json", "dep:yaml-rust2"]
+# List the Git repositories of an Azure DevOps organization via its REST API.
+azure = ["dep:ureq", "dep:serde_json"]
 
 [dependencies]
 portable-pty = { version = "0.9", optional = true }

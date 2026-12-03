@@ -43,8 +43,8 @@ pub use write::PullOutcome;
 
 use std::path::{Path, PathBuf};
 
-pub use clone::clone;
 use clone::clone_url_allowed;
+pub use clone::{clone, clone_with_env};
 pub use error::{GitError, Refusal, Result};
 use run::run_in;
 pub(crate) use run::{absent_on, run_env_input, run_input, run_plain};

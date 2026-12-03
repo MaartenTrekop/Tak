@@ -1,4 +1,5 @@
 use super::*;
+use crate::git::run::run_in;
 use std::path::PathBuf;
 
 fn temp(name: &str) -> PathBuf {
@@ -73,17 +74,43 @@ fn clones_and_refuses_existing_directory() {
         clone(url, &dir, "copy", &[]),
         Err(GitError::Refused(Refusal::CloneUrl))
     ));
-    let repo = clone_to(url, &dir, "copy", &["core.autocrlf=false".to_string()]).unwrap();
+    let repo = clone_to(url, &dir, "copy", &["core.autocrlf=false".to_string()], &[]).unwrap();
     assert_eq!(
         std::fs::read_to_string(repo.root().join("a.txt")).unwrap(),
         "hallo"
     );
-    let again = clone_to(url, &dir, "copy", &[]).unwrap_err();
+    let again = clone_to(url, &dir, "copy", &[], &[]).unwrap_err();
     assert_eq!(again.code(), "clone_target");
     assert!(again.arg().unwrap().ends_with("copy"));
     assert_eq!(
-        clone_to(url, &dir, "../out", &[]).unwrap_err().code(),
+        clone_to(url, &dir, "../out", &[], &[]).unwrap_err().code(),
         "clone_name"
     );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn clone_passes_extra_environment_to_git() {
+    let dir = temp("env");
+    let source = dir.join("source");
+    run_in(&dir, &["init", "--quiet", "source"]).unwrap();
+    let url = format!(
+        "file:///{}",
+        source
+            .to_str()
+            .unwrap()
+            .replace('\\', "/")
+            .trim_start_matches('/')
+    );
+    // Configuration through the environment: forbidding the file protocol makes the clone fail,
+    // which shows the variables reach git.
+    let env = [
+        ("GIT_CONFIG_COUNT", "1"),
+        ("GIT_CONFIG_KEY_0", "protocol.file.allow"),
+        ("GIT_CONFIG_VALUE_0", "never"),
+    ];
+    assert!(clone_to(&url, &dir, "blocked", &[], &env).is_err());
+    assert!(!dir.join("blocked").join(".git").exists());
+    clone_to(&url, &dir, "allowed", &[], &[]).unwrap();
     let _ = std::fs::remove_dir_all(&dir);
 }
