@@ -4034,7 +4034,7 @@ dependencies = [
 
 [[package]]
 name = "tak"
-version = "4.6.0"
+version = "4.7.0"
 dependencies = [
  "portable-pty",
  "serde_json",
@@ -4045,7 +4045,7 @@ dependencies = [
 
 [[package]]
 name = "tak-gui"
-version = "4.6.0"
+version = "4.7.0"
 dependencies = [
  "base64 0.22.1",
  "keyring",
