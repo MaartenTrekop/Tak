@@ -220,7 +220,7 @@ kbd{font:inherit;font-size:12px;white-space:nowrap}
 .stepline.idle svg{color:var(--muted)}
 .stepline ul{margin:4px 0 0;padding-left:18px}
 
-textarea,input[type=text],input[type=email],select{width:100%;min-height:44px;padding:8px 12px;background:var(--bg);color:var(--text);border:1px solid var(--line2);border-radius:8px;font:inherit}
+textarea,input[type=text],input[type=email],input[type=password],select{width:100%;min-height:44px;padding:8px 12px;background:var(--bg);color:var(--text);border:1px solid var(--line2);border-radius:8px;font:inherit}
 textarea{resize:vertical}
 input.mono{font-family:ui-monospace,'Cascadia Mono',Consolas,monospace}
 

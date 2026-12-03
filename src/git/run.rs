@@ -7,12 +7,18 @@ use super::progress;
 use super::{GitError, Result};
 
 pub(super) fn run_in(dir: &Path, args: &[&str]) -> Result<String> {
-    run(Some(dir), args)
+    run(Some(dir), args, &[])
+}
+
+/// Like `run_in`, with extra environment variables. Used to hand git a setting
+/// that must not show up in the process list, such as an authorization header.
+pub(super) fn run_in_env(dir: &Path, args: &[&str], env: &[(&str, &str)]) -> Result<String> {
+    run(Some(dir), args, env)
 }
 
 /// Runs git without a repository, for example for `git config --file`.
 pub(crate) fn run_plain(args: &[&str]) -> Result<String> {
-    run(None, args)
+    run(None, args, &[])
 }
 
 /// Turns "key does not exist" (exit code `code`) into `None` instead of an error.
@@ -73,13 +79,13 @@ pub(crate) fn run_env_input(
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
-fn run(dir: Option<&Path>, args: &[&str]) -> Result<String> {
+fn run(dir: Option<&Path>, args: &[&str], env: &[(&str, &str)]) -> Result<String> {
     if progress::listening() {
         if let Some((key, values)) = network_step(args) {
             let named: Vec<(&'static str, &str)> =
                 values.iter().map(|(k, v)| (*k, v.as_str())).collect();
             progress::step(key, &named);
-            return run_with_progress(dir, args);
+            return run_with_progress(dir, args, env);
         }
     }
     let mut command = Command::new("git");
@@ -95,6 +101,7 @@ fn run(dir: Option<&Path>, args: &[&str]) -> Result<String> {
         command.arg("-C").arg(dir);
     }
     let output = command
+        .envs(env.iter().copied())
         // Return paths with non-ASCII characters unchanged instead of as \303\251.
         .args(["-c", "core.quotepath=false"])
         .args(args)
@@ -164,7 +171,7 @@ fn network_step(args: &[&str]) -> Option<(&'static str, Vec<(&'static str, Strin
 /// Like `run`, but with `--progress` instead of `--quiet`: git's progress lines are
 /// passed on to the progress sink while the command runs. They are left out of the
 /// error text, so an error reads the same as without progress.
-fn run_with_progress(dir: Option<&Path>, args: &[&str]) -> Result<String> {
+fn run_with_progress(dir: Option<&Path>, args: &[&str], env: &[(&str, &str)]) -> Result<String> {
     use std::io::Read;
 
     let (command, _) = command_of(args).unwrap_or_default();
@@ -192,6 +199,7 @@ fn run_with_progress(dir: Option<&Path>, args: &[&str]) -> Result<String> {
         cmd.arg("-C").arg(dir);
     }
     let mut child = cmd
+        .envs(env.iter().copied())
         .args(["-c", "core.quotepath=false"])
         .args(&adjusted)
         .env("GIT_TERMINAL_PROMPT", "0")

@@ -311,6 +311,18 @@ pub fn clone_as(
     parent: &Path,
     name: &str,
 ) -> Result<(Repo, Vec<Warning>)> {
+    clone_as_with_env(account, url, parent, name, &[])
+}
+
+/// Like `clone_as`, with extra environment variables for the clone only
+/// (see `git::clone_with_env`).
+pub fn clone_as_with_env(
+    account: &Account,
+    url: &str,
+    parent: &Path,
+    name: &str,
+    env: &[(&str, &str)],
+) -> Result<(Repo, Vec<Warning>)> {
     account.validate()?;
     let mut config = Vec::new();
     if let Some(command) = account.ssh_command() {
@@ -319,7 +331,7 @@ pub fn clone_as(
     if let Some(user) = &account.username {
         config.push(format!("credential.username={user}"));
     }
-    let repo = crate::git::clone(url, parent, name, &config)?;
+    let repo = crate::git::clone_with_env(url, parent, name, &config, env)?;
     let warnings = repo.apply_account(account)?;
     Ok((repo, warnings))
 }

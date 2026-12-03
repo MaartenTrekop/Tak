@@ -11,7 +11,9 @@ use tak::rules::RuleError;
 use tak::terminal::TerminalError;
 
 mod accounts;
+mod azure;
 mod cleanup;
+mod clone;
 mod editor;
 mod inspect;
 mod manage;
@@ -237,6 +239,12 @@ fn main() {
             pipelines::account_has_token,
             pipelines::account_repos,
             pipelines::clone_repo,
+            clone::clone_from_url,
+            azure::azure_info,
+            azure::azure_connect,
+            azure::azure_disconnect,
+            azure::azure_repos,
+            azure::azure_clone,
             inspect::commit_details,
             inspect::commit_diff,
             inspect::history_search,

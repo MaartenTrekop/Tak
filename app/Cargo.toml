@@ -8,7 +8,7 @@ description = "Tak: git client with a window"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tak = { path = "..", features = ["terminal", "github"] }
+tak = { path = "..", features = ["terminal", "github", "azure"] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 # Open GitHub links in the default browser.

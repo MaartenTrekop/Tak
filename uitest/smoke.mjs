@@ -73,6 +73,7 @@ let plInputs = null;
 let plSavedToken = null;
 // Fake cloning.
 let clTokens = { personal: false };
+let azOrgs = {};
 let clFolder = '/work/projects';
 const handlers = {};
 // Fakes for phases 2 to 6.
@@ -189,6 +190,15 @@ async function invoke(command, args) {
       { fullName: 'maarten/ReelStopper', name: 'ReelStopper', owner: 'maarten', description: '<b>Android</b>', private: false, fork: false, archived: false, pushedAt: '2026-11-10T10:00:00Z' },
       { fullName: 'topicus/old', name: 'old', owner: 'topicus', description: '', private: false, fork: true, archived: true, pushedAt: '2025-01-01T10:00:00Z' },
     ];
+    case 'azure_info': return { organization: azOrgs[args.account] ?? null };
+    case 'azure_connect': azOrgs[args.account] = args.organization.replace('https://dev.azure.com/', ''); return [azOrgs[args.account], 2];
+    case 'azure_disconnect': delete azOrgs[args.account]; return null;
+    case 'azure_repos': return [
+      { id: 'r1', fullName: 'Mortgages/mortgages-api', name: 'mortgages-api', project: 'Mortgages', defaultBranch: 'main', size: 3 * 1024 * 1024 },
+      { id: 'r2', fullName: 'Mortgages/<b>web</b>', name: 'web', project: 'Mortgages', defaultBranch: 'develop', size: 2048 },
+    ];
+    case 'azure_clone': cloned.add(`${args.parent}/${args.name}`); links[`${args.parent}/${args.name}`] = args.account; return { path: `${args.parent}/${args.name}`, warnings: [] };
+    case 'clone_from_url': cloned.add(`${args.parent}/${args.name}`); links[`${args.parent}/${args.name}`] = args.account; return { path: `${args.parent}/${args.name}`, warnings: args.url.includes('github.com') && args.account === 'work' ? [{ code: 'clone_other_provider', message: 'x', arg: 'GitHub' }] : [] };
     case 'clone_repo': cloned.add(`${args.parent}/${args.name}`); links[`${args.parent}/${args.name}`] = args.account; return { path: `${args.parent}/${args.name}`, warnings: [] };
     case 'pipelines_token_save': plSavedToken = args.token; plInfo = { ...plInfo, hasToken: true }; clTokens[args.account] = true; return 'maarten';
     case 'pipelines_token_remove': plInfo = { ...plInfo, hasToken: false }; return null;
@@ -1036,7 +1046,10 @@ $('repo-btn').click();
 $('clone-open').click();
 await tick(); await tick(); await tick();
 assert.equal($('clone-dialog').hasAttribute('open'), true);
-assert.equal($('c-account').value, 'personal', 'the GitHub account, not the Azure account');
+assert.equal($('c-account').value, 'work', 'the linked account, now that Azure DevOps can be listed too');
+$('c-account').value = 'personal';
+$('c-account').dispatchEvent(new window.Event('change'));
+await tick(); await tick(); await tick();
 assert.match($('clone-body').textContent, /needs a GitHub token/);
 assert.equal($('clone-go').disabled, true);
 $('c-token').value = 'github_pat_x';
@@ -1081,13 +1094,71 @@ $('clone-go').click();
 await tick(); await tick();
 assert.equal($('clone-dialog').hasAttribute('open'), true);
 assert.match($('toast-text').textContent, /Something already exists at \/work\/projects\/recipe-api/);
-// An Azure account: an explanation instead of a list.
+// An Azure DevOps account: first the organization and a token, then the list.
 $('c-account').value = 'work';
 $('c-account').dispatchEvent(new window.Event('change'));
-await tick(); await tick();
-assert.match($('clone-body').textContent, /works for GitHub accounts/);
+await tick(); await tick(); await tick();
+assert.deepEqual(plain(last('azure_info').args), { account: 'work' });
+assert.match($('clone-body').textContent, /Azure DevOps organization and a personal access token/);
 assert.equal($('clone-go').disabled, true);
-$('clone-close').click();
+$('c-az-org').value = 'https://dev.azure.com/contoso';
+$('c-az-token').value = 'pat-secret';
+$('c-az-form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+await tick(); await tick(); await tick(); await tick();
+assert.deepEqual(plain(last('azure_connect').args), { account: 'work', organization: 'https://dev.azure.com/contoso', token: 'pat-secret' });
+assert.equal($('c-az-token'), null, 'the form is gone');
+assert.match($('toast-text').textContent, /Token saved for work\. It sees 2 repositories in contoso/);
+assert.match($('clone-body').textContent, /Organization contoso/);
+assert.match($('clone-body').textContent, /2 of 2 repositories/);
+assert.equal($('clone-body').querySelectorAll('b').length, 0, 'names are text');
+const azItem = $('clone-body').querySelector('.item');
+assert.match(azItem.textContent, /Mortgages\/mortgages-api.*main · 3\.0 MB/);
+azItem.click();
+assert.equal($('c-name').value, 'mortgages-api');
+assert.equal($('c-how').textContent, 'Over HTTPS with the Azure DevOps token of work.');
+$('c-name').value = 'mortgages-api-2';
+$('c-name').dispatchEvent(new window.Event('input'));
+assert.equal($('clone-go').disabled, false);
+$('clone-go').click();
+await tick(); await tick(); await tick(); await tick();
+assert.deepEqual(plain(last('azure_clone').args), { account: 'work', id: 'r1', parent: '/work/projects', name: 'mortgages-api-2' });
+assert.equal($('clone-dialog').hasAttribute('open'), false);
+assert.match($('toast-text').textContent, /Mortgages\/mortgages-api is cloned and linked to work/);
+// Removing the token brings the form back.
+$('repo-btn').click();
+$('clone-open').click();
+await tick(); await tick(); await tick();
+$('c-account').value = 'work';
+$('c-account').dispatchEvent(new window.Event('change'));
+await tick(); await tick(); await tick();
+$('c-az-forget').click();
+await tick(); await tick(); await tick(); await tick();
+assert.deepEqual(plain(last('azure_disconnect').args), { account: 'work' });
+assert.ok($('c-az-form'));
+// From an address: the folder name follows the address until you type one yourself.
+$('c-mode-url').click();
+await tick();
+assert.equal($('c-search'), null, 'no search for an address');
+assert.equal($('clone-go').disabled, true);
+$('c-url').value = 'https://github.com/maarten/Tak.git';
+$('c-url').dispatchEvent(new window.Event('input'));
+assert.equal($('c-name').value, 'Tak');
+assert.equal($('c-how').textContent, 'Over HTTPS with the credential manager of Git.');
+$('c-url').value = 'git@ssh.dev.azure.com:v3/contoso/Mortgages/web';
+$('c-url').dispatchEvent(new window.Event('input'));
+assert.equal($('c-name').value, 'web');
+assert.equal($('c-how').textContent, 'Over SSH.');
+$('c-url').value = 'https://github.com/maarten/Tak.git';
+$('c-url').dispatchEvent(new window.Event('input'));
+$('clone-go').click();
+await tick(); await tick(); await tick(); await tick();
+assert.deepEqual(plain(last('clone_from_url').args), { account: 'work', url: 'https://github.com/maarten/Tak.git', parent: '/work/projects', name: 'Tak' });
+assert.equal($('clone-dialog').hasAttribute('open'), false);
+assert.match($('toast-text').textContent, /cloned and linked to work\. Note: This address is on GitHub, not on the service of the account/);
+// Back to customer-portal, so it is again the last repository of work.
+$('repo-btn').click();
+[...$('recent-list').querySelectorAll('.item')].find((b) => b.textContent.includes('customer-portal')).click();
+await tick(); await tick(); await tick();
 
 // Back to customer-portal (via the work account) for the rest of the test.
 $('acc-btn').click();
