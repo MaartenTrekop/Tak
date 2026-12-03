@@ -1,3 +1,7 @@
+```diff
+- WARNING this is completly vibe coded, this was your warning
+```
+
 # Tak
 
 **A calm, safe desktop git client, built in Rust on top of git itself.**
