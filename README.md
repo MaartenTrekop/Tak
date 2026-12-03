@@ -3,7 +3,6 @@
 **A calm, safe desktop git client, built in Rust on top of git itself.**
 
 [![CI](https://github.com/MaartenTrekop/Tak/actions/workflows/ci.yml/badge.svg)](https://github.com/MaartenTrekop/Tak/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/MaartenTrekop/Tak)](https://github.com/MaartenTrekop/Tak/releases/latest)
 
 ![The Tak window: branches grouped by type and team, local changes with a per-line preview, and the history with its commit graph](docs/images/history.webp)
 
