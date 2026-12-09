@@ -176,8 +176,9 @@ export const NL: Record<string, string> = {
   'Pulled {n}.': '{n} binnengehaald.',
   'commit': 'commit',
   'commits': 'commits',
-  'Nothing changed: your branch is {ahead} ahead and {behind} behind. Choose between rebasing and merging yourself.':
-    'Niets gewijzigd: je branch is {ahead} vooruit en {behind} achter. Kies zelf tussen rebasen en mergen.',
+  'Pulled {n} and merged with your {local}.': '{n} binnengehaald en samengevoegd met je {local}.',
+  'local commit': 'lokale commit',
+  'local commits': 'lokale commits',
   'Pushed. The upstream is now {upstream}.': 'Gepusht. De upstream is nu {upstream}.',
   'Pushed.': 'Gepusht.',
   'You are now on {name}.': 'Je staat nu op {name}.',

@@ -168,7 +168,7 @@ fn staging_in_a_repository_without_commits() {
 }
 
 #[test]
-fn pull_is_fast_forward_only() {
+fn pull_fast_forwards_or_merges() {
     let t = Temp::new("pull");
     let (me, colleague) = setup(&t);
     let repo = Repo::open(&me).unwrap();
@@ -192,7 +192,7 @@ fn pull_is_fast_forward_only() {
     );
     assert!(me.join("c.txt").exists());
 
-    // Diverged: nothing changes.
+    // Diverged: the upstream is merged in with a merge commit, like Fork does.
     write(&me, "d.txt", "mine\n");
     repo.stage(&["d.txt"]).unwrap();
     repo.commit("mine").unwrap();
@@ -200,13 +200,44 @@ fn pull_is_fast_forward_only() {
     let head = git(&me, &["rev-parse", "HEAD"]);
     assert_eq!(
         repo.pull().unwrap(),
-        PullOutcome::Diverged {
+        PullOutcome::Merged {
             ahead: 1,
             behind: 1
         }
     );
-    assert_eq!(git(&me, &["rev-parse", "HEAD"]), head);
-    assert!(!me.join("e.txt").exists());
+    assert_eq!(git(&me, &["rev-parse", "HEAD^1"]), head);
+    assert_eq!(
+        git(&me, &["rev-parse", "HEAD^2"]),
+        git(&me, &["rev-parse", "origin/main"])
+    );
+    assert!(me.join("d.txt").exists());
+    assert!(me.join("e.txt").exists());
+    let status = repo.status().unwrap();
+    assert_eq!((status.ahead, status.behind), (2, 0));
+}
+
+#[test]
+fn pull_stops_on_conflicts() {
+    let t = Temp::new("pull-conflict");
+    let (me, colleague) = setup(&t);
+    let repo = Repo::open(&me).unwrap();
+
+    write(&me, "same.txt", "mine\n");
+    repo.stage(&["same.txt"]).unwrap();
+    repo.commit("mine").unwrap();
+    commit_and_push(&colleague, "same.txt", "theirs\n", "colleague");
+
+    assert_eq!(
+        repo.pull().unwrap(),
+        PullOutcome::Conflicts(vec!["same.txt".to_string()])
+    );
+    assert!(repo.operation().unwrap().is_some());
+
+    // A second pull is refused while the merge waits.
+    assert!(matches!(
+        repo.pull(),
+        Err(GitError::Refused(Refusal::OperationInProgress))
+    ));
 }
 
 #[test]

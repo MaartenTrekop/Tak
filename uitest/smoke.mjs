@@ -134,7 +134,7 @@ async function invoke(command, args) {
       return { snapshot: snap, linked };
     }
     case 'commit': return { shortId: 'abc1234', pushed: args.push, pushError: null };
-    case 'pull': return { outcome: 'diverged', commits: 0, ahead: 2, behind: 1 };
+    case 'pull': return { outcome: 'merged', commits: 1, ahead: 2, behind: 1, conflicts: [] };
     case 'push': return null;
     case 'use_account': links[args.path] = args.id; if (args.path === current.root) current = { ...current, accountId: args.id, suggested: [] }; return [];
     case 'list_accounts': return current.accounts;
@@ -353,10 +353,10 @@ assert.equal($('commit-msg').value, '');
 assert.equal($('toast').hidden, false);
 assert.equal($('toast-text').textContent, 'Created commit abc1234 and pushed it.');
 
-// 8. Pulling with diverged history says nothing was changed.
+// 8. Pulling with diverged history merges the upstream in, like Fork.
 $('pull-btn').click();
 await tick(); await tick();
-assert.match($('toast-text').textContent, /^Nothing changed: your branch is 2 ahead and 1 behind/);
+assert.equal($('toast-text').textContent, 'Pulled 1 commit and merged with your 2 local commits.');
 
 // 9. An error stays as a warning and does not block the UI.
 failNext = { command: 'fetch', error: { code: 'git_failed', message: 'git fetch failed (exit code 128): no connection', arg: null } };

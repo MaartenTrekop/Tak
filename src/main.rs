@@ -5,7 +5,7 @@
 //!     tak log      [path] [count]
 //!
 //!     tak [-C path] fetch
-//!     tak [-C path] pull                      fast-forward only
+//!     tak [-C path] pull                      fast-forward, or merge when diverged
 //!     tak [-C path] push                      never with force
 //!     tak [-C path] stage   <files…|--all>
 //!     tak [-C path] unstage <files…|--all>
@@ -316,9 +316,15 @@ fn write(path: &str, command: &str, args: &[String]) -> CliResult {
         "pull" => match repo.pull()? {
             PullOutcome::UpToDate => println!("already up to date"),
             PullOutcome::FastForwarded { commits } => println!("pulled {commits} commits"),
-            PullOutcome::Diverged { ahead, behind } => {
-                println!("nothing changed: your branch is {ahead} ahead and {behind} behind");
-                println!("choose yourself: rebase or merge");
+            PullOutcome::Merged { ahead, behind } => {
+                println!("pulled {behind} commits and merged them with your {ahead} local commits")
+            }
+            PullOutcome::Conflicts(files) => {
+                println!("merging the upstream stopped on conflicts in:");
+                for file in files {
+                    println!("  {file}");
+                }
+                println!("resolve them, then continue or abort the merge");
             }
         },
         "push" => report_push(&repo)?,

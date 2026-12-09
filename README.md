@@ -27,7 +27,7 @@ Tak does not reimplement git. Every action runs the real `git` on your machine, 
 - **Check first, then act.** Every action that changes something shows its consequences up front: commits that only exist on a branch, expected conflicts, pushed commits that would be rewritten.
 - **Nothing is ever thrown away for good.** Discarding changes and a hard reset always keep a copy under Stashes first. Removing a repository moves the folder to the trash.
 - **A warning before closing.** If the open repository has local changes or commits that are on no remote, Tak asks before it closes. On Windows this also holds back signing out and shutting down: Windows lists Tak with what is not pushed, and you choose. Turn it off in Settings → "When closing Tak".
-- **No careless force pushes.** Pull is fast-forward only. Force push happens only when the branch has diverged, after confirmation, and always with a lease: if someone else pushed in the meantime, nothing is overwritten.
+- **No careless force pushes.** Pull fast-forwards when it can; if your branch and the remote have diverged, it merges the remote in with a merge commit (like Fork) and stops on conflicts. Force push happens only when the branch has diverged, after confirmation, and always with a lease: if someone else pushed in the meantime, nothing is overwritten.
 - **Secrets stay where they belong.** SSH goes through your own agent, HTTPS through git's credential helper. A GitHub token is stored in the system's secret store and never written to a file.
 
 ### Everyday git
@@ -111,7 +111,7 @@ tak branches [path]
 tak log      [path] [count]
 
 tak [-C path] fetch
-tak [-C path] pull                       # fast-forward only
+tak [-C path] pull                       # fast-forward, or merge when diverged
 tak [-C path] push                       # never with force
 tak [-C path] stage   <files…|--all>
 tak [-C path] unstage <files…|--all>

@@ -360,11 +360,12 @@ pub fn fetch(app: tauri::AppHandle, path: String) -> CmdResult<()> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PullResult {
-    /// "uptodate", "fastforwarded" or "diverged"
+    /// "uptodate", "fastforwarded", "merged" or "conflicts"
     outcome: &'static str,
     commits: u32,
     ahead: u32,
     behind: u32,
+    conflicts: Vec<String>,
 }
 
 #[tauri::command(async)]
@@ -376,18 +377,28 @@ pub fn pull(app: tauri::AppHandle, path: String) -> CmdResult<PullResult> {
                 commits: 0,
                 ahead: 0,
                 behind: 0,
+                conflicts: Vec::new(),
             },
             PullOutcome::FastForwarded { commits } => PullResult {
                 outcome: "fastforwarded",
                 commits,
                 ahead: 0,
                 behind: 0,
+                conflicts: Vec::new(),
             },
-            PullOutcome::Diverged { ahead, behind } => PullResult {
-                outcome: "diverged",
-                commits: 0,
+            PullOutcome::Merged { ahead, behind } => PullResult {
+                outcome: "merged",
+                commits: behind,
                 ahead,
                 behind,
+                conflicts: Vec::new(),
+            },
+            PullOutcome::Conflicts(conflicts) => PullResult {
+                outcome: "conflicts",
+                commits: 0,
+                ahead: 0,
+                behind: 0,
+                conflicts,
             },
         })
     })

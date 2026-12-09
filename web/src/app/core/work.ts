@@ -126,13 +126,14 @@ export class Work {
   pull(): Promise<void> {
     const t = this.i18n.t;
     return this.ui.act(t('Pulling'), async () => {
-      const result = await this.tauri.invoke<{ outcome: string; commits: number; ahead: number; behind: number }>('pull', { path: this.store.repo() });
+      const result = await this.tauri.invoke<{ outcome: string; commits: number; ahead: number; behind: number; conflicts: string[] }>('pull', { path: this.store.repo() });
       await this.workspace.refresh();
+      const plural = this.i18n.plural;
       if (result.outcome === 'uptodate') this.ui.note(t('Your branch is already up to date.'), 'ok');
-      else if (result.outcome === 'fastforwarded') this.ui.note(t('Pulled {n}.', { n: this.i18n.plural(result.commits, 'commit', 'commits') }), 'ok');
-      else {
-        this.ui.note(t('Nothing changed: your branch is {ahead} ahead and {behind} behind. Choose between rebasing and merging yourself.', result), 'info');
-      }
+      else if (result.outcome === 'fastforwarded') this.ui.note(t('Pulled {n}.', { n: plural(result.commits, 'commit', 'commits') }), 'ok');
+      else if (result.outcome === 'merged') {
+        this.ui.note(t('Pulled {n} and merged with your {local}.', { n: plural(result.behind, 'commit', 'commits'), local: plural(result.ahead, 'local commit', 'local commits') }), 'ok');
+      } else this.manage().afterOutcome({ conflicts: result.conflicts });
     });
   }
 

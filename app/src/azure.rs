@@ -302,7 +302,7 @@ pub fn azure_clone(
             .repos()?
             .into_iter()
             .find(|r| r.id == id)
-            .ok_or_else(|| ApiError::NotFound)?;
+            .ok_or(ApiError::NotFound)?;
         let ssh = profile.ssh_key.is_some();
         let url = repo
             .clone_url(ssh)

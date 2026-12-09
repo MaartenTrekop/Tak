@@ -2,10 +2,11 @@
 //!
 //! Principles:
 //! - never force-push;
-//! - pull is fast-forward only; with diverged history nothing changes;
+//! - pull fast-forwards when it can; with diverged history it merges the upstream
+//!   into the branch with a merge commit (like Fork), and stops on conflicts;
 //! - file names go to git literally, without wildcards.
 
-use super::{BranchKind, GitError, Refusal, Repo, Result};
+use super::{BranchKind, GitError, Outcome, Refusal, Repo, Result};
 
 /// What a pull did.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -14,9 +15,11 @@ pub enum PullOutcome {
     UpToDate,
     /// The branch was fast-forwarded by this number of commits.
     FastForwarded { commits: u32 },
-    /// Local and remote have diverged. Nothing was changed;
-    /// the user chooses between rebase and merge.
-    Diverged { ahead: u32, behind: u32 },
+    /// Local and remote had diverged; the upstream was merged in with a merge commit.
+    Merged { ahead: u32, behind: u32 },
+    /// Local and remote had diverged and merging the upstream stopped on conflicts
+    /// in these files. The merge waits to be resolved, continued or aborted.
+    Conflicts(Vec<String>),
 }
 
 fn refused(reason: Refusal) -> GitError {
@@ -52,7 +55,8 @@ impl Repo {
         Ok(())
     }
 
-    /// Fetches and fast-forwards the current branch if that is possible without a merge.
+    /// Fetches and brings the current branch up to date with its upstream: a fast-forward
+    /// when possible, otherwise a merge commit (`git merge --no-edit <upstream>`).
     pub fn pull(&self) -> Result<PullOutcome> {
         let before = self.status()?;
         if before.branch.is_none() {
@@ -61,6 +65,7 @@ impl Repo {
         let upstream = before
             .upstream
             .ok_or_else(|| refused(Refusal::NoUpstream))?;
+        self.no_operation()?;
         self.fetch()?;
         let status = self.status()?;
         match (status.ahead, status.behind) {
@@ -69,7 +74,13 @@ impl Repo {
                 self.keeping_local(|| self.run(&["merge", "--ff-only", "--quiet", &upstream]))?;
                 Ok(PullOutcome::FastForwarded { commits })
             }
-            (ahead, behind) => Ok(PullOutcome::Diverged { ahead, behind }),
+            (ahead, behind) => {
+                let merge = ["-c", "core.editor=true", "merge", "--no-edit", &upstream];
+                match self.keeping_local(|| self.with_conflicts(&merge))? {
+                    Outcome::Done => Ok(PullOutcome::Merged { ahead, behind }),
+                    Outcome::Conflicts(files) => Ok(PullOutcome::Conflicts(files)),
+                }
+            }
         }
     }
 
