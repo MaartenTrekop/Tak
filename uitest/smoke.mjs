@@ -74,6 +74,7 @@ let plSavedToken = null;
 // Fake cloning.
 let clTokens = { personal: false };
 let azOrgs = {};
+let prList = [];
 let clFolder = '/work/projects';
 const handlers = {};
 // Fakes for phases 2 to 6.
@@ -193,6 +194,8 @@ async function invoke(command, args) {
     case 'azure_info': return { organization: azOrgs[args.account] ?? null };
     case 'azure_connect': azOrgs[args.account] = args.organization.replace('https://dev.azure.com/', ''); return [azOrgs[args.account], 2];
     case 'azure_disconnect': delete azOrgs[args.account]; return null;
+    case 'azure_pull_requests': return prList.filter((p) => args.state === 'all' || p.status === args.state);
+    case 'open_azure': return null;
     case 'azure_repos': return [
       { id: 'r1', fullName: 'Mortgages/mortgages-api', name: 'mortgages-api', project: 'Mortgages', defaultBranch: 'main', size: 3 * 1024 * 1024 },
       { id: 'r2', fullName: 'Mortgages/<b>web</b>', name: 'web', project: 'Mortgages', defaultBranch: 'develop', size: 2048 },
@@ -1748,6 +1751,83 @@ assert.equal($('page-rules').hidden, false, 'back on the page where you were');
 $('nav-history').click();
 await tick();
 
+// 56b. Pull requests: the active Azure DevOps account, a token first, then the list grouped per repository.
+delete azOrgs.work;
+prList = [];
+const prCallsBefore = calls.filter((c) => c.command === 'azure_pull_requests').length;
+$('nav-pulls').click();
+await tick(); await tick();
+assert.equal($('page-pulls').hidden, false);
+assert.equal($('pr-setup').hidden, false);
+assert.match($('pr-setup').textContent, /Connect Azure DevOps for account work/);
+assert.match($('pr-setup').textContent, /Code: Read/);
+assert.equal($('pr-token').type, 'password');
+assert.equal(calls.filter((c) => c.command === 'azure_pull_requests').length, prCallsBefore, 'no request without a token');
+const prAt = (min) => new Date(Date.now() - min * 60000).toISOString();
+prList = [
+  { id: 4812, title: 'HYP-2231 Fixed <b>rate</b>', description: 'Adds the period.\nSecond line.', project: 'Mortgages', repository: 'mortgages-api', sourceBranch: 'main', targetBranch: 'release', status: 'active', draft: false, mergeStatus: 'succeeded', created: prAt(10), closed: null,
+    reviewers: [{ name: 'Jolijn van Huffelen', vote: 'approved', required: false, group: false }, { name: '[Mortgages]\\Team Mortgages', vote: 'none', required: true, group: true }], url: 'https://dev.azure.com/contoso/Mortgages/_git/mortgages-api/pullrequest/4812', localRemote: 'origin' },
+  { id: 4790, title: 'HYP-2198 Partner income', description: '', project: 'Mortgages', repository: 'mortgages-api', sourceBranch: 'bugfix/HYP-2198', targetBranch: 'main', status: 'active', draft: false, mergeStatus: 'conflicts', created: prAt(60 * 26), closed: null, reviewers: [], url: 'https://dev.azure.com/contoso/Mortgages/_git/mortgages-api/pullrequest/4790', localRemote: null },
+  { id: 1377, title: 'HYP-2240 Monthly costs', description: '', project: 'Mortgages', repository: 'portal', sourceBranch: 'feature/HYP-2240', targetBranch: 'develop', status: 'active', draft: true, mergeStatus: 'notSet', created: prAt(60 * 50), closed: null, reviewers: [], url: '', localRemote: null },
+];
+$('pr-org').value = 'contoso';
+$('pr-token').value = 'azure-pat-123';
+$('pr-token-form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+await tick(); await tick(); await tick();
+assert.deepEqual(plain(last('azure_connect').args), { account: 'work', organization: 'contoso', token: 'azure-pat-123' });
+assert.equal($('pr-token') ? $('pr-token').value : '', '', 'the token field is empty again');
+assert.equal($('pr-setup').hidden, true);
+assert.deepEqual(plain(last('azure_pull_requests').args), { account: 'work', state: 'active', path: '/work/customer-portal' });
+assert.match($('pr-meta').textContent, /organization contoso via account work/);
+const groups = [...document.querySelectorAll('#pr-list .pr-group')].map((h) => h.textContent.replace(/\s+/g, ' ').trim());
+assert.deepEqual(groups, ['Mortgages / mortgages-api 2', 'Mortgages / portal 1']);
+assert.equal(document.querySelectorAll('#pr-list .pr-row').length, 3);
+assert.match($('pr-list').textContent, /HYP-2231 Fixed <b>rate<\/b>/, 'titles are text, not HTML');
+assert.match($('pr-list').textContent, /1 of 2 approved/);
+assert.match($('pr-list').textContent, /Merge conflicts/);
+assert.match($('pr-list').textContent, /Draft/);
+assert.equal($('nav-pulls-badge').textContent, '3');
+assert.equal($('nav-pulls-badge').hidden, false);
+// The newest is selected: reviewers, merge state and description.
+assert.match($('pr-detail').textContent, /Jolijn van Huffelen.*Approved/);
+assert.match($('pr-detail').textContent, /Team Mortgages · required.*No vote yet/);
+assert.match($('pr-detail').textContent, /No conflicts/);
+assert.match($('pr-detail').textContent, /Adds the period/);
+assert.equal($('pr-checkout').disabled, false, 'the open repository is this one');
+$('pr-open').click();
+await tick();
+assert.deepEqual(plain(last('open_azure').args), { url: 'https://dev.azure.com/contoso/Mortgages/_git/mortgages-api/pullrequest/4812' });
+// Another pull request: its repository is not open here, so no checkout.
+document.querySelectorAll('#pr-list .pr-row')[1].click();
+await tick();
+assert.equal($('pr-checkout').disabled, true);
+assert.match($('pr-detail').textContent, /No reviewers yet/);
+// Filters ask Azure DevOps again.
+$('pr-filter-completed').click();
+await tick(); await tick();
+assert.equal(last('azure_pull_requests').args.state, 'completed');
+assert.match($('pr-list').textContent, /No completed pull requests/);
+assert.equal($('nav-pulls-badge').textContent, '3', 'the menu still counts the open ones');
+$('pr-filter-active').click();
+await tick(); await tick();
+// Checking out a branch that is already on the remote goes to the history.
+document.querySelectorAll('#pr-list .pr-row')[0].click();
+await tick();
+$('pr-checkout').click();
+await tick(); await tick(); await tick();
+assert.deepEqual(plain(last('switch_branch').args), { path: '/work/customer-portal', name: 'origin/main' });
+assert.equal($('page-history').hidden, false);
+// An expired token: the error offers to replace it.
+failNext = { command: 'azure_pull_requests', error: { code: 'az_unauthorized', message: 'x', arg: null } };
+$('nav-pulls').click();
+await tick(); await tick();
+$('pr-refresh').click();
+await tick(); await tick();
+assert.match($('pr-list-panel').textContent, /did not accept the token/);
+assert.ok([...$('pr-list-panel').querySelectorAll('button')].some((b) => b.textContent === 'Replace token'));
+$('nav-history').click();
+await tick();
+
 // 57. A folder with repositories per account: in the repository menu, with search; opening links to that account.
 $('repo-btn').click();
 await tick(); await tick();
@@ -1837,6 +1917,10 @@ assert.equal(calls.filter((c) => c.command === 'pipelines_info').length, featPlB
 // On again.
 $('settings-btn').click();
 for (const name of ['terminal', 'pipelines', 'rules', 'amend']) $(`s-feat-${name}`).click();
+$('s-feat-pulls').click();
+assert.equal($('nav-pulls').hidden, true, 'Pull requests can be switched off');
+$('s-feat-pulls').click();
+assert.equal($('nav-pulls').hidden, false);
 await tick();
 assert.equal($('amend-row').hidden, false);
 assert.equal($('nav-terminal').hidden, false);

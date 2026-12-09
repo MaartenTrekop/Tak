@@ -7,7 +7,7 @@ use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-use tak::azure::{ApiError, Client};
+use tak::azure::{ApiError, Client, PrState};
 
 /// Request line and Authorization header of each request.
 type Seen = Arc<Mutex<Vec<(String, String)>>>;
@@ -15,6 +15,15 @@ type Seen = Arc<Mutex<Vec<(String, String)>>>;
 /// Starts a server that answers every request with `(status, content type, body)`
 /// and records the request line and the Authorization header.
 fn server(status: u16, content_type: &'static str, body: &'static str) -> (String, Seen) {
+    routed(status, content_type, move |_| body)
+}
+
+/// Like `server`, with the body chosen by the request line.
+fn routed(
+    status: u16,
+    content_type: &'static str,
+    route: impl Fn(&str) -> &'static str + Send + 'static,
+) -> (String, Seen) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let seen = Arc::new(Mutex::new(Vec::new()));
@@ -44,6 +53,7 @@ fn server(status: u16, content_type: &'static str, body: &'static str) -> (Strin
             log.lock()
                 .unwrap()
                 .push((first.trim_end().to_string(), auth));
+            let body = route(first.trim_end());
             let mut out = format!(
                 "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n",
                 body.len()
@@ -116,4 +126,64 @@ fn unknown_organization_and_missing_permission() {
         Err(ApiError::NotFound)
     );
     assert!(seen.lock().unwrap().is_empty());
+}
+
+const TWO_PROJECTS: &str = r#"{"count":2,"value":[
+{"id":"r1","name":"api","project":{"name":"My Shop"},
+ "remoteUrl":"https://contoso@dev.azure.com/contoso/My%20Shop/_git/api","sshUrl":"git@ssh.dev.azure.com:v3/contoso/My%20Shop/api"},
+{"id":"r2","name":"site","project":{"name":"Web"},
+ "remoteUrl":"https://contoso@dev.azure.com/contoso/Web/_git/site","sshUrl":"git@ssh.dev.azure.com:v3/contoso/Web/site"}]}"#;
+
+const ME: &str = r#"{"authenticatedUser":{"id":"user-1","providerDisplayName":"Maarten"}}"#;
+
+const SHOP_PULLS: &str = r#"{"value":[{"pullRequestId":7,"title":"Old","status":"active",
+"creationDate":"2026-12-01T08:00:00Z","sourceRefName":"refs/heads/a","targetRefName":"refs/heads/main",
+"repository":{"id":"r1","name":"api","project":{"name":"My Shop"}}}]}"#;
+
+const WEB_PULLS: &str = r#"{"value":[{"pullRequestId":9,"title":"New","status":"active",
+"creationDate":"2026-12-08T08:00:00Z","sourceRefName":"refs/heads/b","targetRefName":"refs/heads/main",
+"repository":{"id":"r2","name":"site","project":{"name":"Web"}}}]}"#;
+
+#[test]
+fn my_pull_requests_from_every_project() {
+    let (base, seen) = routed(200, "application/json", |line| {
+        if line.contains("/_apis/git/repositories") {
+            TWO_PROJECTS
+        } else if line.contains("/_apis/connectionData") {
+            ME
+        } else if line.contains("/My%20Shop/") {
+            SHOP_PULLS
+        } else {
+            WEB_PULLS
+        }
+    });
+    let pulls = Client::with_base(&base, "contoso", "secret")
+        .my_pulls(PrState::Active)
+        .unwrap();
+    let ids: Vec<u64> = pulls.iter().map(|p| p.id).collect();
+    assert_eq!(ids, [9, 7], "newest first");
+    assert_eq!(
+        pulls[1].web_url,
+        "https://dev.azure.com/contoso/My%20Shop/_git/api/pullrequest/7"
+    );
+    assert_eq!(
+        pulls[0].ssh_url,
+        "git@ssh.dev.azure.com:v3/contoso/Web/site"
+    );
+    let seen = seen.lock().unwrap();
+    let lines: Vec<&str> = seen.iter().map(|(l, _)| l.as_str()).collect();
+    assert!(lines.contains(
+        &"GET /contoso/My%20Shop/_apis/git/pullrequests?searchCriteria.creatorId=user-1&searchCriteria.status=active&$top=100&api-version=7.1 HTTP/1.1"
+    ), "{lines:?}");
+    assert!(seen.iter().all(|(_, auth)| auth == "Basic OnNlY3JldA=="));
+    assert_eq!(seen.len(), 4, "repositories, user, one request per project");
+}
+
+#[test]
+fn a_refused_token_stops_the_pull_requests() {
+    let (base, _) = server(401, "application/json", "{}");
+    assert_eq!(
+        Client::with_base(&base, "contoso", "bad").my_pulls(PrState::All),
+        Err(ApiError::Unauthorized)
+    );
 }

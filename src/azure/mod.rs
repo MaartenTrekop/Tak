@@ -1,4 +1,5 @@
-//! Azure DevOps: the Git repositories of an organization, for the clone dialog.
+//! Azure DevOps: the Git repositories of an organization (for the clone dialog) and the
+//! pull requests the user created (for the Pull requests page).
 //!
 //! Talks to the Azure DevOps REST API over HTTPS with a personal access token (PAT).
 //! The token comes from the caller; this module stores it nowhere and never puts it
@@ -297,13 +298,16 @@ impl Client {
     /// The Git repositories in all projects of the organization that the token can see.
     /// Also used to check a new token.
     pub fn repos(&self) -> Result<Vec<AzureRepo>> {
+        let text = self.get("_apis/git/repositories?api-version=7.1")?;
+        parse_repos(&text)
+    }
+
+    /// `GET {base}/{organization}/{path}` with the token; the body of a good answer.
+    pub(crate) fn get(&self, path: &str) -> Result<String> {
         if !valid_organization(&self.organization) {
             return Err(ApiError::NotFound);
         }
-        let url = format!(
-            "{}/{}/_apis/git/repositories?api-version=7.1",
-            self.base, self.organization
-        );
+        let url = format!("{}/{}/{}", self.base, self.organization, path);
         let mut response = self
             .agent
             .get(&url)
@@ -324,7 +328,7 @@ impl Client {
             .read_to_string()
             .map_err(|e| ApiError::Network(e.to_string()))?;
         check(status, json, &text)?;
-        parse_repos(&text)
+        Ok(text)
     }
 }
 
@@ -348,6 +352,9 @@ fn check(status: u16, json: bool, text: &str) -> Result<()> {
         }),
     }
 }
+
+mod pulls;
+pub use pulls::{repo_key, PrState, PullRequest, Reviewer, Vote};
 
 #[cfg(test)]
 mod tests;

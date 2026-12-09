@@ -9,6 +9,7 @@ import { OutsideClose } from '../shared/outside-close';
 const FEATURE_TEXT: Record<Feature, [string, string]> = {
   terminal: ['Terminal', 'A shell inside Tak to run git commands yourself.'],
   pipelines: ['Pipelines', 'Watch and start GitHub Actions. When off, Tak does not contact GitHub for runs.'],
+  pulls: ['Pull requests', 'Your pull requests on Azure DevOps. When off, Tak does not ask Azure DevOps for them.'],
   rules: ['Rules', 'Automatic branch rules. When off, rules no longer run after fetching; they stay saved.'],
   amend: ['Amend the last commit', 'The tick under the commit message that adds to the last commit.'],
 };

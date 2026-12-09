@@ -1,5 +1,6 @@
-//! Azure DevOps for the clone dialog: the organization and personal access token of an
-//! account, and the Git repositories they give access to.
+//! Azure DevOps for the clone dialog and the Pull requests page: the organization and
+//! personal access token of an account, the Git repositories they give access to, and the
+//! pull requests the owner of the token created.
 //!
 //! Both live together in the system's secret store, next to the GitHub tokens. The UI
 //! sends a new token once to be stored and never gets it back; it only learns the
@@ -7,12 +8,12 @@
 
 use serde::{Deserialize, Serialize};
 use tak::accounts::{clone_as_with_env, Provider};
-use tak::azure::{self, ApiError, AzureRepo, Client};
+use tak::azure::{self, ApiError, AzureRepo, Client, PrState, PullRequest};
 
 use crate::clone::{clone_parent, CloneDto};
 use crate::pipelines::{store_error, SERVICE};
 
-use super::{notice, store, CmdResult, Notice};
+use super::{notice, open, store, CmdResult, Notice};
 
 impl From<ApiError> for Notice {
     fn from(e: ApiError) -> Self {
@@ -153,6 +154,134 @@ pub fn azure_repos(account: String) -> CmdResult<Vec<RepoDto>> {
     Ok(client.repos()?.into_iter().map(RepoDto::from).collect())
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewerDto {
+    name: String,
+    /// `approved`, `suggestions`, `none`, `waiting` or `rejected`.
+    vote: &'static str,
+    required: bool,
+    group: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PullDto {
+    id: u64,
+    title: String,
+    description: String,
+    project: String,
+    repository: String,
+    source_branch: String,
+    target_branch: String,
+    status: String,
+    draft: bool,
+    merge_status: String,
+    created: String,
+    closed: Option<String>,
+    reviewers: Vec<ReviewerDto>,
+    url: String,
+    /// The remote of the open repository that points at this pull request's repository,
+    /// so the UI can offer to check out its branch. `None` if the open repository is another one.
+    local_remote: Option<String>,
+}
+
+impl PullDto {
+    fn new(pr: PullRequest, remotes: &[(String, (String, String, String))]) -> PullDto {
+        let keys = [
+            azure::repo_key(&pr.remote_url),
+            azure::repo_key(&pr.ssh_url),
+        ];
+        let local_remote = remotes
+            .iter()
+            .find(|(_, key)| keys.iter().flatten().any(|k| k == key))
+            .map(|(name, _)| name.clone());
+        PullDto {
+            id: pr.id,
+            title: pr.title,
+            description: pr.description,
+            project: pr.project,
+            repository: pr.repository,
+            source_branch: pr.source_branch,
+            target_branch: pr.target_branch,
+            status: pr.status,
+            draft: pr.draft,
+            merge_status: pr.merge_status,
+            created: pr.created,
+            closed: pr.closed,
+            reviewers: pr
+                .reviewers
+                .into_iter()
+                .map(|r| ReviewerDto {
+                    name: r.name,
+                    vote: r.vote.code(),
+                    required: r.required,
+                    group: r.group,
+                })
+                .collect(),
+            url: pr.web_url,
+            local_remote,
+        }
+    }
+}
+
+/// The pull requests the owner of the account's token created, in every project of the
+/// organization. `state`: `active`, `completed`, `abandoned` or `all`. `path`: the open
+/// repository, to mark the pull requests whose branch can be checked out there.
+#[tauri::command(async)]
+pub fn azure_pull_requests(
+    account: String,
+    state: String,
+    path: Option<String>,
+) -> CmdResult<Vec<PullDto>> {
+    azure_account(&account)?;
+    let state =
+        PrState::parse(&state).ok_or_else(|| notice("az_state", "unknown kind of pull request"))?;
+    let (client, _) = client(&account)?;
+    // The remotes of the open repository; a repository that cannot be read just offers no checkout.
+    let remotes: Vec<(String, (String, String, String))> = path
+        .and_then(|p| open(&p).ok())
+        .and_then(|repo| repo.remote_urls().ok())
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|(name, url)| azure::repo_key(&url).map(|key| (name, key)))
+        .collect();
+    Ok(client
+        .my_pulls(state)?
+        .into_iter()
+        .map(|pr| PullDto::new(pr, &remotes))
+        .collect())
+}
+
+/// Opens a pull request in the default browser. Only pages on Azure DevOps.
+#[tauri::command]
+pub fn open_azure(app: tauri::AppHandle, url: String) -> CmdResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    if !azure_link(&url) {
+        return Err(notice("az_bad_link", "this is not a link to Azure DevOps"));
+    }
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| notice("open_failed", &e.to_string()))
+}
+
+/// `https://dev.azure.com/…` or `https://org.visualstudio.com/…`, without spaces or control characters.
+fn azure_link(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else {
+        return false;
+    };
+    let host = rest
+        .split('/')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let host_ok = host == "dev.azure.com"
+        || host.strip_suffix(".visualstudio.com").is_some_and(|org| {
+            !org.is_empty() && org.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+        });
+    host_ok && rest.contains('/') && !url.chars().any(|c| c.is_whitespace() || c.is_control())
+}
+
 /// Clones a repository of the organization into `parent/name` and links it to the account.
 /// Over SSH if the account has a key; otherwise over HTTPS with the stored token,
 /// which git only gets for this one clone.
@@ -210,6 +339,27 @@ mod tests {
         );
         azure_disconnect(account.clone()).ok().unwrap();
         assert!(matches!(read_secret(&account), Ok(None)));
+    }
+
+    #[test]
+    fn only_azure_links_open() {
+        assert!(azure_link(
+            "https://dev.azure.com/contoso/Shop/_git/api/pullrequest/7"
+        ));
+        assert!(azure_link(
+            "https://contoso.visualstudio.com/Shop/_git/api/pullrequest/7"
+        ));
+        for url in [
+            "http://dev.azure.com/contoso",
+            "https://dev.azure.com.evil.example/x",
+            "https://evil.example/dev.azure.com/x",
+            "https://dev.azure.com",
+            "https://x.visualstudio.com.evil/x",
+            "https://dev.azure.com/a b",
+            "file:///etc/passwd",
+        ] {
+            assert!(!azure_link(url), "{url}");
+        }
     }
 
     #[test]

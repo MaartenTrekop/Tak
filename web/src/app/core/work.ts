@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 
 import { Manage } from '../dialogs/manage.service';
 import { Pipelines } from '../pages/pipelines/pipelines.service';
+import { Pulls } from '../pages/pulls/pulls.service';
 import { RulesService } from '../pages/rules/rules.service';
 import { Terminals } from '../pages/terminal/terminals.service';
 import { I18n, Lang } from './i18n';
@@ -30,6 +31,7 @@ export class Work {
   private readonly nav = lazy(Nav);
   private readonly rules = lazy(RulesService);
   private readonly pipelines = lazy(Pipelines);
+  private readonly pulls = lazy(Pulls);
   private readonly terminals = lazy(Terminals);
   private readonly manage = lazy(Manage);
 
@@ -255,8 +257,10 @@ export class Work {
     if (!on) {
       if (name === 'terminal') this.terminals().closeAll();
       if (name === 'pipelines') this.pipelines().stopTimer(true);
+      if (name === 'pulls') this.pulls().stopTimer();
       if (name === 'amend' && s.amend()) s.amend.set(null);
       if (s.page() === FEATURE_PAGES[name]) this.nav().showPage('history');
     } else if (name === 'pipelines' && s.repo()) this.pipelines().checkQuietly();
+    else if (name === 'pulls' && s.repo()) this.pulls().checkQuietly();
   }
 }

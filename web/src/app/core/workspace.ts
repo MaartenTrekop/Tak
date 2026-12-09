@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 
 import { Inspect } from '../pages/inspect/inspect.service';
 import { Pipelines } from '../pages/pipelines/pipelines.service';
+import { Pulls } from '../pages/pulls/pulls.service';
 import { Preview } from '../pages/history/preview.service';
 import { RulesService } from '../pages/rules/rules.service';
 import { Terminals } from '../pages/terminal/terminals.service';
@@ -15,7 +16,7 @@ import { Tauri } from './tauri';
 import { Account, Snapshot } from './types';
 import { Ui } from './ui';
 
-const WS_PAGES = ['history', 'rules', 'pipelines'];
+const WS_PAGES = ['history', 'rules', 'pipelines', 'pulls'];
 const wsKey = (id: string) => `tak.ws.${id}`;
 
 export interface Ws {
@@ -45,6 +46,7 @@ export class Workspace {
   private readonly preview = lazy(Preview);
   private readonly rules = lazy(RulesService);
   private readonly pipelines = lazy(Pipelines);
+  private readonly pulls = lazy(Pulls);
   private readonly terminals = lazy(Terminals);
   private readonly inspect = lazy(Inspect);
 
@@ -129,10 +131,12 @@ export class Workspace {
       this.wsSave();
       await this.rules().load();
       this.pipelines().checkQuietly();
+      this.pulls().checkQuietly();
       if (linkedTo) this.ui.note(t('{name} is now linked to account {id}.', { name: snap.name, id: linkedTo }), 'info');
       else if (switchedTo && !opts.restore) this.ui.note(t('{name} belongs to account {id}; switched to it.', { name: snap.name, id: switchedTo }), 'info');
     });
     if (opts.restore && opts.restore.page === 'pipelines' && s.snap() && s.feat('pipelines')) this.pipelines().show();
+    if (opts.restore && opts.restore.page === 'pulls' && s.snap() && s.feat('pulls')) this.pulls().show();
   }
 
   async pickRepo(): Promise<void> {

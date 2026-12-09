@@ -26,6 +26,7 @@ import { CommitPage } from './pages/inspect/commit-page';
 import { FilePage } from './pages/inspect/file-page';
 import { Inspect } from './pages/inspect/inspect.service';
 import { PipelinesPage } from './pages/pipelines/pipelines-page';
+import { PullsPage } from './pages/pulls/pulls-page';
 import { RulesPage } from './pages/rules/rules-page';
 import { TerminalPage } from './pages/terminal/terminal-page';
 import { FoundList } from './shared/found-list';
@@ -40,7 +41,7 @@ import { TopBar } from './top-bar/top-bar';
   selector: 'app-root',
   imports: [
     Icon, TopBar, Sidebar, FoundList, RecentItems, HistoryPage, RulesPage, TerminalPage, CommitPage, FilePage,
-    ConflictsPage, CleanupPage, PipelinesPage, AccountsDialog, FindDialog, KeysDialog, CloneDialog, SettingsDialog, ActDialog,
+    ConflictsPage, CleanupPage, PipelinesPage, PullsPage, AccountsDialog, FindDialog, KeysDialog, CloneDialog, SettingsDialog, ActDialog,
   ],
   host: { style: 'display: contents' },
   template: `
@@ -84,6 +85,7 @@ import { TopBar } from './top-bar/top-bar';
           <div id="page-conflicts" class="page" [hidden]="page !== 'conflicts'" takConflictsPage></div>
           <div id="page-cleanup" class="page" [hidden]="page !== 'cleanup'" takCleanupPage></div>
           <div id="page-pipelines" class="page" [hidden]="page !== 'pipelines'" takPipelinesPage></div>
+          <div id="page-pulls" class="page" [hidden]="page !== 'pulls'" takPullsPage></div>
         </main>
       </div>
 

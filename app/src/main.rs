@@ -245,6 +245,8 @@ fn main() {
             azure::azure_disconnect,
             azure::azure_repos,
             azure::azure_clone,
+            azure::azure_pull_requests,
+            azure::open_azure,
             inspect::commit_details,
             inspect::commit_diff,
             inspect::history_search,

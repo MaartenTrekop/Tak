@@ -3,12 +3,12 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Prefs } from './prefs';
 import { Account, Diff, Rule, RuleResult, Snapshot } from './types';
 
-export type Page = 'history' | 'rules' | 'terminal' | 'pipelines' | 'commit' | 'file' | 'conflicts' | 'cleanup';
-export type Feature = 'terminal' | 'pipelines' | 'rules' | 'amend';
+export type Page = 'history' | 'rules' | 'terminal' | 'pipelines' | 'pulls' | 'commit' | 'file' | 'conflicts' | 'cleanup';
+export type Feature = 'terminal' | 'pipelines' | 'pulls' | 'rules' | 'amend';
 export type MenuName = 'repo' | 'acc' | 'ctx' | 'branch' | null;
 
-export const FEATURES: Feature[] = ['terminal', 'pipelines', 'rules', 'amend'];
-export const FEATURE_PAGES: Partial<Record<Feature, Page>> = { terminal: 'terminal', pipelines: 'pipelines', rules: 'rules' };
+export const FEATURES: Feature[] = ['terminal', 'pipelines', 'pulls', 'rules', 'amend'];
+export const FEATURE_PAGES: Partial<Record<Feature, Page>> = { terminal: 'terminal', pipelines: 'pipelines', pulls: 'pulls', rules: 'rules' };
 
 export interface Amend {
   message: string;
@@ -34,7 +34,7 @@ export class Store {
   readonly recent = signal<string[]>(this.prefs.get('tak.recent', []));
   // Extra features you switch on or off in Settings; they are on by default.
   readonly features = signal<Record<Feature, boolean>>({
-    terminal: true, pipelines: true, rules: true, amend: true, ...this.prefs.get('tak.features', {}),
+    terminal: true, pipelines: true, pulls: true, rules: true, amend: true, ...this.prefs.get('tak.features', {}),
   });
   readonly account = signal<string | null>(this.prefs.get('tak.account', null)); // the active account
   readonly accounts = signal<Account[]>([]);

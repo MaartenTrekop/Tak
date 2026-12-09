@@ -11,6 +11,7 @@ import { FindService } from '../dialogs/find-dialog';
 import { Manage, stashLabel } from '../dialogs/manage.service';
 import { Inspect } from '../pages/inspect/inspect.service';
 import { Pipelines } from '../pages/pipelines/pipelines.service';
+import { Pulls } from '../pages/pulls/pulls.service';
 import { RulesService } from '../pages/rules/rules.service';
 import { Terminals } from '../pages/terminal/terminals.service';
 import { branchMeta, remoteOf, when } from '../shared/format';
@@ -60,6 +61,13 @@ interface Group {
             @if (failedRuns) {<span id="nav-pipelines-badge" class="rail-dot" aria-hidden="true"></span>}
           </button>
         }
+        @if (store.feat('pulls')) {
+          @let openPrs = pulls.state().active;
+          @let prLabel = openPrs ? t('Pull requests') + ', ' + t('{n} open', { n: openPrs }) : t('Pull requests');
+          <button type="button" id="nav-pulls" class="nav-item rail-btn" [class.on]="on('pulls')" [attr.aria-current]="on('pulls') ? 'page' : null" [attr.aria-label]="prLabel" [title]="prLabel" (click)="pulls.show()">
+            <svg [takIcon]="PR_ICON"></svg>
+          </button>
+        }
       </nav>
       <span class="rail-sep" aria-hidden="true"></span>
       <button type="button" id="find-open" class="btn icon" [disabled]="!store.snap()" [attr.aria-label]="t('Find remote branch…')" [title]="t('Find remote branch…') + ' (' + keyText('find') + ')'" (click)="find.open()"><svg takIcon="search"></svg></button>
@@ -105,6 +113,12 @@ interface Group {
         <span class="nav-label">{{ t('Pipelines') }}</span>
         @let failed = pipelines.state().failed;
         <span id="nav-pipelines-badge" class="pill warn" [hidden]="!failed || !store.feat('pipelines')" [attr.aria-label]="t(failed === 1 ? '{n} failed run' : '{n} failed runs', { n: failed })">{{ failed }}</span>
+      </button>
+      <button type="button" id="nav-pulls" class="nav-item" [attr.title]="navClosed ? t('Pull requests') : null" [class.on]="on('pulls')" [attr.aria-current]="on('pulls') ? 'page' : null" [hidden]="!store.feat('pulls')" (click)="pulls.show()">
+        <svg [takIcon]="PR_ICON"></svg>
+        <span class="nav-label">{{ t('Pull requests') }}</span>
+        @let openPrs = pulls.state().active;
+        <span id="nav-pulls-badge" class="pill info" [hidden]="!openPrs || !store.feat('pulls')" [attr.aria-label]="t('{n} open', { n: openPrs })">{{ openPrs }}</span>
       </button>
       </div>
     </nav>
@@ -244,6 +258,7 @@ export class Sidebar {
   protected readonly inspect = inject(Inspect);
   protected readonly rules = inject(RulesService);
   protected readonly pipelines = inject(Pipelines);
+  protected readonly pulls = inject(Pulls);
   protected readonly terminals = inject(Terminals);
   protected readonly find = inject(FindService);
   protected readonly drag = inject(BranchDrag);
@@ -255,6 +270,7 @@ export class Sidebar {
 
   protected readonly PANEL = ['M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M9 4v16'];
   protected readonly PANEL_MIN = [...this.PANEL, 'M16 10l-2 2 2 2'];
+  protected readonly PR_ICON = ['c:6,6,2', 'c:6,18,2', 'c:18,18,2', 'M6 8v8', 'M18 16V9a3 3 0 0 0-3-3h-4', 'M13 4l-2 2 2 2'];
 
   /// Minimised to a column of icons.
   protected readonly rail = (): boolean => this.work.isClosed('sidebar');

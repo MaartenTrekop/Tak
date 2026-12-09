@@ -54,7 +54,10 @@
   const accounts = [
     { id: 'personal', name: 'Maarten Trekop', email: 'maarten@example.com', provider: 'github', sshKey: '~/.ssh/id_ed25519', username: 'MaartenTrekop' },
     { id: 'opensource', name: 'Maarten Trekop', email: 'maarten@users.example.org', provider: 'github', sshKey: '~/.ssh/id_oss', username: 'mtrekop' },
+    { id: 'work', name: 'Maarten Trekop', email: 'maarten@contoso.example', provider: 'azure', sshKey: null, username: null },
   ];
+  // The Pull requests screen runs as the Azure DevOps account (see make.py).
+  const owner = () => { try { return JSON.parse(localStorage.getItem('tak.account')) || 'personal'; } catch (e) { return 'personal'; } };
   const baseSnap = {
     root: 'C:/Users/maarten/projects/trailmap', name: 'trailmap', branch: 'feature/TRAIL-142-offline-maps',
     upstream: 'origin/feature/TRAIL-142-offline-maps', ahead: 0, behind: 0, hasRemote: true,
@@ -124,13 +127,33 @@
     { id: 'cleanup', name: 'Clean up merged branches', action: 'cleanup', pattern: 'bugfix/*', base: 'main', trigger: 'manual', enabled: true },
   ];
 
+  const pr = (id, title, repository, source, target, min, extra = {}) => ({
+    id, title, description: '', project: 'Trailmap', repository, sourceBranch: source, targetBranch: target, status: 'active', draft: false,
+    mergeStatus: 'succeeded', created: new Date(Date.now() - min * 60000).toISOString(), closed: null, reviewers: [],
+    url: `https://dev.azure.com/contoso/Trailmap/_git/${repository}/pullrequest/${id}`, localRemote: repository === 'trailmap' ? 'origin' : null, ...extra,
+  });
+  const who = (name, vote, required = false, group = false) => ({ name, vote, required, group });
+  const pulls = [
+    pr(1284, 'TRAIL-142 Cache map tiles for offline use', 'trailmap', 'feature/TRAIL-142-offline-maps', 'main', 52, {
+      description: 'Tiles of downloaded regions are kept in IndexedDB, so the map keeps working on the trail without a connection.\n\nTest: download a region, switch to airplane mode, pan around.',
+      reviewers: [who('Sanne de Vries', 'approved'), who('Joris Bakker', 'suggestions'), who('[Trailmap]\\Maps team', 'none', true, true)],
+    }),
+    pr(1279, 'TRAIL-157 Empty waypoint list after import', 'trailmap', 'bugfix/TRAIL-157-empty-waypoint', 'main', 60 * 20, {
+      mergeStatus: 'conflicts', reviewers: [who('Sanne de Vries', 'waiting'), who('Joris Bakker', 'none')],
+    }),
+    pr(412, 'TRAIL-160 Weather layer on the map', 'trailmap-web', 'feature/TRAIL-160-weather-layer', 'develop', 60 * 30, { draft: true }),
+    pr(88, 'CI: cache npm packages between runs', 'pipeline-templates', 'feature/npm-cache', 'main', 60 * 24 * 6, {
+      reviewers: [who('Pim Jansen', 'none')],
+    }),
+  ];
+
   async function invoke(command, args) {
     switch (command) {
       case 'pick_folder': return baseSnap.root;
       case 'scan_repos': return [];
-      case 'snapshot': return snap;
-      case 'open_repo': return { snapshot: snap, linked: null };
-      case 'repo_account': return { accountId: 'personal', suggested: [] };
+      case 'snapshot': return { ...snap, accountId: owner() };
+      case 'open_repo': return { snapshot: { ...snap, accountId: owner() }, linked: null };
+      case 'repo_account': return { accountId: owner(), suggested: [] };
       case 'list_accounts': return accounts;
       case 'diff_view':
       case 'file_diff': return diff;
@@ -207,6 +230,8 @@
         ],
       };
       case 'commit_diff': return diff;
+      case 'azure_info': return { organization: args.account === 'work' ? 'contoso' : null };
+      case 'azure_pull_requests': return pulls.filter((p) => args.state === 'all' || p.status === args.state);
       default: return null;
     }
   }

@@ -32,7 +32,7 @@ OUT = REPO / 'docs' / 'images'
 
 # Same size as the design (16:10).
 VIEWPORT = {'width': 1984, 'height': 1240}
-SCREENS = ['history', 'history-light', 'commit', 'cleanup', 'conflicts', 'pipelines', 'rules']
+SCREENS = ['history', 'history-light', 'commit', 'cleanup', 'conflicts', 'pipelines', 'pulls', 'rules']
 BRANCH = 'feature/TRAIL-142-offline-maps'
 
 
@@ -78,6 +78,9 @@ def go_to_screen(pg, name):
         pg.wait_for_timeout(1200)
         pg.locator('.pl-run').nth(1).click()  # the failed run, with its log
         pg.wait_for_timeout(800)
+    elif name == 'pulls':
+        pg.click('#nav-pulls')
+        pg.wait_for_timeout(1200)
     elif name == 'rules':
         pg.click('#nav-rules')
         pg.wait_for_timeout(500)
@@ -106,7 +109,7 @@ def main():
             ctx = browser.new_context(viewport=VIEWPORT, device_scale_factor=1)
             ctx.add_init_script(path=str(MOCK))
             ctx.add_init_script(script=f"""try {{
-                localStorage.setItem('tak.account', JSON.stringify('personal'));
+                localStorage.setItem('tak.account', JSON.stringify('{'work' if name == 'pulls' else 'personal'}'));
                 localStorage.setItem('tak.theme', JSON.stringify('{theme}'));
             }} catch (e) {{}}""")
             pg = ctx.new_page()

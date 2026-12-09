@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Cleanup } from '../pages/cleanup/cleanup.service';
 import { Inspect } from '../pages/inspect/inspect.service';
 import { Pipelines } from '../pages/pipelines/pipelines.service';
+import { Pulls } from '../pages/pulls/pulls.service';
 import { Terminals } from '../pages/terminal/terminals.service';
 import { Dialogs } from '../dialogs/dialogs.service';
 import { lazy } from './lazy';
@@ -30,6 +31,7 @@ export class Nav {
   private readonly render = inject(Render);
   private readonly inspect = lazy(Inspect);
   private readonly pipelines = lazy(Pipelines);
+  private readonly pulls = lazy(Pulls);
   private readonly terminals = lazy(Terminals);
   private readonly cleanup = lazy(Cleanup);
   private readonly workspace = lazy(Workspace);
@@ -50,6 +52,7 @@ export class Nav {
     if (Object.values(FEATURE_PAGES).includes(page) && !this.store.feat(page as Feature)) page = 'history';
     const leavingTerminal = this.store.page() === 'terminal' && page !== 'terminal';
     if (page !== 'pipelines') this.pipelines().stopTimer();
+    if (page !== 'pulls') this.pulls().stopTimer();
     this.store.page.set(page);
     this.track();
     if (leavingTerminal) this.workspace().quietRefresh();
@@ -117,6 +120,7 @@ export class Nav {
       else if (place.page === 'file') this.inspect().openFile(place.file!, place.from);
       else if (place.page === 'terminal') this.terminals().show();
       else if (place.page === 'pipelines') this.pipelines().show();
+      else if (place.page === 'pulls') this.pulls().show();
       else if (place.page === 'cleanup') this.showPage(this.cleanup().raw.info ? 'cleanup' : 'history');
       else this.showPage(place.page);
     } finally {
