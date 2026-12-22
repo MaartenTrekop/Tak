@@ -15,6 +15,7 @@ mod inspect;
 mod keep;
 mod log;
 mod manage;
+mod overview;
 mod patch;
 pub mod progress;
 mod refs;
@@ -38,6 +39,7 @@ pub use manage::{
     Origin, Outcome, PushState, RemoveCheck, ResetCheck, ResetMode, Side, StashEntry, StashScope,
     ThreeWayPart,
 };
+pub use overview::{Overview, Settings};
 pub use refs::TrialMerge;
 pub use status::{Change, ChangeKind, Status};
 pub use write::PullOutcome;

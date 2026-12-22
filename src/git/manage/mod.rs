@@ -11,7 +11,7 @@
 use std::path::Path;
 
 use super::inspect::{check_path, check_rev};
-use super::{clone_url_allowed, log, BranchKind, Commit, GitError, Refusal, Repo, Result};
+use super::{clone_url_allowed, log, BranchKind, Commit, GitError, Refusal, Repo, Result, Status};
 
 fn refused(reason: Refusal) -> GitError {
     GitError::Refused(reason)

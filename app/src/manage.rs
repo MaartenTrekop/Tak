@@ -5,7 +5,7 @@
 
 use serde::Serialize;
 use tak::git::{
-    Commit, ConflictSegment, Operation, OperationKind, Origin, Outcome, Repo, ResetMode, Side,
+    Commit, ConflictSegment, Operation, OperationKind, Origin, Outcome, ResetMode, Side,
     StashEntry, StashScope, ThreeWayPart,
 };
 
@@ -92,13 +92,6 @@ impl From<StashEntry> for StashDto {
             message: s.message,
         }
     }
-}
-
-/// The action in progress and the stashed changes, for the snapshot.
-pub fn extras(repo: &Repo) -> CmdResult<(Option<OperationDto>, Vec<StashDto>)> {
-    let op = repo.operation()?.map(OperationDto::from);
-    let stashes = repo.stashes()?.into_iter().map(StashDto::from).collect();
-    Ok((op, stashes))
 }
 
 // ------------------------------------------------------------- Branches

@@ -104,7 +104,8 @@ export class Preview {
     await this.ui.act(labels[kind], async () => {
       await this.tauri.invoke(command, { path: this.store.repo(), file, lines });
       this.sel.set(new Set());
-      await this.workspace().refresh();
+      // Discarding also puts a copy under Stashes.
+      await (kind === 'discard' ? this.workspace().refresh() : this.workspace().refreshChanges());
       if (kind === 'discard') this.ui.note(t('Discarded. A copy is under Stashes.'), 'ok');
     });
   }

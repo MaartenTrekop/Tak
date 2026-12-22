@@ -91,6 +91,18 @@ export class Workspace {
     this.applySnapshot(await this.tauri.invoke<Snapshot>('snapshot', { path: repo }));
   }
 
+  /// After staging or unstaging: only the local changes can be different then, so the branches
+  /// and the history are not read again. If anything else changed as well, everything is.
+  async refreshChanges(): Promise<void> {
+    const snap = this.store.snap();
+    const repo = this.store.repo();
+    if (!snap || !repo || snap.operation) return this.refresh();
+    const now = await this.tauri.invoke<Pick<Snapshot, 'branch' | 'head' | 'upstream' | 'ahead' | 'behind' | 'changes'>>('changes', { path: repo });
+    const same = (['branch', 'head', 'upstream', 'ahead', 'behind'] as const).every((k) => (now[k] ?? null) === (snap[k] ?? null));
+    if (!same || this.store.repo() !== repo) return this.refresh();
+    this.applySnapshot({ ...snap, changes: now.changes });
+  }
+
   /// Refreshes without a message, for example after something was done in the terminal.
   async quietRefresh(): Promise<void> {
     if (!this.store.repo() || this.store.busy()) return;

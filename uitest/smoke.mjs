@@ -121,6 +121,7 @@ async function invoke(command, args) {
     }
     case 'pick_folder': return clFolder;
     case 'scan_repos': return Array.from({ length: 9 }, (_, i) => ({ name: i === 0 ? 'mortgages-api' : `repo-${i}`, path: `${args.folder}/${i === 0 ? 'mortgages-api' : `repo-${i}`}` }));
+    case 'changes': { const x = mockSnapshot(args.path); return { branch: x.branch, head: x.head ?? null, upstream: x.upstream, ahead: x.ahead, behind: x.behind, changes: x.changes }; }
     case 'snapshot': return mockSnapshot(args.path);
     case 'open_repo': {
       // Like link_target in Rust: requested account, then the only one that matches the remote,
@@ -2267,14 +2268,28 @@ assert.deepEqual(plain(last('branch_create').args), { path: '/work/customer-port
 $('nav-history').click();
 await tick();
 
+// 63. Staging only reads the local changes again; if something else changed too, everything.
+await show(snapshot({ head: 'a'.repeat(40) }));
+const fullBefore = calls.filter((c) => c.command === 'snapshot').length;
+current = snapshot({ head: 'a'.repeat(40), changes: snapshot().changes.map((c) => (c.path === 'src/b.rs' ? { ...c, staged: 'modified', unstaged: null } : c)) });
+document.querySelectorAll('#file-list .file-check input')[1].click();
+await tick(); await tick();
+assert.equal(last('stage').args.files[0], 'src/b.rs');
+assert.equal(document.querySelectorAll('#file-list .file-check input')[1].checked, true);
+assert.equal(calls.filter((c) => c.command === 'snapshot').length, fullBefore, 'no full refresh');
+current = snapshot({ head: 'b'.repeat(40), ahead: 3 });
+document.querySelectorAll('#file-list .file-check input')[1].click();
+await tick(); await tick();
+assert.equal(calls.filter((c) => c.command === 'snapshot').length, fullBefore + 1, 'a commit in the terminal is noticed');
+
 // 52. Removing a repository: from the list, or the folder to the trash.
 $('repo-btn').click();
 document.querySelector('#recent-list .recent-remove').click();
 await tick(); await tick();
 assert.equal($('act-title').textContent, 'Remove repository');
-[...$('act-body').querySelectorAll('.radio-card')].find((r) => r.textContent.includes('Recycle Bin')).querySelector('input').click();
+[...$('act-body').querySelectorAll('.radio-card')].find((r) => /Recycle Bin|Trash/.test(r.textContent)).querySelector('input').click();
 assert.match($('act-body').textContent, /2 commits on feature\/x are not pushed/);
-dlgBtn('Move to the Recycle Bin').click();
+(dlgBtn('Move to the Trash') || dlgBtn('Move to the Recycle Bin')).click(); // the name depends on the system
 await tick(); await tick();
 assert.deepEqual(plain(last('repo_trash').args), { path: '/work/customer-portal' });
 assert.equal($('welcome').hidden, false);

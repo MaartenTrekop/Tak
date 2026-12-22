@@ -42,7 +42,7 @@ export class Work {
     if (fully && change.originalPath) files.push(change.originalPath);
     return this.ui.act(this.i18n.t(fully ? 'Unstaging' : 'Staging'), async () => {
       await this.tauri.invoke(fully ? 'unstage' : 'stage', { path: this.store.repo(), files });
-      await this.workspace.refresh();
+      await this.workspace.refreshChanges();
     });
   }
 
@@ -51,7 +51,7 @@ export class Work {
     const all = changes.length > 0 && changes.every((c) => c.staged && !c.unstaged);
     return this.ui.act(this.i18n.t(all ? 'Unstaging' : 'Staging'), async () => {
       await this.tauri.invoke(all ? 'unstage_all' : 'stage_all', { path: this.store.repo() });
-      await this.workspace.refresh();
+      await this.workspace.refreshChanges();
     });
   }
 

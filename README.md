@@ -65,12 +65,21 @@ Get the latest version from the [releases page](https://github.com/MaartenTrekop
 |---|---|
 | `Tak-<version>-windows-setup.exe` | Windows installer (recommended) |
 | `Tak-<version>-windows-portable.exe` | Windows, standalone program without installation |
+| `Tak-<version>-macos-arm64.dmg` | macOS, Apple silicon |
+| `Tak-<version>-linux-x86_64.AppImage` | Linux, one file without installation |
+| `Tak-<version>-linux-amd64.deb` | Debian and Ubuntu |
 | `tak-<version>-windows-x86_64.exe`, `tak-<version>-linux-x86_64`, `tak-<version>-macos-arm64` | Command line only |
 | `SHA256SUMS.txt` | Checksums of all files |
 
 **Requirements:** git on your `PATH`. On Windows also the WebView2 runtime, which ships with Windows 10 and 11.
 
-The desktop app is currently Windows only; macOS and Linux get the command line for now. Tak is not code-signed, so Windows SmartScreen may warn on first start: choose "More info" → "Run anyway".
+Tak is not code-signed, so your system may warn on first start:
+
+- **Windows** (SmartScreen): choose "More info" → "Run anyway".
+- **macOS**: open Tak once, then go to System Settings → Privacy & Security and choose "Open Anyway".
+- **Linux** (AppImage): make the file executable first, with `chmod +x`.
+
+On Linux, storing tokens needs a Secret Service, such as GNOME Keyring or KWallet.
 
 ## Using Tak
 

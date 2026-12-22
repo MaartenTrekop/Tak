@@ -18,7 +18,7 @@ jobs:
     name: Format and lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Check formatting
         run: cargo fmt --all --check
       - name: Lint
@@ -31,8 +31,8 @@ jobs:
       run:
         working-directory: uitest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
           cache: npm
@@ -49,19 +49,30 @@ jobs:
         run: npm test
 
   gui:
-    name: Build desktop app (windows)
-    runs-on: windows-latest
+    name: Build desktop app (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+          - os: macos-latest
+            name: macos
+          # An older Ubuntu on purpose: a program built there also runs on newer systems.
+          - os: ubuntu-24.04
+            name: linux
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Reuse previously built artifacts
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: gui-windows-${{ hashFiles('Cargo.lock') }}
-      - uses: actions/setup-node@v5
+          key: gui-${{ matrix.name }}-${{ hashFiles('Cargo.lock') }}
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
           cache: npm
@@ -72,14 +83,23 @@ jobs:
         run: |
           npm ci
           npm run build
+      - name: Libraries for the window (Linux)
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev patchelf xvfb
       - name: Desktop app tests
         # Among other things, saving and reading in Windows Credential Manager.
         run: cargo test -p tak-gui --locked
       - name: Build
         working-directory: app
-        # Builds the executable and an installer (NSIS).
-        run: npx --yes @tauri-apps/cli@2 build -- --locked
-      - name: Start the app
+        # Builds the executable and an installer (NSIS, .dmg, or .deb and AppImage).
+        env:
+          # The tools for the AppImage are AppImages themselves; the runner has no FUSE.
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: npx --yes @tauri-apps/cli@2.13.1 build -- --locked
+      - name: Start the app (Windows)
+        if: matrix.name == 'windows'
         # Proves that the desktop app starts and does not exit right away.
         shell: pwsh
         run: |
@@ -91,17 +111,32 @@ jobs:
           }
           Write-Host "tak-gui.exe is still running after 10 seconds (process $($p.Id))"
           Stop-Process -Id $p.Id
+      - name: Start the app (macOS and Linux)
+        if: matrix.name != 'windows'
+        # Proves that the desktop app starts and does not exit right away.
+        shell: bash
+        run: |
+          run=(); if [ "$RUNNER_OS" = "Linux" ]; then run=(xvfb-run -a); fi
+          "${run[@]}" ./target/release/tak-gui & app=$!
+          sleep 10
+          if ! kill -0 "$app" 2>/dev/null; then echo "::error::tak-gui exited"; exit 1; fi
+          kill "$app"
       - name: Keep the executable
-        uses: actions/upload-artifact@v7
+        if: matrix.name == 'windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: tak-gui-windows
           path: target/release/tak-gui.exe
           if-no-files-found: error
       - name: Keep the installer
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: tak-installer-windows
-          path: target/release/bundle/nsis/*.exe
+          name: tak-installer-${{ matrix.name }}
+          path: |
+            target/release/bundle/nsis/*.exe
+            target/release/bundle/dmg/*.dmg
+            target/release/bundle/deb/*.deb
+            target/release/bundle/appimage/*.AppImage
           if-no-files-found: error
 
   test:
@@ -122,7 +157,7 @@ jobs:
             file: tak
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Configure git for the tests
         # The tests compare file contents; without this git converts line endings on Windows.
         run: git config --global core.autocrlf false
@@ -141,7 +176,7 @@ jobs:
         shell: bash
         run: objdump -p target/release/tak.exe | grep "DLL Name" || true
       - name: Keep the executable
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: tak-${{ matrix.name }}
           path: target/release/${{ matrix.file }}

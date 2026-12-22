@@ -6,6 +6,27 @@ use std::process::{Command, Stdio};
 use super::progress;
 use super::{GitError, Result};
 
+/// Prepares a git process; the only place that starts one.
+fn git() -> Command {
+    #[allow(unused_mut)]
+    let mut command = Command::new("git");
+    // From a program with a window, Windows would briefly show a black console
+    // window for every git call. This flag prevents that.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    // An AppImage brings its own libraries. git and its helpers (ssh, a credential helper)
+    // are programs of the system and need the ones of the system.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("APPIMAGE").is_some() {
+        command.env_remove("LD_LIBRARY_PATH");
+    }
+    command
+}
+
 pub(super) fn run_in(dir: &Path, args: &[&str]) -> Result<String> {
     run(Some(dir), args, &[])
 }
@@ -50,14 +71,8 @@ pub(crate) fn run_env_input(
     input: &[u8],
 ) -> Result<String> {
     use std::io::Write;
-    let mut command = Command::new("git");
+    let mut command = git();
     command.envs(env.iter().copied());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        command.creation_flags(CREATE_NO_WINDOW);
-    }
     let mut child = command
         .arg("-C")
         .arg(dir)
@@ -98,15 +113,7 @@ fn run(dir: Option<&Path>, args: &[&str], env: &[(&str, &str)]) -> Result<String
 }
 
 fn output_of(dir: Option<&Path>, args: &[&str], env: &[(&str, &str)]) -> Result<Vec<u8>> {
-    let mut command = Command::new("git");
-    // From a program with a window, Windows would briefly show a black console
-    // window for every git call. This flag prevents that.
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        command.creation_flags(CREATE_NO_WINDOW);
-    }
+    let mut command = git();
     if let Some(dir) = dir {
         command.arg("-C").arg(dir);
     }
@@ -198,13 +205,7 @@ fn run_with_progress(dir: Option<&Path>, args: &[&str], env: &[(&str, &str)]) ->
         }
     }
 
-    let mut cmd = Command::new("git");
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        cmd.creation_flags(CREATE_NO_WINDOW);
-    }
+    let mut cmd = git();
     if let Some(dir) = dir {
         cmd.arg("-C").arg(dir);
     }

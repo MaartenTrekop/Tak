@@ -219,3 +219,59 @@ fn conflict_is_detected() {
     assert!(s.changes[0].conflicted);
     assert_eq!(s.changes[0].path, "a.txt");
 }
+
+/// The overview reads everything at the same time; it must say the same as one by one.
+#[test]
+fn overview_equals_the_separate_reads() {
+    let temp = TempRepo::new("overview");
+    let dir = temp.sub("r");
+    git(&dir, &["init", "-q", "-b", "main"]);
+    let repo = Repo::open(&dir).unwrap();
+    let empty = repo.overview(10).unwrap();
+    assert!(empty.commits.is_empty() && empty.status.head.is_none());
+
+    for (key, value) in [
+        ("user.name", "Test"),
+        ("user.email", "test@example.invalid"),
+        ("commit.gpgsign", "false"),
+        ("remote.origin.url", "https://example.invalid/r.git"),
+        ("tak.account", "work"),
+    ] {
+        git(&dir, &["config", key, value]);
+    }
+    for name in ["a.txt", "b.txt", "gone.txt"] {
+        write(&dir, name, "one\n");
+    }
+    git(&dir, &["add", "."]);
+    git(&dir, &["commit", "-q", "-m", "first"]);
+    write(&dir, "a.txt", "stashed\n");
+    git(&dir, &["stash", "-q"]);
+    write(&dir, "a.txt", "local\n");
+    std::fs::remove_file(dir.join("gone.txt")).unwrap();
+    for name in ["a.txt", "b.txt", "gone.txt"] {
+        repo.keep_local(name).unwrap();
+    }
+    write(&dir, "new.txt", "x\n");
+
+    let all = repo.overview(10).unwrap();
+    assert_eq!(all.status, repo.status().unwrap());
+    assert_eq!(all.status.head.as_deref(), Some(all.commits[0].id.as_str()));
+    assert_eq!(all.branches, repo.branches().unwrap());
+    assert_eq!(all.commits, repo.log(10).unwrap());
+    assert_eq!(all.stashes, repo.stashes().unwrap());
+    assert_eq!(all.operation, None);
+    assert_eq!(all.settings.remotes, repo.remote_urls().unwrap());
+    assert_eq!(all.settings.account_id, repo.account_id().unwrap());
+    let identity = repo.identity().unwrap();
+    assert_eq!(all.settings.user_name, identity.name);
+    assert_eq!(all.settings.user_email, identity.email);
+    let kept: Vec<(&str, bool)> = all
+        .kept
+        .iter()
+        .map(|k| (k.path.as_str(), k.changed))
+        .collect();
+    assert_eq!(
+        kept,
+        [("a.txt", true), ("b.txt", false), ("gone.txt", true)]
+    );
+}

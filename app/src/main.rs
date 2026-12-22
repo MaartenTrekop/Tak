@@ -172,7 +172,26 @@ fn diff_dto(diff: tak::git::FileDiff) -> DiffDto {
     }
 }
 
+/// An app started from the Finder or the Dock gets a short PATH, without the folders where
+/// Homebrew installs programs. git itself is found, but not what it may call, such as
+/// git-lfs, gpg or a credential helper.
+#[cfg(target_os = "macos")]
+fn add_homebrew_to_path() {
+    let path = std::env::var("PATH").unwrap_or_default();
+    let mut parts: Vec<&str> = path.split(':').filter(|p| !p.is_empty()).collect();
+    for dir in ["/opt/homebrew/bin", "/usr/local/bin"] {
+        if !parts.contains(&dir) {
+            parts.push(dir);
+        }
+    }
+    std::env::set_var("PATH", parts.join(":"));
+}
+
 fn main() {
+    // Before anything else starts a thread.
+    #[cfg(target_os = "macos")]
+    add_homebrew_to_path();
+
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
@@ -207,6 +226,7 @@ fn main() {
             repo::pull,
             repo::push,
             repo::switch_branch,
+            repo::changes,
             repo::open_new_pr,
             accounts::use_account,
             accounts::repo_account,

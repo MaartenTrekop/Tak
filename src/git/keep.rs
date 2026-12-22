@@ -148,19 +148,7 @@ impl Repo {
     /// The files kept local, with whether the local copy is changed, and the local
     /// versions that wait to be put back.
     pub fn kept_local(&self) -> Result<Vec<KeptFile>> {
-        let mut files = Vec::new();
-        for path in self.kept_paths()? {
-            let committed = self.run(&["rev-parse", &format!(":{path}")])?;
-            let local = self
-                .run(&["--literal-pathspecs", "hash-object", "--", &path])
-                .ok();
-            let changed = local.is_none_or(|l| l.trim() != committed.trim());
-            files.push(KeptFile {
-                path,
-                changed,
-                waiting: None,
-            });
-        }
+        let mut files = self.changed_kept(self.kept_paths()?)?;
         let copies = self.parked()?;
         if !copies.is_empty() {
             let busy = self.update_unfinished()?;
@@ -181,6 +169,53 @@ impl Repo {
             }
         }
         Ok(files)
+    }
+
+    /// Compares the kept files with the index, with two calls for all of them together.
+    fn changed_kept(&self, paths: Vec<String>) -> Result<Vec<KeptFile>> {
+        if paths.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut args = vec!["--literal-pathspecs", "ls-files", "--stage", "-z", "--"];
+        args.extend(paths.iter().map(String::as_str));
+        // "<mode> <id> <stage>\t<path>"
+        let out = self.run(&args)?;
+        let committed: HashMap<&str, &str> = out
+            .split('\0')
+            .filter_map(|e| {
+                let (info, path) = e.split_once('\t')?;
+                Some((path, info.split(' ').nth(1)?))
+            })
+            .collect();
+        // git stops at a file it cannot read, so only the ones that are there.
+        let here: Vec<&str> = paths
+            .iter()
+            .map(String::as_str)
+            .filter(|p| self.root.join(p).is_file())
+            .collect();
+        let mut local: HashMap<&str, String> = HashMap::new();
+        if !here.is_empty() {
+            let mut args = vec!["hash-object", "--"];
+            args.extend_from_slice(&here);
+            // If this fails, the files simply count as changed.
+            let ids = self.run(&args).unwrap_or_default();
+            local = here
+                .iter()
+                .copied()
+                .zip(ids.lines().map(String::from))
+                .collect();
+        }
+        Ok(paths
+            .iter()
+            .map(|path| KeptFile {
+                changed: match (local.get(path.as_str()), committed.get(path.as_str())) {
+                    (Some(a), Some(b)) => a != b,
+                    _ => true,
+                },
+                path: path.clone(),
+                waiting: None,
+            })
+            .collect())
     }
 
     /// Keeps the local changes of a tracked file out of every commit.
@@ -228,13 +263,7 @@ impl Repo {
 
     /// Where the parked copies are. Per worktree, because the index is too.
     fn kept_dir(&self) -> Result<PathBuf> {
-        let plain = self.root.join(".git");
-        let dir = if plain.is_dir() {
-            plain
-        } else {
-            self.git_dir()?
-        };
-        Ok(dir.join("tak-kept"))
+        Ok(self.git_dir()?.join("tak-kept"))
     }
 
     /// The parked copies, read from disk.

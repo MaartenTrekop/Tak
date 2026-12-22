@@ -6,6 +6,8 @@ use super::{GitError, Result};
 pub struct Status {
     /// Name of the current branch; `None` for a detached HEAD.
     pub branch: Option<String>,
+    /// The commit that is checked out; `None` in a repository without commits.
+    pub head: Option<String>,
     /// Upstream of the current branch, for example `origin/main`.
     pub upstream: Option<String>,
     /// Number of commits ahead of the upstream.
@@ -83,6 +85,8 @@ pub(super) fn parse(out: &str) -> Result<Status> {
         if let Some(header) = record.strip_prefix("# ") {
             if let Some(head) = header.strip_prefix("branch.head ") {
                 status.branch = (head != "(detached)").then(|| head.to_string());
+            } else if let Some(id) = header.strip_prefix("branch.oid ") {
+                status.head = (id != "(initial)").then(|| id.to_string());
             } else if let Some(up) = header.strip_prefix("branch.upstream ") {
                 status.upstream = Some(up.to_string());
             } else if let Some(ab) = header.strip_prefix("branch.ab ") {

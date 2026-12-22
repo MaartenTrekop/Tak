@@ -159,6 +159,7 @@
     switch (command) {
       case 'pick_folder': return baseSnap.root;
       case 'scan_repos': return [];
+      case 'changes': return snap;
       case 'snapshot': return { ...snap, accountId: owner() };
       case 'open_repo': return { snapshot: { ...snap, accountId: owner() }, linked: null };
       case 'repo_account': return { accountId: owner(), suggested: [] };

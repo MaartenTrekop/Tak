@@ -132,7 +132,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <main id="top">
   <section class="hero">
     <div class="wrap">
-      <span class="eyebrow" data-nl="<b>Gratis</b> · voor Windows, met opdrachtregel voor macOS en Linux"><b>Free</b> · for Windows, with a command line for macOS and Linux</span>
+      <span class="eyebrow" data-nl="<b>Gratis</b> · voor Windows, macOS en Linux"><b>Free</b> · for Windows, macOS and Linux</span>
       <h1 data-nl="Git, rustig en veilig.">Git, calm and safe.</h1>
       <p class="lead" data-nl="Tak is een desktopclient gebouwd in Rust, bovenop git zelf. Historie, commits opschonen, conflicten en meerdere accounts in één venster — en alles wat je weggooit kun je terughalen.">Tak is a desktop client built in Rust, on top of git itself. History, commit cleanup, conflicts and multiple accounts in one window — and anything you throw away, you can get back.</p>
       <div class="cta">
@@ -279,20 +279,23 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         <div class="os" data-os="mac">
           <span class="yours" data-nl="Jouw systeem">Your system</span>
           <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.5 1.3-2.6 0 0-2.5-1-2.5-3.6zM14.1 5.6c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3z"/></svg>macOS</h3>
-          <p class="what" data-nl="Voor nu de opdrachtregel <code>tak</code>. Apple silicon (M1 en nieuwer).">For now the <code>tak</code> command line. Apple silicon (M1 and newer).</p>
+          <p class="what" data-nl="Het programma met venster. Apple silicon (M1 en nieuwer).">The app with its window. Apple silicon (M1 and newer).</p>
           <div class="files">
-            <a class="file main" data-asset="tak-{v}-macos-arm64"><span><span class="n" data-nl="Opdrachtregel">Command line</span><span class="d">tak · arm64</span></span><span class="arrow">↓</span></a>
+            <a class="file main" data-asset="Tak-{v}-macos-arm64.dmg"><span><span class="n" data-nl="Programma">App</span><span class="d" data-nl="Sleep Tak naar Programma's">Drag Tak to Applications</span></span><span class="arrow">↓</span></a>
+            <a class="file" data-asset="tak-{v}-macos-arm64"><span><span class="n" data-nl="Opdrachtregel">Command line</span><span class="d">tak · arm64</span></span><span class="arrow">↓</span></a>
           </div>
-          <p class="note" data-nl="Het programma met venster voor macOS komt later. Eerste keer starten: <code>chmod +x</code>, dan rechtsklik → Open.">The app with a window for macOS is coming later. First run: <code>chmod +x</code>, then right-click → Open.</p>
+          <p class="note" data-nl="Tak is (nog) niet ondertekend. Open het één keer en kies dan &quot;Open toch&quot; bij Systeeminstellingen → Privacy en beveiliging.">Tak isn't code-signed (yet). Open it once, then choose “Open Anyway” under System Settings → Privacy &amp; Security.</p>
         </div>
         <div class="os" data-os="linux">
           <span class="yours" data-nl="Jouw systeem">Your system</span>
           <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c-2.2 0-3.3 1.9-3.3 4.3 0 1.4.3 2.3-.4 3.6C7.2 11.8 5 14 5 17c0 1 .3 1.7.8 2.2-.6.4-.8 1-.5 1.6.5.9 2.4.9 3.6.5.9-.3 1.5-.5 3.1-.5s2.2.2 3.1.5c1.2.4 3.1.4 3.6-.5.3-.6.1-1.2-.5-1.6.5-.5.8-1.2.8-2.2 0-3-2.2-5.2-3.3-7.1-.7-1.3-.4-2.2-.4-3.6C15.3 3.9 14.2 2 12 2zm-1.5 4.2c.4 0 .7.5.7 1.1s-.3 1.1-.7 1.1-.7-.5-.7-1.1.3-1.1.7-1.1zm3 0c.4 0 .7.5.7 1.1s-.3 1.1-.7 1.1-.7-.5-.7-1.1.3-1.1.7-1.1z"/></svg>Linux</h3>
-          <p class="what" data-nl="Voor nu de opdrachtregel <code>tak</code>. 64-bit (x86_64).">For now the <code>tak</code> command line. 64-bit (x86_64).</p>
+          <p class="what" data-nl="Het programma met venster. 64-bit (x86_64), Ubuntu 24.04 of een ander systeem van na die tijd.">The app with its window. 64-bit (x86_64), Ubuntu 24.04 or another system from that time or newer.</p>
           <div class="files">
-            <a class="file main" data-asset="tak-{v}-linux-x86_64"><span><span class="n" data-nl="Opdrachtregel">Command line</span><span class="d">tak · x86_64</span></span><span class="arrow">↓</span></a>
+            <a class="file main" data-asset="Tak-{v}-linux-x86_64.AppImage"><span><span class="n">AppImage</span><span class="d" data-nl="Eén bestand, niets installeren">One file, no install</span></span><span class="arrow">↓</span></a>
+            <a class="file" data-asset="Tak-{v}-linux-amd64.deb"><span><span class="n">.deb</span><span class="d" data-nl="Voor Debian en Ubuntu">For Debian and Ubuntu</span></span><span class="arrow">↓</span></a>
+            <a class="file" data-asset="tak-{v}-linux-x86_64"><span><span class="n" data-nl="Opdrachtregel">Command line</span><span class="d">tak · x86_64</span></span><span class="arrow">↓</span></a>
           </div>
-          <p class="note" data-nl="Het programma met venster voor Linux komt later. Maak het bestand uitvoerbaar met <code>chmod +x</code>.">The app with a window for Linux is coming later. Make the file executable with <code>chmod +x</code>.</p>
+          <p class="note" data-nl="Maak de AppImage uitvoerbaar met <code>chmod +x</code>.">Make the AppImage executable with <code>chmod +x</code>.</p>
         </div>
       </div>
       <div class="extras">
@@ -313,7 +316,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 
 <script>
 // Only change these two lines for a new release.
-const VERSION = '4.10.0';
+const VERSION = '4.11.0';
 const REPO = 'https://github.com/MaartenTrekop/Tak';
 
 const rel = REPO + '/releases/download/v' + VERSION + '/';
@@ -336,8 +339,8 @@ const els = [...document.querySelectorAll('[data-nl]')];
 els.forEach(el => { el.dataset.en = el.innerHTML; });
 
 const texts = {
-  en: { dl: 'Download for ', sub: { windows: 'Installer · Windows 10 and 11', mac: 'Command line · Apple silicon', linux: 'Command line · x86_64' }, under: 'Version ', btn: 'NL', lbl: 'Nederlands', html: 'en', none: 'Download Tak' },
-  nl: { dl: 'Download voor ', sub: { windows: 'Installer · Windows 10 en 11', mac: 'Opdrachtregel · Apple silicon', linux: 'Opdrachtregel · x86_64' }, under: 'Versie ', btn: 'EN', lbl: 'English', html: 'nl', none: 'Download Tak' }
+  en: { dl: 'Download for ', sub: { windows: 'Installer · Windows 10 and 11', mac: 'App · Apple silicon', linux: 'AppImage · x86_64' }, under: 'Version ', btn: 'NL', lbl: 'Nederlands', html: 'en', none: 'Download Tak' },
+  nl: { dl: 'Download voor ', sub: { windows: 'Installer · Windows 10 en 11', mac: 'Programma · Apple silicon', linux: 'AppImage · x86_64' }, under: 'Versie ', btn: 'EN', lbl: 'English', html: 'nl', none: 'Download Tak' }
 };
 const osName = { windows: 'Windows', mac: 'macOS', linux: 'Linux' };
 

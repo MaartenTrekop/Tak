@@ -2,7 +2,9 @@
 
 use serde::Serialize;
 use tak::accounts::{link_target, suggested_ids, Account};
-use tak::git::{graph, BranchKind, ChangeKind, PullOutcome, Repo, Tracking, Waiting};
+use tak::git::{
+    graph, BranchKind, Change, ChangeKind, Overview, PullOutcome, Repo, Tracking, Waiting,
+};
 use tauri_plugin_dialog::DialogExt;
 
 use super::accounts::AccountDto;
@@ -16,6 +18,18 @@ pub(crate) struct ChangeDto {
     staged: Option<&'static str>,
     unstaged: Option<&'static str>,
     conflicted: bool,
+}
+
+impl From<Change> for ChangeDto {
+    fn from(c: Change) -> Self {
+        ChangeDto {
+            path: c.path,
+            original_path: c.original_path,
+            staged: kind(c.staged),
+            unstaged: kind(c.unstaged),
+            conflicted: c.conflicted,
+        }
+    }
 }
 
 /// A file whose local changes are never committed.
@@ -145,18 +159,22 @@ pub fn build_snapshot(repo: &Repo, accounts: Vec<Account>) -> CmdResult<Snapshot
     // Local versions of kept files that were waiting, for example for a merge that was
     // finished in the terminal. What cannot go back stays saved and is in the list.
     let _ = repo.restore_kept();
-    let status = repo.status().map_err(Notice::from)?;
-    let branches = repo.branches().map_err(Notice::from)?;
-    let commits = repo.log(HISTORY_LIMIT).map_err(Notice::from)?;
+    let Overview {
+        status,
+        branches,
+        commits,
+        settings,
+        operation,
+        stashes,
+        kept,
+    } = repo.overview(HISTORY_LIMIT)?;
     let rows = graph::layout(&commits);
-    let remotes = repo.remote_urls().map_err(Notice::from)?;
-    let account_id = repo.account_id().map_err(Notice::from)?;
-    let identity = repo.identity().map_err(Notice::from)?;
+    let remotes = settings.remotes;
+    let account_id = settings.account_id;
     let suggested = suggested_ids(&accounts, account_id.as_deref(), &remotes);
-    let (operation, stashes) = manage::extras(repo)?;
-    let kept = repo
-        .kept_local()
-        .map_err(Notice::from)?
+    let operation = operation.map(manage::OperationDto::from);
+    let stashes = stashes.into_iter().map(manage::StashDto::from).collect();
+    let kept = kept
         .into_iter()
         .map(|k| KeptDto {
             path: k.path,
@@ -168,11 +186,7 @@ pub fn build_snapshot(repo: &Repo, accounts: Vec<Account>) -> CmdResult<Snapshot
             }),
         })
         .collect();
-    let head = branches
-        .iter()
-        .find(|b| b.is_head)
-        .map(|b| b.tip.clone())
-        .or_else(|| commits.iter().find(|c| c.is_head).map(|c| c.id.clone()));
+    let head = status.head.clone();
     let own_remotes: std::collections::HashSet<String> = branches
         .iter()
         .filter(|b| b.kind == BranchKind::Remote && !b.is_default)
@@ -202,17 +216,7 @@ pub fn build_snapshot(repo: &Repo, accounts: Vec<Account>) -> CmdResult<Snapshot
         ahead: status.ahead,
         behind: status.behind,
         has_remote: !remotes.is_empty(),
-        changes: status
-            .changes
-            .into_iter()
-            .map(|c| ChangeDto {
-                path: c.path,
-                original_path: c.original_path,
-                staged: kind(c.staged),
-                unstaged: kind(c.unstaged),
-                conflicted: c.conflicted,
-            })
-            .collect(),
+        changes: status.changes.into_iter().map(ChangeDto::from).collect(),
         branches: branches
             .into_iter()
             .map(|b| {
@@ -263,10 +267,35 @@ pub fn build_snapshot(repo: &Repo, accounts: Vec<Account>) -> CmdResult<Snapshot
             })
             .collect(),
         account_id,
-        identity_name: identity.name,
-        identity_email: identity.email,
+        identity_name: settings.user_name,
+        identity_email: settings.user_email,
         accounts: accounts.iter().map(AccountDto::from).collect(),
         suggested,
+    })
+}
+
+/// Only the local changes, for after staging: that leaves the branches and the history as
+/// they are. With what the UI needs to see that nothing else happened in the meantime.
+#[derive(Serialize)]
+pub(crate) struct Changes {
+    branch: Option<String>,
+    head: Option<String>,
+    upstream: Option<String>,
+    ahead: u32,
+    behind: u32,
+    changes: Vec<ChangeDto>,
+}
+
+#[tauri::command(async)]
+pub fn changes(path: String) -> CmdResult<Changes> {
+    let status = open(&path)?.status()?;
+    Ok(Changes {
+        branch: status.branch,
+        head: status.head,
+        upstream: status.upstream,
+        ahead: status.ahead,
+        behind: status.behind,
+        changes: status.changes.into_iter().map(ChangeDto::from).collect(),
     })
 }
 

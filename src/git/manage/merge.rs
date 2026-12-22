@@ -2,6 +2,15 @@
 
 use super::*;
 
+fn conflicted(status: &Status) -> Vec<String> {
+    status
+        .changes
+        .iter()
+        .filter(|c| c.conflicted)
+        .map(|c| c.path.clone())
+        .collect()
+}
+
 impl Repo {
     // ------------------------------------------------------------- Merge and rebase
 
@@ -60,7 +69,12 @@ impl Repo {
         self.keeping_local(|| self.with_conflicts(&["-c", "core.editor=true", "rebase", onto]))
     }
 
+    /// The `.git` folder. In a worktree or submodule `.git` is a file; only then git is asked.
     pub(in crate::git) fn git_dir(&self) -> Result<std::path::PathBuf> {
+        let plain = self.root().join(".git");
+        if plain.is_dir() {
+            return Ok(plain);
+        }
         Ok(std::path::PathBuf::from(
             self.run(&["rev-parse", "--absolute-git-dir"])?.trim(),
         ))
@@ -68,6 +82,18 @@ impl Repo {
 
     /// The merge, rebase, cherry-pick or revert in progress, if any.
     pub fn operation(&self) -> Result<Option<Operation>> {
+        self.operation_in(|| self.conflicted_files())
+    }
+
+    /// Like [`Repo::operation`], with the conflicts from a status that was already read.
+    pub(in crate::git) fn operation_with(&self, status: &Status) -> Result<Option<Operation>> {
+        self.operation_in(|| Ok(conflicted(status)))
+    }
+
+    fn operation_in(
+        &self,
+        conflicts: impl FnOnce() -> Result<Vec<String>>,
+    ) -> Result<Option<Operation>> {
         let dir = self.git_dir()?;
         let first_line = |name: &str| {
             std::fs::read_to_string(dir.join(name))
@@ -111,20 +137,14 @@ impl Repo {
         };
         Ok(Some(Operation {
             kind,
-            conflicts: self.conflicted_files()?,
+            conflicts: conflicts()?,
             step,
             message: first_line("MERGE_MSG"),
         }))
     }
 
     pub(in crate::git) fn conflicted_files(&self) -> Result<Vec<String>> {
-        Ok(self
-            .status()?
-            .changes
-            .into_iter()
-            .filter(|c| c.conflicted)
-            .map(|c| c.path)
-            .collect())
+        Ok(conflicted(&self.status()?))
     }
 
     /// Finishes the action in progress after all conflicts are resolved. A rebase may
