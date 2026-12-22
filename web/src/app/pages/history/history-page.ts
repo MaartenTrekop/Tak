@@ -18,6 +18,13 @@ import { Preview } from './preview.service';
 
 const MARK: Record<string, string> = { added: '+', removed: '−', hunk: '', context: '' };
 
+/// Why the local version of a kept file is saved instead of in place.
+const KEPT = {
+  operation: 'saved; comes back when this is finished',
+  nothere: 'not on this branch; your version is saved',
+  blocked: 'has other changes; your version is saved',
+} as const;
+
 interface GraphRow {
   paths: { d: string; color: string }[];
   x: number;
@@ -94,9 +101,16 @@ interface GraphRow {
                       <span class="file-check" aria-hidden="true"><svg [takIcon]="['M7 11V8a5 5 0 0 1 10 0v3', 'M6 11h12v9H6z']" [size]="15"></svg></span>
                       <span class="file-main">
                         <span class="mono path">{{ k.path }}</span>
-                        <span class="kind">{{ k.changed ? t('changed here') : t('same as the repository') }}</span>
+                        <span class="kind">{{ k.waiting ? t(KEPT[k.waiting]) : k.changed ? t('changed here') : t('same as the repository') }}</span>
                       </span>
-                      <button type="button" class="btn tiny" [attr.aria-label]="t('Commit normally again: {path}', { path: k.path })" [title]="t('Its changes show up again and can be committed.')" [disabled]="store.busyNow()" (click)="manage.stopKeeping(k.path)">{{ t('Commit normally') }}</button>
+                      @if (k.waiting) {
+                        <button type="button" class="btn tiny" [attr.aria-label]="t('Show your version of {path}', { path: k.path })" [title]="t('Your local version is saved. Opens the folder it is in.')" [disabled]="store.busyNow()" (click)="manage.showKeptCopy(k.path)">{{ t('Show') }}</button>
+                        @if (k.waiting !== 'operation') {
+                          <button type="button" class="btn icon ghost file-discard" [attr.aria-label]="t('Throw away your version of {path}', { path: k.path })" [title]="t('Throw away…')" [disabled]="store.busyNow()" (click)="manage.dropKeptCopy(k.path)"><svg takIcon="trash" [size]="14"></svg></button>
+                        }
+                      } @else {
+                        <button type="button" class="btn tiny" [attr.aria-label]="t('Commit normally again: {path}', { path: k.path })" [title]="t('Its changes show up again and can be committed.')" [disabled]="store.busyNow()" (click)="manage.stopKeeping(k.path)">{{ t('Commit normally') }}</button>
+                      }
                     </div>
                   }
                 }
@@ -270,6 +284,7 @@ export class HistoryPage {
   protected readonly when = when;
   protected readonly keyText = keyText;
   protected readonly ticketOf = ticketOf;
+  protected readonly KEPT = KEPT;
 
   protected readonly selectedB = computed(() => this.store.snap()?.branches.find((b) => b.name === this.store.selected()) || null);
 

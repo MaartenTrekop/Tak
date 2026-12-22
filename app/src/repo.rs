@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 use tak::accounts::{link_target, suggested_ids, Account};
-use tak::git::{graph, BranchKind, ChangeKind, PullOutcome, Repo, Tracking};
+use tak::git::{graph, BranchKind, ChangeKind, PullOutcome, Repo, Tracking, Waiting};
 use tauri_plugin_dialog::DialogExt;
 
 use super::accounts::AccountDto;
@@ -25,6 +25,9 @@ pub(crate) struct KeptDto {
     path: String,
     /// The local copy differs from the version in the repository.
     changed: bool,
+    /// Set if the local version is saved by Tak instead of in place: "operation" (a merge or
+    /// rebase waits), "nothere" (not on this branch) or "blocked" (other changes in the file).
+    waiting: Option<&'static str>,
 }
 
 pub fn kind(kind: Option<ChangeKind>) -> Option<&'static str> {
@@ -52,6 +55,9 @@ pub(crate) struct BranchDto {
     is_head: bool,
     time: i64,
     subject: String,
+    /// The upstream is the branch's own remote branch, so it can be renamed or deleted along.
+    /// Not for an upstream with another name, or the default branch of the remote.
+    own_remote: bool,
 }
 
 #[derive(Serialize)]
@@ -60,6 +66,8 @@ pub(crate) struct Snapshot {
     root: String,
     name: String,
     branch: Option<String>,
+    /// The commit that is checked out.
+    head: Option<String>,
     upstream: Option<String>,
     ahead: u32,
     behind: u32,
@@ -132,6 +140,9 @@ pub fn open_repo(
 }
 
 pub fn build_snapshot(repo: &Repo, accounts: Vec<Account>) -> CmdResult<Snapshot> {
+    // Local versions of kept files that were waiting, for example for a merge that was
+    // finished in the terminal. What cannot go back stays saved and is in the list.
+    let _ = repo.restore_kept();
     let status = repo.status().map_err(Notice::from)?;
     let branches = repo.branches().map_err(Notice::from)?;
     let commits = repo.log(HISTORY_LIMIT).map_err(Notice::from)?;
@@ -148,7 +159,22 @@ pub fn build_snapshot(repo: &Repo, accounts: Vec<Account>) -> CmdResult<Snapshot
         .map(|k| KeptDto {
             path: k.path,
             changed: k.changed,
+            waiting: k.waiting.map(|w| match w {
+                Waiting::Operation => "operation",
+                Waiting::NotHere => "nothere",
+                Waiting::Blocked => "blocked",
+            }),
         })
+        .collect();
+    let head = branches
+        .iter()
+        .find(|b| b.is_head)
+        .map(|b| b.tip.clone())
+        .or_else(|| commits.iter().find(|c| c.is_head).map(|c| c.id.clone()));
+    let own_remotes: std::collections::HashSet<String> = branches
+        .iter()
+        .filter(|b| b.kind == BranchKind::Remote && !b.is_default)
+        .map(|b| b.name.clone())
         .collect();
     let root = repo.root().display().to_string();
     let name = repo
@@ -164,6 +190,7 @@ pub fn build_snapshot(repo: &Repo, accounts: Vec<Account>) -> CmdResult<Snapshot
         root,
         name,
         branch: status.branch,
+        head,
         upstream: status.upstream,
         ahead: status.ahead,
         behind: status.behind,
@@ -187,7 +214,11 @@ pub fn build_snapshot(repo: &Repo, accounts: Vec<Account>) -> CmdResult<Snapshot
                     Tracking::Gone => ("gone", 0, 0),
                     Tracking::Counts { ahead, behind } => ("counts", ahead, behind),
                 };
+                let own_remote = b.upstream.as_ref().is_some_and(|up| {
+                    own_remotes.contains(up) && up.split_once('/').is_some_and(|(_, n)| n == b.name)
+                });
                 BranchDto {
+                    own_remote,
                     name: b.name,
                     remote: b.kind == BranchKind::Remote,
                     upstream: b.upstream,

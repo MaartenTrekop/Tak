@@ -4034,8 +4034,9 @@ dependencies = [
 
 [[package]]
 name = "tak"
-version = "4.9.0"
+version = "4.9.1"
 dependencies = [
+ "encoding_rs",
  "portable-pty",
  "serde_json",
  "similar",
@@ -4045,7 +4046,7 @@ dependencies = [
 
 [[package]]
 name = "tak-gui"
-version = "4.9.0"
+version = "4.9.1"
 dependencies = [
  "base64 0.22.1",
  "keyring",

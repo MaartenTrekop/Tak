@@ -10,6 +10,12 @@ pub(super) fn run_in(dir: &Path, args: &[&str]) -> Result<String> {
     run(Some(dir), args, &[])
 }
 
+/// Like `run_in`, but the output exactly as git gives it: the content of a file does not
+/// have to be UTF-8.
+pub(super) fn run_bytes_in(dir: &Path, args: &[&str]) -> Result<Vec<u8>> {
+    output_of(Some(dir), args, &[])
+}
+
 /// Like `run_in`, with extra environment variables. Used to hand git a setting
 /// that must not show up in the process list, such as an authorization header.
 pub(super) fn run_in_env(dir: &Path, args: &[&str], env: &[(&str, &str)]) -> Result<String> {
@@ -88,6 +94,10 @@ fn run(dir: Option<&Path>, args: &[&str], env: &[(&str, &str)]) -> Result<String
             return run_with_progress(dir, args, env);
         }
     }
+    Ok(String::from_utf8_lossy(&output_of(dir, args, env)?).into_owned())
+}
+
+fn output_of(dir: Option<&Path>, args: &[&str], env: &[(&str, &str)]) -> Result<Vec<u8>> {
     let mut command = Command::new("git");
     // From a program with a window, Windows would briefly show a black console
     // window for every git call. This flag prevents that.
@@ -121,7 +131,7 @@ fn run(dir: Option<&Path>, args: &[&str], env: &[(&str, &str)]) -> Result<String
             stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
         });
     }
-    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+    Ok(output.stdout)
 }
 
 /// The git command in `args` (after settings like `-c key=value`) and the values after it

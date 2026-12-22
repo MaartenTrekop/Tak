@@ -507,7 +507,7 @@ impl Repo {
             .collect::<Result<_>>()?;
         match self.simulate(base, &groups, &metas)? {
             Sim::Done(new_tip) => {
-                self.run(&["reset", "--keep", &new_tip])?;
+                self.keeping_local(|| self.run(&["reset", "--keep", &new_tip]))?;
                 Ok(CleanupResult::Done {
                     old_tip: tip.to_string(),
                     new_tip,
@@ -561,17 +561,19 @@ impl Repo {
             .replace('\\', "/")
             .replace('\'', "'\\''");
         let editor = format!("sequence.editor=cp '{shown}'");
-        let outcome = self.with_conflicts(&[
-            "-c",
-            &editor,
-            "-c",
-            "core.editor=true",
-            "rebase",
-            "-i",
-            "--no-autosquash",
-            "--empty=keep",
-            base,
-        ]);
+        let outcome = self.keeping_local(|| {
+            self.with_conflicts(&[
+                "-c",
+                &editor,
+                "-c",
+                "core.editor=true",
+                "rebase",
+                "-i",
+                "--no-autosquash",
+                "--empty=keep",
+                base,
+            ])
+        });
         let _ = std::fs::remove_file(&path);
         match outcome? {
             Outcome::Done => {
@@ -644,7 +646,7 @@ impl Repo {
         if head != new_tip {
             return Err(refused(Refusal::PlanStale));
         }
-        self.run(&["reset", "--keep", old_tip])?;
+        self.keeping_local(|| self.run(&["reset", "--keep", old_tip]))?;
         Ok(())
     }
 

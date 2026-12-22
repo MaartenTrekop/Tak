@@ -85,12 +85,16 @@ impl Repo {
     }
 
     /// Pushes the current branch, never with force. If the branch has no upstream yet,
-    /// one is set; its name is returned.
+    /// one is set; its name is returned. Refused if the upstream has another name: the
+    /// branch is then published under its own name first ([`Repo::publish_branch`]).
     pub fn push(&self) -> Result<Option<String>> {
         let status = self.status()?;
         let branch = status
             .branch
             .ok_or_else(|| refused(Refusal::DetachedHead))?;
+        if let Some(other) = self.other_upstream(&branch) {
+            return Err(refused(Refusal::OtherUpstream(other)));
+        }
         if status.upstream.is_some() {
             self.run(&["push", "--quiet"])?;
             return Ok(None);

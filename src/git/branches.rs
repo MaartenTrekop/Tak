@@ -3,7 +3,7 @@
 use super::{GitError, Result};
 
 /// Fields separated by the unit separator character (0x1f), which cannot appear in ref names.
-pub(super) const FORMAT: &str = "--format=%(refname)%1f%(objectname)%1f%(upstream:short)%1f%(upstream:track,nobracket)%1f%(HEAD)%1f%(committerdate:unix)%1f%(subject)";
+pub(super) const FORMAT: &str = "--format=%(refname)%1f%(objectname)%1f%(upstream:short)%1f%(upstream:track,nobracket)%1f%(HEAD)%1f%(committerdate:unix)%1f%(symref)%1f%(worktreepath)%1f%(subject)";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BranchKind {
@@ -36,6 +36,11 @@ pub struct Branch {
     /// Time of the last commit (seconds since 1970).
     pub last_commit_time: i64,
     pub last_commit_subject: String,
+    /// The folder of another worktree that has this branch checked out. Moving the branch
+    /// from here would leave that worktree with a state that no longer matches.
+    pub worktree: Option<String>,
+    /// A remote branch that is the default of its remote (`origin/HEAD` points to it).
+    pub is_default: bool,
 }
 
 fn tracking(upstream: &str, track: &str) -> Result<Tracking> {
@@ -59,11 +64,30 @@ fn tracking(upstream: &str, track: &str) -> Result<Tracking> {
     Ok(Tracking::Counts { ahead, behind })
 }
 
+/// Marks the default branch of every remote. A remote that does not say which one it is
+/// (no `origin/HEAD`) is assumed to use `main` or `master`.
+fn mark_defaults(branches: &mut [Branch], defaults: &[String]) {
+    for b in branches.iter_mut().filter(|b| b.kind == BranchKind::Remote) {
+        let Some((remote, name)) = b.name.split_once('/') else {
+            continue;
+        };
+        let known = defaults
+            .iter()
+            .any(|d| d.split_once('/').is_some_and(|(r, _)| r == remote));
+        b.is_default = if known {
+            defaults.contains(&b.name)
+        } else {
+            matches!(name, "main" | "master")
+        };
+    }
+}
+
 pub(super) fn parse(out: &str) -> Result<Vec<Branch>> {
-    let mut branches = Vec::new();
+    let mut branches: Vec<Branch> = Vec::new();
+    let mut defaults: Vec<String> = Vec::new();
     for line in out.lines().filter(|l| !l.is_empty()) {
-        let f: Vec<&str> = line.splitn(7, '\x1f').collect();
-        if f.len() != 7 {
+        let f: Vec<&str> = line.splitn(9, '\x1f').collect();
+        if f.len() != 9 {
             return Err(GitError::Parse(format!(
                 "incomplete branch record: {line:?}"
             )));
@@ -73,6 +97,7 @@ pub(super) fn parse(out: &str) -> Result<Vec<Branch>> {
         } else if let Some(n) = f[0].strip_prefix("refs/remotes/") {
             // origin/HEAD points to the default branch, it is not a branch of its own.
             if n.ends_with("/HEAD") {
+                defaults.extend(f[6].strip_prefix("refs/remotes/").map(String::from));
                 continue;
             }
             (n, BranchKind::Remote)
@@ -87,9 +112,12 @@ pub(super) fn parse(out: &str) -> Result<Vec<Branch>> {
             tracking: tracking(f[2], f[3])?,
             is_head: f[4] == "*",
             last_commit_time: f[5].parse().unwrap_or(0),
-            last_commit_subject: f[6].to_string(),
+            last_commit_subject: f[8].to_string(),
+            worktree: (f[4] != "*" && !f[7].is_empty()).then(|| f[7].to_string()),
+            is_default: false,
         });
     }
+    mark_defaults(&mut branches, &defaults);
     Ok(branches)
 }
 

@@ -20,6 +20,8 @@ export interface Branch {
   isHead: boolean;
   time: number;
   subject: string;
+  /** The upstream is this branch's own remote branch: it can be renamed or deleted along. */
+  ownRemote?: boolean;
 }
 
 export interface Commit {
@@ -67,6 +69,8 @@ export interface Snapshot {
   root: string;
   name: string;
   branch: string | null;
+  /** The commit that is checked out. */
+  head?: string | null;
   upstream: string | null;
   ahead: number;
   behind: number;
@@ -126,4 +130,6 @@ export interface KeptFile {
   path: string;
   /** The local copy differs from the version in the repository. */
   changed: boolean;
+  /** The local version is saved by Tak instead of in place, and why. */
+  waiting?: 'operation' | 'nothere' | 'blocked' | null;
 }

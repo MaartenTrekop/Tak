@@ -50,7 +50,13 @@ impl Repo {
                 },
             )?;
         }
-        self.run(&["reset", "--quiet", flag, target])?;
+        let reset = ["reset", "--quiet", flag, target];
+        if mode == ResetMode::Soft {
+            // Touches neither the index nor the files.
+            self.run(&reset)?;
+        } else {
+            self.keeping_local(|| self.run(&reset))?;
+        }
         Ok(())
     }
 
@@ -118,7 +124,7 @@ impl Repo {
             args.extend(["-m", "1"]);
         }
         args.push(rev);
-        self.with_conflicts(&args)
+        self.keeping_local(|| self.with_conflicts(&args))
     }
 
     /// Creates a commit that undoes `rev`.
@@ -130,6 +136,6 @@ impl Repo {
             args.extend(["-m", "1"]);
         }
         args.push(rev);
-        self.with_conflicts(&args)
+        self.keeping_local(|| self.with_conflicts(&args))
     }
 }

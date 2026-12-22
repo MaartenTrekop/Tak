@@ -38,6 +38,8 @@ export interface ConflictData {
   path: string;
   hasOurs: boolean;
   hasTheirs: boolean;
+  /// The versions have different text encodings: only a whole version can be chosen.
+  mixedEncoding?: boolean;
   segments: Segment[];
   /// Null when a side is missing (deleted) or the file is binary.
   threeWay: Part[] | null;
@@ -197,6 +199,22 @@ export class Conflicts extends Versioned<CfState> {
     if (op) return { ours: t('Your branch'), theirs: t('Incoming') };
     return { ours: t('Current'), theirs: t('From the stash') };
   };
+
+  /// Whether the file itself uses Windows line endings; conflict markers do not count.
+  private windowsLines(): boolean {
+    const data = this.raw.data;
+    const text = data?.threeWay
+      ? data.threeWay.flatMap((p) => [...p.ours, ...p.theirs]).join('')
+      : (data?.segments || []).map((s) => (s.text || '') + s.ours + s.theirs).join('');
+    const crlf = (text.match(/\r\n/g) || []).length;
+    return crlf > (text.match(/\n/g) || []).length - crlf;
+  }
+
+  /// A text field turns every line ending into \n. A file with Windows line endings gets
+  /// them back, otherwise editing one line would change the whole file.
+  setText(typed: string): void {
+    this.raw.text = this.windowsLines() ? typed.replace(/\r?\n/g, '\r\n') : typed;
+  }
 
   edit(on: boolean): void {
     if (on) this.raw.text = this.store.conflictView() === 'two' ? this.sideResult() : this.result();

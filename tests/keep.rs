@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use tak::git::{GitError, KeptFile, PullOutcome, Refusal, Repo};
+use tak::git::{GitError, KeptFile, Outcome, PullOutcome, Refusal, Repo, ResetMode, Waiting};
 
 struct Temp {
     dir: PathBuf,
@@ -100,7 +100,8 @@ fn kept_file_never_shows_up_as_a_change() {
         repo.kept_local().unwrap(),
         vec![KeptFile {
             path: "a.txt".into(),
-            changed: true
+            changed: true,
+            waiting: None,
         }]
     );
     // Stage all and commit: the kept file stays out.
@@ -169,4 +170,209 @@ fn switching_branches_keeps_the_local_copy() {
     assert_eq!(read(&me, "a.txt"), "local\n");
     assert_eq!(repo.kept_paths().unwrap(), vec!["a.txt".to_string()]);
     assert_eq!(git(&me, &["branch", "--show-current"]), "other");
+}
+
+const LOCAL: &str = "my local settings\n";
+
+fn waiting(repo: &Repo) -> Vec<(String, Option<Waiting>)> {
+    repo.kept_local()
+        .unwrap()
+        .into_iter()
+        .map(|k| (k.path, k.waiting))
+        .collect()
+}
+
+/// The local version is in place, kept, and no copy is left behind.
+fn assert_in_place(me: &Path, repo: &Repo) {
+    assert_eq!(read(me, "a.txt"), LOCAL);
+    assert_eq!(waiting(repo), [("a.txt".to_string(), None)]);
+    assert!(repo.status().unwrap().is_clean());
+    assert!(repo.kept_copy("a.txt").is_err());
+}
+
+/// On main with an own commit; `other` changes the kept file a.txt.
+fn kept_and_other_branch(name: &str) -> (Temp, PathBuf, Repo) {
+    let t = Temp::new(name);
+    let (me, _) = setup(&t);
+    git(&me, &["switch", "-q", "-c", "other"]);
+    write(&me, "a.txt", "new shared version\n");
+    git(&me, &["commit", "-q", "-am", "other"]);
+    git(&me, &["switch", "-q", "main"]);
+    write(&me, "b.txt", "b\n");
+    git(&me, &["add", "."]);
+    git(&me, &["commit", "-q", "-m", "own"]);
+    write(&me, "a.txt", LOCAL);
+    let repo = Repo::open(&me).unwrap();
+    repo.keep_local("a.txt").unwrap();
+    (t, me, repo)
+}
+
+#[test]
+fn every_operation_keeps_the_local_copy() {
+    let shared = "new shared version";
+    let (_t, me, repo) = kept_and_other_branch("op-merge");
+    assert_eq!(repo.merge("other").unwrap(), Outcome::Done);
+    assert_in_place(&me, &repo);
+    assert_eq!(git(&me, &["show", "HEAD:a.txt"]), shared);
+
+    let (_t, me, repo) = kept_and_other_branch("op-rebase");
+    assert_eq!(repo.rebase("other").unwrap(), Outcome::Done);
+    assert_in_place(&me, &repo);
+
+    let (_t, me, repo) = kept_and_other_branch("op-pick");
+    let other = git(&me, &["rev-parse", "other"]);
+    assert_eq!(repo.cherry_pick(&other).unwrap(), Outcome::Done);
+    assert_in_place(&me, &repo);
+    let picked = git(&me, &["rev-parse", "HEAD"]);
+    assert_eq!(repo.revert(&picked).unwrap(), Outcome::Done);
+    assert_in_place(&me, &repo);
+    assert_eq!(git(&me, &["show", "HEAD:a.txt"]), "one");
+
+    let (_t, me, repo) = kept_and_other_branch("op-create");
+    repo.create_branch("new", "other", true).unwrap();
+    assert_in_place(&me, &repo);
+
+    for mode in [ResetMode::Hard, ResetMode::Mixed] {
+        let (_t, me, repo) = kept_and_other_branch("op-reset");
+        let other = git(&me, &["rev-parse", "other"]);
+        repo.reset(&other, mode).unwrap();
+        assert_eq!(read(&me, "a.txt"), LOCAL);
+        assert_eq!(waiting(&repo), [("a.txt".to_string(), None)]);
+        assert_eq!(git(&me, &["show", "HEAD:a.txt"]), shared);
+    }
+}
+
+#[test]
+fn a_file_moved_upstream_leaves_the_local_version_parked() {
+    let t = Temp::new("moved");
+    let (me, colleague) = setup(&t);
+    std::fs::create_dir_all(colleague.join("cfg")).unwrap();
+    commit_and_push(&colleague, "cfg/dev.json", "shared\n", "settings");
+    let repo = Repo::open(&me).unwrap();
+    repo.pull().unwrap();
+    git(&me, &["branch", "before"]);
+    write(&me, "cfg/dev.json", LOCAL);
+    repo.keep_local("cfg/dev.json").unwrap();
+    git(&colleague, &["mv", "cfg/dev.json", "dev.json"]);
+    git(&colleague, &["commit", "-q", "-m", "move"]);
+    git(&colleague, &["push", "-q"]);
+
+    repo.pull().unwrap();
+    // Not written back: as a new file "stage all" would commit it.
+    assert!(!me.join("cfg/dev.json").exists());
+    assert!(repo.status().unwrap().is_clean());
+    assert_eq!(
+        waiting(&repo),
+        [("cfg/dev.json".to_string(), Some(Waiting::NotHere))]
+    );
+    let copy = repo.kept_copy("cfg/dev.json").unwrap();
+    assert_eq!(std::fs::read_to_string(&copy).unwrap(), LOCAL);
+
+    // On a branch that still has the file it comes back by itself.
+    repo.switch("before").unwrap();
+    assert_eq!(read(&me, "cfg/dev.json"), LOCAL);
+    assert_eq!(waiting(&repo), [("cfg/dev.json".to_string(), None)]);
+    assert!(!copy.exists());
+
+    // Going away again and throwing the copy away.
+    repo.switch("main").unwrap();
+    repo.drop_kept_copy("cfg/dev.json").unwrap();
+    assert!(waiting(&repo).is_empty());
+}
+
+/// Both sides change a.txt, which is also kept local; then pull.
+fn conflict_in_kept(name: &str) -> (Temp, PathBuf, Repo) {
+    let t = Temp::new(name);
+    let (me, colleague) = setup(&t);
+    commit_and_push(&colleague, "a.txt", "theirs\n", "theirs");
+    write(&me, "a.txt", "mine\n");
+    git(&me, &["commit", "-q", "-am", "mine"]);
+    write(&me, "a.txt", LOCAL);
+    let repo = Repo::open(&me).unwrap();
+    repo.keep_local("a.txt").unwrap();
+    assert_eq!(
+        repo.pull().unwrap(),
+        PullOutcome::Conflicts(vec!["a.txt".into()])
+    );
+    (t, me, repo)
+}
+
+#[test]
+fn a_conflict_in_a_kept_file_never_mixes_with_the_local_version() {
+    let (_t, me, repo) = conflict_in_kept("conflict");
+    assert!(read(&me, "a.txt").contains("<<<<<<<"), "the real conflict");
+    assert_eq!(
+        waiting(&repo),
+        [("a.txt".to_string(), Some(Waiting::Operation))]
+    );
+    // A refresh in the meantime changes nothing.
+    repo.restore_kept().unwrap();
+    assert!(read(&me, "a.txt").contains("<<<<<<<"));
+
+    repo.resolve_text("a.txt", "mine\ntheirs\n").unwrap();
+    assert_eq!(repo.continue_operation().unwrap(), Outcome::Done);
+    assert_eq!(git(&me, &["show", "HEAD:a.txt"]), "mine\ntheirs");
+    assert_in_place(&me, &repo);
+}
+
+#[test]
+fn the_local_version_comes_back_after_abort_or_the_terminal() {
+    let (_t, me, repo) = conflict_in_kept("abort");
+    repo.abort_operation().unwrap();
+    assert_in_place(&me, &repo);
+
+    let (_t, me, repo) = conflict_in_kept("terminal");
+    write(&me, "a.txt", "resolved\n");
+    git(&me, &["add", "a.txt"]);
+    git(&me, &["commit", "-q", "--no-edit"]);
+    repo.restore_kept().unwrap();
+    assert_in_place(&me, &repo);
+    assert_eq!(git(&me, &["show", "HEAD:a.txt"]), "resolved");
+}
+
+/// As if Tak stopped halfway: the copy is saved, the file is back to the shared version.
+#[test]
+fn a_copy_left_by_a_crash_is_put_back_but_never_over_new_work() {
+    let t = Temp::new("crash");
+    let (me, _) = setup(&t);
+    let repo = Repo::open(&me).unwrap();
+    let files = me.join(".git/tak-kept/files");
+    std::fs::create_dir_all(&files).unwrap();
+    std::fs::write(files.join("a.txt"), LOCAL).unwrap();
+    write(&me, "a.txt", "work since then\n");
+    repo.restore_kept().unwrap();
+    assert_eq!(read(&me, "a.txt"), "work since then\n");
+    assert_eq!(
+        waiting(&repo),
+        [("a.txt".to_string(), Some(Waiting::Blocked))]
+    );
+    git(&me, &["checkout", "-q", "--", "a.txt"]);
+    repo.restore_kept().unwrap();
+    assert_in_place(&me, &repo);
+}
+
+#[test]
+fn a_kept_file_that_was_deleted_here_stays_deleted() {
+    let (_t, me, repo) = kept_and_other_branch("deleted");
+    std::fs::remove_file(me.join("a.txt")).unwrap();
+    repo.merge("other").unwrap();
+    assert!(!me.join("a.txt").exists());
+    assert_eq!(waiting(&repo), [("a.txt".to_string(), None)]);
+    assert!(repo.status().unwrap().is_clean());
+}
+
+/// The copy cannot be written: nothing may change then.
+#[test]
+fn without_a_copy_nothing_changes() {
+    let (_t, me, repo) = kept_and_other_branch("no-copy");
+    // A file where the folder for the copies has to be.
+    write(&me, ".git/tak-kept", "in the way");
+    let head = git(&me, &["rev-parse", "HEAD"]);
+    assert_eq!(
+        refused(repo.merge("other")),
+        Refusal::KeepCopy("a.txt".into())
+    );
+    assert_eq!(git(&me, &["rev-parse", "HEAD"]), head);
+    assert_eq!(read(&me, "a.txt"), LOCAL);
+    assert_eq!(repo.kept_paths().unwrap(), ["a.txt"]);
 }

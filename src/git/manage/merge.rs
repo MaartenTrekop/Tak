@@ -49,13 +49,15 @@ impl Repo {
     pub fn merge(&self, other: &str) -> Result<Outcome> {
         self.check_branch_ref(other)?;
         self.no_operation()?;
-        self.with_conflicts(&["-c", "core.editor=true", "merge", "--no-edit", other])
+        self.keeping_local(|| {
+            self.with_conflicts(&["-c", "core.editor=true", "merge", "--no-edit", other])
+        })
     }
 
     pub fn rebase(&self, onto: &str) -> Result<Outcome> {
         self.check_branch_ref(onto)?;
         self.no_operation()?;
-        self.with_conflicts(&["-c", "core.editor=true", "rebase", onto])
+        self.keeping_local(|| self.with_conflicts(&["-c", "core.editor=true", "rebase", onto]))
     }
 
     pub(in crate::git) fn git_dir(&self) -> Result<std::path::PathBuf> {
@@ -140,7 +142,7 @@ impl Repo {
             OperationKind::CherryPick => "cherry-pick",
             OperationKind::Revert => "revert",
         };
-        self.with_conflicts(&["-c", "core.editor=true", verb, "--continue"])
+        self.keeping_local(|| self.with_conflicts(&["-c", "core.editor=true", verb, "--continue"]))
     }
 
     /// Aborts the action in progress; afterwards everything is as it was before.
@@ -154,7 +156,7 @@ impl Repo {
             OperationKind::CherryPick => "cherry-pick",
             OperationKind::Revert => "revert",
         };
-        self.run(&[verb, "--abort"])?;
+        self.keeping_local(|| self.run(&[verb, "--abort"]))?;
         Ok(())
     }
 }

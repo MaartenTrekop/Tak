@@ -8,6 +8,7 @@ mod branches;
 mod cleanup;
 mod clone;
 mod diff;
+mod encoding;
 mod error;
 pub mod graph;
 mod inspect;
@@ -30,11 +31,11 @@ pub use diff::{DiffLine, FileDiff, LineKind};
 pub use inspect::{
     Blame, BlameCommit, BlameLine, CommitDetails, FileChange, FileCommit, FileStatus, SearchField,
 };
-pub use keep::KeptFile;
+pub use keep::{KeptFile, Waiting};
 pub use log::Commit;
 pub use manage::{
-    ConflictFile, ConflictSegment, DeleteCheck, MergeCheck, Operation, OperationKind, Origin,
-    Outcome, PushState, RemoveCheck, ResetCheck, ResetMode, Side, StashEntry, StashScope,
+    ConflictFile, ConflictSegment, DeleteCheck, LastCommit, MergeCheck, Operation, OperationKind,
+    Origin, Outcome, PushState, RemoveCheck, ResetCheck, ResetMode, Side, StashEntry, StashScope,
     ThreeWayPart,
 };
 pub use refs::TrialMerge;
@@ -46,8 +47,8 @@ use std::path::{Path, PathBuf};
 use clone::clone_url_allowed;
 pub use clone::{clone, clone_with_env};
 pub use error::{GitError, Refusal, Result};
-use run::run_in;
 pub(crate) use run::{absent_on, run_env_input, run_input, run_plain};
+use run::{run_bytes_in, run_in};
 
 /// An opened repository. Only keeps the path; every call reads the current state.
 #[derive(Debug, Clone)]
@@ -96,7 +97,12 @@ impl Repo {
             "refs/heads",
             "refs/remotes",
         ])?;
-        branches::parse(&out)
+        let mut branches = branches::parse(&out)?;
+        // A worktree whose folder is gone no longer has anything checked out.
+        for b in &mut branches {
+            b.worktree.take_if(|w| !Path::new(w).is_dir());
+        }
+        Ok(branches)
     }
 
     /// The last `limit` commits across all branches, newest first.
@@ -201,5 +207,9 @@ impl Repo {
 
     pub(crate) fn run(&self, args: &[&str]) -> Result<String> {
         run_in(&self.root, args)
+    }
+
+    pub(crate) fn run_bytes(&self, args: &[&str]) -> Result<Vec<u8>> {
+        run_bytes_in(&self.root, args)
     }
 }

@@ -332,7 +332,7 @@ pub struct Step {
     pub code: &'static str,
     /// Number of commits involved.
     pub count: u32,
-    /// The conflicting files in case of a conflict.
+    /// The conflicting files in case of a conflict; for `in_worktree` that other folder.
     pub files: Vec<String>,
     /// Something actually changed.
     pub changed: bool,
@@ -356,6 +356,16 @@ fn move_branch(repo: &Repo, branch: &Branch, new: &str, reason: &str) -> Result<
     Ok(repo.move_branch(&branch.name, new, &branch.tip, reason)?)
 }
 
+/// A branch that another worktree has checked out stays as it is: moving it would leave
+/// that folder with the old files, which then look like changes that undo the update.
+fn in_worktree(branch: &Branch) -> Option<Step> {
+    branch.worktree.as_ref().map(|folder| Step {
+        files: vec![folder.clone()],
+        blocked: true,
+        ..step(&branch.name, "in_worktree")
+    })
+}
+
 fn fast_forward(
     repo: &Repo,
     branch: &Branch,
@@ -363,6 +373,9 @@ fn fast_forward(
     behind: u32,
     apply: bool,
 ) -> Result<Step> {
+    if let Some(s) = in_worktree(branch) {
+        return Ok(s);
+    }
     if !apply {
         return Ok(Step {
             count: behind,
@@ -437,6 +450,10 @@ fn run_merge_base(repo: &Repo, branches: &[&Branch], base: &str, apply: bool) ->
             steps.push(fast_forward(repo, branch, base, behind, apply)?);
             continue;
         }
+        if let Some(s) = in_worktree(branch) {
+            steps.push(s);
+            continue;
+        }
         // Trial merge in memory: does not touch the branch or the working tree.
         let tree = match repo.trial_merge(name, base)? {
             TrialMerge::Clean { tree } => tree,
@@ -499,6 +516,8 @@ fn run_delete_merged(
         }
         if !repo.is_ancestor(name, base)? {
             steps.push(step(name, "not_merged"));
+        } else if let Some(s) = in_worktree(branch) {
+            steps.push(s);
         } else if !apply {
             steps.push(step(name, "would_delete"));
         } else {

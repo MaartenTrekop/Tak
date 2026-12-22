@@ -1,5 +1,7 @@
 //! Viewing and resolving conflicts.
 
+use crate::git::encoding::Encoding;
+
 use super::*;
 
 impl Repo {
@@ -15,43 +17,55 @@ impl Repo {
                 .any(|l| l.split_whitespace().nth(2) == Some(n))
         };
         let (has_ours, has_theirs) = (has("2"), has("3"));
+        let versions = self.stage_versions(path, [has("1"), has_ours, has_theirs])?;
+        let encoding = Encoding::of(&present(&versions));
         let bytes = std::fs::read(self.root().join(path)).unwrap_or_default();
-        let segments = if bytes.iter().take(8000).any(|b| *b == 0) {
-            Vec::new()
-        } else {
-            parse_conflicts(&String::from_utf8_lossy(&bytes))
+        let segments = match encoding {
+            Some(e) if !bytes.iter().take(8000).any(|b| *b == 0) => {
+                parse_conflicts(&e.decode(&bytes))
+            }
+            _ => Vec::new(),
         };
         let has_conflict = segments
             .iter()
             .any(|s| matches!(s, ConflictSegment::Conflict { .. }));
-        let three_way = if has_ours && has_theirs {
-            self.three_way(path, has("1"))?
-        } else {
-            None
+        let three_way = match encoding {
+            Some(e) if has_ours && has_theirs => aligned(&versions, e),
+            _ => None,
         };
+        let binary = present(&versions).iter().any(|v| v.contains(&0));
         Ok(ConflictFile {
             path: path.to_string(),
             segments: if has_conflict { segments } else { Vec::new() },
             three_way,
             has_ours,
             has_theirs,
+            mixed_encoding: encoding.is_none() && !binary,
         })
     }
 
-    /// The three versions from the index (stage 1 base, 2 ours, 3 theirs) lined up.
-    /// Without a base (added on both sides) the base is empty. `None` for binary files.
-    fn three_way(&self, path: &str, has_base: bool) -> Result<Option<Vec<ThreeWayPart>>> {
-        let stage = |n: u8| self.run(&["show", &format!(":{n}:{path}")]);
-        let base = if has_base { stage(1)? } else { String::new() };
-        let (ours, theirs) = (stage(2)?, stage(3)?);
-        if [&base, &ours, &theirs].iter().any(|t| t.contains('\0')) {
-            return Ok(None);
+    /// The versions in the index: base (stage 1), ours (2) and theirs (3), as bytes.
+    fn stage_versions(&self, path: &str, has: [bool; 3]) -> Result<[Option<Vec<u8>>; 3]> {
+        let mut versions = [None, None, None];
+        for (i, version) in versions.iter_mut().enumerate() {
+            if has[i] {
+                *version = Some(self.run_bytes(&["show", &format!(":{}:{path}", i + 1)])?);
+            }
         }
-        Ok(Some(three_way(
-            &lines(&base),
-            &lines(&ours),
-            &lines(&theirs),
-        )))
+        Ok(versions)
+    }
+
+    /// The encoding to write the resolved file in: that of the versions in conflict.
+    fn conflict_encoding(&self, path: &str) -> Result<Encoding> {
+        let stages = self.run(&["--literal-pathspecs", "ls-files", "--unmerged", "--", path])?;
+        let has = ["1", "2", "3"].map(|n| {
+            stages
+                .lines()
+                .any(|l| l.split_whitespace().nth(2) == Some(n))
+        });
+        let versions = self.stage_versions(path, has)?;
+        Encoding::of(&present(&versions))
+            .ok_or_else(|| refused(Refusal::Encoding(path.to_string())))
     }
 
     /// Resolves every conflict block with the chosen side, writes the file and marks it as resolved.
@@ -86,10 +100,15 @@ impl Repo {
         self.resolve_text(path, &out)
     }
 
-    /// Writes the resolved content and marks the file as resolved.
+    /// Writes the resolved content, in the encoding the file already has, and marks the
+    /// file as resolved.
     pub fn resolve_text(&self, path: &str, content: &str) -> Result<()> {
         check_path(path)?;
-        std::fs::write(self.root().join(path), content).map_err(GitError::Spawn)?;
+        let bytes = self
+            .conflict_encoding(path)?
+            .encode(content)
+            .ok_or_else(|| refused(Refusal::Encoding(path.to_string())))?;
+        std::fs::write(self.root().join(path), bytes).map_err(GitError::Spawn)?;
         self.run(&["--literal-pathspecs", "add", "--", path])?;
         Ok(())
     }
@@ -111,6 +130,22 @@ impl Repo {
         }
         Ok(())
     }
+}
+
+fn present(versions: &[Option<Vec<u8>>; 3]) -> Vec<&[u8]> {
+    versions.iter().flatten().map(Vec::as_slice).collect()
+}
+
+/// The three versions lined up. Without a base (added on both sides) the base is empty.
+/// `None` for binary files.
+fn aligned(versions: &[Option<Vec<u8>>; 3], encoding: Encoding) -> Option<Vec<ThreeWayPart>> {
+    if present(versions).iter().any(|v| v.contains(&0)) {
+        return None;
+    }
+    let [base, ours, theirs] = versions
+        .each_ref()
+        .map(|v| lines(&encoding.decode(v.as_deref().unwrap_or_default())));
+    Some(three_way(&base, &ours, &theirs))
 }
 
 fn lines(text: &str) -> Vec<String> {

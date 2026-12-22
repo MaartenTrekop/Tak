@@ -141,8 +141,9 @@ export class Manage {
     d.open(t('Rename branch'), (f) => ({
       body: [
         { k: 'text', label: t('New name'), key: 'name', mono: true, noSpaces: true, suggest: this.folderSuggestion },
-        b.upstream ? { k: 'tick', label: t('Rename it on the remote too'), key: 'remote',
-          hint: t('Pushes the new name, deletes {upstream} and sets the upstream. Others who have the old name checked out need to fetch again.', { upstream: b.upstream }) } : null,
+        b.ownRemote ? { k: 'tick', label: t('Rename it on the remote too'), key: 'remote',
+          hint: t('Pushes the new name, deletes {upstream} and sets the upstream. Others who have the old name checked out need to fetch again.', { upstream: b.upstream! }) }
+          : b.upstream ? d.p(t('{upstream} stays as it is. The next push puts the branch on the remote under its new name.', { upstream: b.upstream }), 'small muted') : null,
       ],
       buttons: [
         d.button(t('Rename'), async () => {
@@ -156,7 +157,7 @@ export class Manage {
         }, 'primary', !String(f['name']).trim() || String(f['name']).trim() === b.name),
         d.cancel(),
       ],
-    }), { name: b.name, remote: !!b.upstream });
+    }), { name: b.name, remote: !!b.ownRemote });
   }
 
   async deleteBranch(b: Branch): Promise<void> {
@@ -336,10 +337,12 @@ export class Manage {
         items.push(['ok', t(n === 1 ? '1 new commit from {other}' : '{n} new commits from {other}', { n, other: from })]);
         items.push(['ok', t('No conflicts expected')]);
         items.push(['ok', t('A merge commit is added to {name}', { name: target })]);
+      } else if (c.code === 'in_worktree') {
+        items.push(['bad', t('{name} is open in another folder', { name: target }), c.files.join(', ') + ' — ' + t('update it there.')]);
       } else if (c.code === 'conflict') {
         items.push(['warn', t(c.files.length === 1 ? 'A conflict is expected in 1 file' : 'Conflicts are expected in {n} files', { n: c.files.length }), c.files.join(', ')]);
       }
-      if (c && !c.error && c.code !== 'conflict' && !isCurrent) items.push(['ok', t('{name} is not checked out; your working tree stays as it is', { name: target })]);
+      if (c && !c.error && c.code !== 'conflict' && c.code !== 'in_worktree' && !isCurrent) items.push(['ok', t('{name} is not checked out; your working tree stays as it is', { name: target })]);
       const ready = !!c && !c.error && (c.code === 'would_fast_forward' || c.code === 'would_merge');
       return {
         body: [
@@ -376,6 +379,7 @@ export class Manage {
     else if (s.code === 'merged') this.ui.note(t('{other} is merged into {cur}.', { cur: target, other: source }), 'ok');
     else if (s.code === 'up_to_date') this.ui.note(t('{name} already has everything from {other}', { name: target, other: source }), 'ok');
     else if (s.code === 'dirty_worktree') this.ui.note(t('Nothing changed: {name} is checked out and has local changes. Commit or stash them first.', { name: target }), 'error');
+    else if (s.code === 'in_worktree') this.ui.note(t('Nothing changed: {name} is open in {folder}. Update it there.', { name: target, folder: s.files.join(', ') }), 'error');
     else if (s.code === 'conflict') this.ui.note(t('Nothing changed: conflicts are expected in {files}.', { files: s.files.join(', ') }), 'error');
   }
 
@@ -615,6 +619,28 @@ export class Manage {
     });
   }
 
+  /// Shows the saved local version of a kept file in the file manager.
+  showKeptCopy(file: string): Promise<void> {
+    return this.ui.act(this.t('Opening'), () => this.tauri.invoke('kept_copy_show', { path: this.store.repo(), file }));
+  }
+
+  dropKeptCopy(file: string): void {
+    const t = this.t;
+    const d = this.dialogs;
+    d.open(t('Throw away'), () => ({
+      body: [d.p(t('Your local version of {path} is thrown away. This cannot be undone.', { path: file }))],
+      buttons: [
+        d.button(t('Throw away'), async () => {
+          await d.run(t('Throwing away'), async () => {
+            await this.tauri.invoke('kept_copy_drop', { path: this.store.repo(), file });
+            await this.refresh();
+          });
+        }, 'danger'),
+        d.cancel(),
+      ],
+    }));
+  }
+
   stashDrop(s: Stash): void {
     const t = this.t;
     const d = this.dialogs;
@@ -639,11 +665,15 @@ export class Manage {
     if (!this.store.snap()) return;
     const t = this.t;
     const d = this.dialogs;
-    let ps: { needsForce: boolean; overwritten: CommitRef[]; expected: string };
+    let ps: { needsForce: boolean; overwritten: CommitRef[]; expected: string; upstream?: string | null; publishAs?: string | null };
     try {
       ps = await this.tauri.invoke('push_state', { path: this.store.repo() });
     } catch (e) {
       this.ui.note(this.i18n.noticeText(e), 'error');
+      return;
+    }
+    if (ps.publishAs) {
+      this.publishDialog(ps.upstream!, ps.publishAs);
       return;
     }
     if (!ps.needsForce) {
@@ -652,9 +682,9 @@ export class Manage {
     }
     d.open(t('Force push'), () => ({
       body: [
-        d.p(t('{branch} and its remote have gone apart, for example after an amend, rebase or reset. A normal push is not possible.', { branch: this.currentBranch() })),
+        d.p(t('{branch} and {upstream} have gone apart, for example after an amend, rebase or reset. A normal push is not possible.', { branch: this.currentBranch(), upstream: ps.upstream || t('its remote') })),
         { k: 'checks', items: [
-          ['warn', t(ps.overwritten.length === 1 ? '1 commit on the remote will be replaced' : '{n} commits on the remote will be replaced', { n: ps.overwritten.length }), t('They disappear from the remote branch.'), ps.overwritten],
+          ['warn', t(ps.overwritten.length === 1 ? '1 commit on {upstream} will be replaced' : '{n} commits on {upstream} will be replaced', { n: ps.overwritten.length, upstream: ps.upstream || t('the remote') }), t('They disappear from the remote branch.'), ps.overwritten],
           ['ok', t('Safe against other people’s work'), t('Tak pushes with a lease: if someone else pushed in the meantime, nothing is overwritten and you get a message.')],
         ] },
       ],
@@ -666,6 +696,35 @@ export class Manage {
           });
           if (ok) this.ui.note(t('Pushed with force.'), 'ok');
         }, 'danger'),
+        d.cancel(),
+      ],
+    }));
+  }
+
+  /// The branch follows a remote branch with another name, for example origin/main after
+  /// `git switch -c topic origin/main`, or its old name after a rename. Tak never pushes
+  /// there, but offers to publish the branch under its own name.
+  private publishDialog(upstream: string, publishAs: string): void {
+    const t = this.t;
+    const d = this.dialogs;
+    const branch = this.currentBranch();
+    d.open(t('Push under its own name'), () => ({
+      body: [
+        d.p(t('{branch} follows {upstream}, which has another name. Tak does not push there, so your commits cannot end up on the wrong branch.', { branch, upstream })),
+        { k: 'checks', items: [
+          ['ok', t('Pushes to {name}', { name: publishAs }), t('From now on that is the upstream of this branch.')],
+          ['ok', t('{upstream} stays as it is', { upstream })],
+        ] },
+      ],
+      buttons: [
+        d.button(t('Push as {name}', { name: publishAs }), async () => {
+          let to = publishAs;
+          const ok = await d.run(t('Pushing'), async () => {
+            to = await this.tauri.invoke('branch_publish', { path: this.store.repo(), name: branch });
+            await this.refresh();
+          });
+          if (ok) this.ui.note(t('Pushed. The upstream is now {upstream}.', { upstream: to }), 'ok');
+        }, 'primary'),
         d.cancel(),
       ],
     }));

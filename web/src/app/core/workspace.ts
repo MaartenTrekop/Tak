@@ -55,6 +55,10 @@ export class Workspace {
   applySnapshot(snap: Snapshot): void {
     const s = this.store;
     s.snap.set(snap);
+    // Amending belongs to one commit. After switching branches, a pull or a commit in the
+    // terminal another one is checked out: then it would rewrite the wrong commit.
+    const amend = s.amend();
+    if (amend && !amend.loading && snap.head && amend.id !== snap.head) this.stopAmend();
     const names = snap.branches.map((b) => b.name);
     const selected = s.selected();
     if (!selected || !names.includes(selected)) s.selected.set(snap.branch);
@@ -62,6 +66,23 @@ export class Workspace {
     const file = s.file();
     if (!file || !paths.includes(file)) s.file.set(paths[0] || null);
     this.preview().load();
+  }
+
+  /// Turns amend off. The message of the old commit goes too, unless it was changed.
+  private stopAmend(): void {
+    const s = this.store;
+    const amend = s.amend();
+    s.amend.set(null);
+    if (amend && s.commitMsg() === amend.message) s.commitMsg.set('');
+  }
+
+  /// The commit message in progress belongs to the repository it was typed for.
+  private readonly drafts = new Map<string, string>();
+
+  private swapDraft(from: string | null, to: string | null): void {
+    this.stopAmend();
+    if (from) this.drafts.set(from, this.store.commitMsg());
+    this.store.commitMsg.set((to && this.drafts.get(to)) || '');
   }
 
   async refresh(): Promise<void> {
@@ -108,6 +129,7 @@ export class Workspace {
         this.wsForgetElsewhere(snap.root);
       }
       if (s.repo() !== snap.root) {
+        this.swapDraft(s.repo(), snap.root);
         this.terminals().closeAll();
         s.results.set(this.prefs.get(`tak.results.${snap.root}`, {}));
         s.ruleSel.set(null);
@@ -244,6 +266,7 @@ export class Workspace {
     this.prefs.set('tak.account', id);
     const w = this.wsLoad(id);
     s.recent.set(w.recent);
+    this.swapDraft(s.repo(), null);
     s.repo.set(null);
     s.snap.set(null);
     s.page.set('history');

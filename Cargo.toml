@@ -1,6 +1,6 @@
 [package]
 name = "tak"
-version = "4.9.0"
+version = "4.9.1"
 edition = "2021"
 description = "Git client: a layer on top of the git CLI"
 
@@ -20,6 +20,8 @@ serde_json = { version = "1", optional = true }
 yaml-rust2 = { version = "0.13", optional = true }
 # Line diffs for the three-way view of a conflict.
 similar = "2"
+# Files in Windows-1252, read and written back without loss.
+encoding_rs = "0.8"
 
 # The command line and library live in the root; the program with a window in app/.
 # `cargo test` and `cargo build` in the root only build the library and the command line,

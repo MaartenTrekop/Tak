@@ -11,6 +11,8 @@ export const FEATURES: Feature[] = ['terminal', 'pipelines', 'pulls', 'rules', '
 export const FEATURE_PAGES: Partial<Record<Feature, Page>> = { terminal: 'terminal', pipelines: 'pipelines', pulls: 'pulls', rules: 'rules' };
 
 export interface Amend {
+  /** The commit that will be amended; only as long as that one is checked out. */
+  id: string;
   message: string;
   pushed: boolean;
   loading: boolean;

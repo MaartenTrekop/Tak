@@ -85,6 +85,18 @@ pub enum Refusal {
     BadPlan,
     /// There are local changes; commit or stash them first.
     LocalChanges,
+    /// The upstream has another name than the branch, for example `feature/x` that tracks
+    /// `origin/main`. Tak does not change such a remote branch.
+    OtherUpstream(String),
+    /// The default branch of a remote is not renamed or deleted along with a local branch.
+    DefaultBranch(String),
+    /// The last commit is not the one the user chose to amend.
+    AmendMoved,
+    /// The versions of this file have different text encodings, or the text contains a
+    /// character that the encoding of the file does not have.
+    Encoding(String),
+    /// A copy of this kept file could not be saved, so nothing was changed.
+    KeepCopy(String),
 }
 
 impl Refusal {
@@ -105,7 +117,11 @@ impl Refusal {
             | Refusal::BadRemoteName(value)
             | Refusal::RemoteExists(value)
             | Refusal::UnknownRemote(value)
-            | Refusal::PartialNotPossible(value) => Some(value.clone()),
+            | Refusal::PartialNotPossible(value)
+            | Refusal::OtherUpstream(value)
+            | Refusal::DefaultBranch(value)
+            | Refusal::Encoding(value)
+            | Refusal::KeepCopy(value) => Some(value.clone()),
             Refusal::NoRemote
             | Refusal::DetachedHead
             | Refusal::NoUpstream
@@ -125,7 +141,8 @@ impl Refusal {
             | Refusal::RootCommit
             | Refusal::PlanStale
             | Refusal::BadPlan
-            | Refusal::LocalChanges => None,
+            | Refusal::LocalChanges
+            | Refusal::AmendMoved => None,
         }
     }
 
@@ -165,6 +182,11 @@ impl Refusal {
             Refusal::PlanStale => "plan_stale",
             Refusal::BadPlan => "bad_plan",
             Refusal::LocalChanges => "local_changes",
+            Refusal::OtherUpstream(_) => "other_upstream",
+            Refusal::DefaultBranch(_) => "default_branch",
+            Refusal::AmendMoved => "amend_moved",
+            Refusal::Encoding(_) => "encoding",
+            Refusal::KeepCopy(_) => "keep_copy",
         }
     }
 }
@@ -230,6 +252,26 @@ impl fmt::Display for Refusal {
             Refusal::LocalChanges => {
                 write!(f, "there are local changes; commit or stash them first")
             }
+            Refusal::OtherUpstream(up) => write!(
+                f,
+                "the upstream {up} has another name than this branch, so Tak does not change it; publish the branch under its own name first"
+            ),
+            Refusal::DefaultBranch(up) => write!(
+                f,
+                "{up} is the default branch of the remote; Tak does not rename or delete it along with a local branch"
+            ),
+            Refusal::AmendMoved => write!(
+                f,
+                "the last commit is no longer the one you chose to amend; look again"
+            ),
+            Refusal::Encoding(p) => write!(
+                f,
+                "the text of {p} does not fit one encoding; take the whole file from one side"
+            ),
+            Refusal::KeepCopy(p) => write!(
+                f,
+                "no copy could be saved of {p}, which you keep local, so nothing was changed"
+            ),
         }
     }
 }

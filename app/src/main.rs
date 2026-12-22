@@ -272,6 +272,8 @@ fn main() {
             manage::stash_drop,
             manage::keep_local,
             manage::stop_keeping_local,
+            manage::kept_copy_show,
+            manage::kept_copy_drop,
             manage::discard,
             manage::discard_all,
             manage::diff_view,

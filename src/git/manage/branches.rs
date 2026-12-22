@@ -38,17 +38,25 @@ impl Repo {
         }
         self.run(&["branch", "--no-track", name, start])?;
         if checkout {
-            self.run(&["switch", "--quiet", name])?;
+            self.keeping_local(|| self.run(&["switch", "--quiet", name]))?;
         }
         Ok(())
     }
 
-    /// Publishes a local branch to the remote and sets the upstream.
+    /// Publishes a local branch under its own name and sets the upstream. Goes to the
+    /// remote it already follows, otherwise to `origin`.
     pub fn publish_branch(&self, name: &str) -> Result<String> {
         check_branch_name(self, name)?;
-        let remote = self.default_remote_name()?;
+        let remote = self.publish_remote(name)?;
         self.run(&["push", "--quiet", "--set-upstream", &remote, name])?;
         Ok(format!("{remote}/{name}"))
+    }
+
+    pub(super) fn publish_remote(&self, branch: &str) -> Result<String> {
+        match self.upstream_parts(branch) {
+            Some((remote, _)) if remote != "." && self.remote_exists(&remote)? => Ok(remote),
+            _ => self.default_remote_name(),
+        }
     }
 
     pub(super) fn default_remote_name(&self) -> Result<String> {
@@ -62,7 +70,8 @@ impl Repo {
     }
 
     /// Renames a local branch. With `on_remote` the remote gets the new name too:
-    /// the new name is pushed, the old one deleted and the upstream updated.
+    /// the new name is pushed, the old one deleted and the upstream updated. That is only
+    /// possible for the branch's own remote branch, never for another one it follows.
     pub fn rename_branch(&self, old: &str, new: &str, on_remote: bool) -> Result<()> {
         if !self.local_branch_exists(old)? {
             return Err(refused(Refusal::UnknownBranch(old.to_string())));
@@ -71,9 +80,12 @@ impl Repo {
         if self.local_branch_exists(new)? {
             return Err(refused(Refusal::BranchExists(new.to_string())));
         }
-        let upstream = self.upstream_parts(old);
+        let upstream = match on_remote {
+            true => Some(self.check_own_upstream(old)?),
+            false => None,
+        };
         self.run(&["branch", "--move", old, new])?;
-        if let (true, Some((remote, remote_name))) = (on_remote, upstream) {
+        if let Some((remote, remote_name)) = upstream {
             self.run(&["push", "--quiet", "--set-upstream", &remote, new])?;
             self.run(&["push", "--quiet", &remote, "--delete", &remote_name])?;
         }
@@ -92,21 +104,27 @@ impl Repo {
         Ok(DeleteCheck {
             only_here,
             is_current: self.status()?.branch.as_deref() == Some(name),
-            upstream: self.upstream_of(name),
+            upstream: self
+                .check_own_upstream(name)
+                .ok()
+                .map(|(remote, name)| format!("{remote}/{name}")),
         })
     }
 
     /// Deletes a local branch and returns the commit it pointed to, so it
-    /// can be restored. With `on_remote` also the upstream on the remote.
+    /// can be restored. With `on_remote` also its own branch on the remote.
     pub fn delete_branch(&self, name: &str, on_remote: bool) -> Result<String> {
         let check = self.delete_check(name)?;
         if check.is_current {
             return Err(refused(Refusal::CurrentBranch(name.to_string())));
         }
         let tip = self.run(&["rev-parse", &format!("refs/heads/{name}")])?;
-        let upstream = self.upstream_parts(name);
+        let upstream = match on_remote {
+            true => Some(self.check_own_upstream(name)?),
+            false => None,
+        };
         self.run(&["branch", "--delete", "--force", name])?;
-        if let (true, Some((remote, remote_name))) = (on_remote, upstream) {
+        if let Some((remote, remote_name)) = upstream {
             self.run(&["push", "--quiet", &remote, "--delete", &remote_name])?;
         }
         Ok(tip.trim().to_string())

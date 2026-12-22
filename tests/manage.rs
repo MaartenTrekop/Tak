@@ -239,13 +239,18 @@ fn amend_and_force_push_with_lease() {
     let (remote, work, repo) = with_remote(&temp, "w");
     commit(&work, "a.txt", "two\n", "second");
     git(&work, &["push", "-q"]);
-    let (message, pushed) = repo.last_commit().unwrap();
-    assert_eq!((message.as_str(), pushed), ("second", true));
+    let last = repo.last_commit().unwrap();
+    assert_eq!((last.message.as_str(), last.pushed), ("second", true));
 
     // Amend of a pushed commit: afterwards local and remote diverge.
     write(&work, "c.txt", "c\n");
     repo.stage(&["c.txt"]).unwrap();
-    repo.amend("second, improved").unwrap();
+    assert_eq!(
+        refused(repo.amend("x", &"a".repeat(40)).unwrap_err()),
+        "amend_moved",
+        "only the commit the user saw"
+    );
+    repo.amend("second, improved", &last.id).unwrap();
     let state = repo.push_state().unwrap();
     assert!(state.needs_force);
     assert_eq!(
@@ -286,7 +291,10 @@ fn amend_and_force_push_with_lease() {
         "second, improved"
     );
     assert!(!repo.push_state().unwrap().needs_force);
-    assert_eq!(refused(repo.amend("  ").unwrap_err()), "empty_message");
+    assert_eq!(
+        refused(repo.amend("  ", &last.id).unwrap_err()),
+        "empty_message"
+    );
 }
 
 #[test]
@@ -662,4 +670,177 @@ fn stash_only_staged_changes() {
     assert_eq!(changes.len(), 1);
     assert_eq!(changes[0].path, "b.txt");
     assert_eq!(repo.stashes().unwrap().len(), 1);
+}
+
+/// A branch made with `git switch -c feature/x origin/main` follows origin/main.
+#[test]
+fn never_touches_a_remote_branch_with_another_name() {
+    let temp = Temp::new("other-upstream");
+    let (remote, work, repo) = with_remote(&temp, "w");
+    git(&remote, &["config", "receive.denyDeleteCurrent", "ignore"]);
+    git(&work, &["switch", "-q", "-c", "feature/x", "origin/main"]);
+    commit(&work, "x.txt", "x\n", "my feature");
+    // Main moves on, so the branch and its upstream have gone apart.
+    let other = temp.0.join("other");
+    git(&temp.0, &["clone", "-q", remote.to_str().unwrap(), "other"]);
+    let main = commit(&other, "c.txt", "c\n", "from a colleague");
+    git(&other, &["push", "-q"]);
+    git(&work, &["fetch", "-q"]);
+
+    let state = repo.push_state().unwrap();
+    assert!(!state.needs_force);
+    assert_eq!(state.upstream.as_deref(), Some("origin/main"));
+    assert_eq!(state.publish_as.as_deref(), Some("origin/feature/x"));
+    let other_upstream = "other_upstream";
+    assert_eq!(refused(repo.push().unwrap_err()), other_upstream);
+    assert_eq!(
+        refused(repo.push_force_with_lease(&main).unwrap_err()),
+        other_upstream
+    );
+    assert_eq!(
+        refused(
+            repo.rename_branch("feature/x", "feature/y", true)
+                .unwrap_err()
+        ),
+        other_upstream
+    );
+    git(&work, &["switch", "-q", "main"]);
+    assert_eq!(repo.delete_check("feature/x").unwrap().upstream, None);
+    assert_eq!(
+        refused(repo.delete_branch("feature/x", true).unwrap_err()),
+        other_upstream
+    );
+    assert_eq!(
+        git(&work, &["branch", "--list", "feature/x"]).trim(),
+        "feature/x"
+    );
+    assert_eq!(
+        git(&remote, &["rev-parse", "main"]),
+        main,
+        "main is untouched"
+    );
+
+    // Published under its own name everything works, and main is still untouched.
+    git(&work, &["switch", "-q", "feature/x"]);
+    assert_eq!(
+        repo.publish_branch("feature/x").unwrap(),
+        "origin/feature/x"
+    );
+    assert_eq!(repo.push_state().unwrap().publish_as, None);
+    repo.push().unwrap();
+    assert_eq!(git(&remote, &["rev-parse", "main"]), main);
+}
+
+#[test]
+fn the_default_branch_stays_on_the_remote() {
+    let temp = Temp::new("default-branch");
+    let (remote, work, repo) = with_remote(&temp, "w");
+    git(&work, &["switch", "-q", "-c", "feature/x"]);
+    assert_eq!(repo.delete_check("main").unwrap().upstream, None);
+    assert_eq!(
+        refused(repo.delete_branch("main", true).unwrap_err()),
+        "default_branch"
+    );
+    assert_eq!(
+        refused(repo.rename_branch("main", "old", true).unwrap_err()),
+        "default_branch"
+    );
+    assert!(git(&remote, &["branch", "--list"]).contains("main"));
+}
+
+#[test]
+fn a_branch_renamed_only_here_is_published_under_its_new_name() {
+    let temp = Temp::new("local-rename");
+    let (remote, work, repo) = with_remote(&temp, "w");
+    git(&work, &["switch", "-q", "-c", "feature/a"]);
+    repo.push().unwrap();
+    repo.rename_branch("feature/a", "feature/b", false).unwrap();
+    commit(&work, "q.txt", "q\n", "more");
+    assert_eq!(
+        repo.push_state().unwrap().publish_as.as_deref(),
+        Some("origin/feature/b")
+    );
+    assert_eq!(refused(repo.push().unwrap_err()), "other_upstream");
+    repo.publish_branch("feature/b").unwrap();
+    let there = git(&remote, &["branch", "--list"]);
+    assert!(there.contains("feature/a") && there.contains("feature/b"));
+}
+
+fn write_bytes(dir: &Path, name: &str, bytes: &[u8]) {
+    std::fs::write(dir.join(name), bytes).unwrap();
+}
+
+/// A conflict in `l.cs` between main and `side`, with these contents.
+fn clash(work: &Path, repo: &Repo, base: &[u8], side: &[u8], main: &[u8]) {
+    let save = |bytes: &[u8], message: &str| {
+        write_bytes(work, "l.cs", bytes);
+        git(work, &["add", "l.cs"]);
+        git(work, &["commit", "-q", "-m", message]);
+    };
+    save(base, "base");
+    git(work, &["switch", "-q", "-c", "side"]);
+    save(side, "side");
+    git(work, &["switch", "-q", "main"]);
+    save(main, "main");
+    assert_eq!(
+        repo.merge("side").unwrap(),
+        Outcome::Conflicts(vec!["l.cs".into()])
+    );
+}
+
+#[test]
+fn a_windows_1252_file_keeps_its_encoding_after_a_conflict() {
+    let temp = Temp::new("cp1252");
+    let work = temp.sub("w");
+    let repo = init(&work);
+    clash(
+        &work,
+        &repo,
+        b"// caf\xe9\r\nx\r\n",
+        b"// caf\xe9\r\nside \x80\r\n",
+        b"// caf\xe9\r\nmain \xfc\r\n",
+    );
+    let file = repo.conflict_file("l.cs").unwrap();
+    assert!(!file.mixed_encoding);
+    let shown = format!("{:?}", file.three_way.unwrap());
+    assert!(shown.contains("café") && shown.contains("side €") && shown.contains("main ü"));
+
+    // A character that Windows-1252 does not have is refused; nothing is written.
+    let before = std::fs::read(work.join("l.cs")).unwrap();
+    assert_eq!(
+        refused(repo.resolve_text("l.cs", "日本\r\n").unwrap_err()),
+        "encoding"
+    );
+    assert_eq!(std::fs::read(work.join("l.cs")).unwrap(), before);
+
+    repo.resolve_blocks("l.cs", &[Side::Both]).unwrap();
+    assert_eq!(
+        std::fs::read(work.join("l.cs")).unwrap(),
+        b"// caf\xe9\r\nmain \xfc\r\nside \x80\r\n"
+    );
+}
+
+#[test]
+fn versions_in_different_encodings_are_only_taken_whole() {
+    let temp = Temp::new("mixed");
+    let work = temp.sub("w");
+    let repo = init(&work);
+    clash(
+        &work,
+        &repo,
+        b"caf\xe9\n",
+        "café, side\n".as_bytes(),
+        b"caf\xe9, main\n",
+    );
+    let file = repo.conflict_file("l.cs").unwrap();
+    assert!(file.mixed_encoding && file.segments.is_empty() && file.three_way.is_none());
+    assert_eq!(
+        refused(repo.resolve_text("l.cs", "x").unwrap_err()),
+        "encoding"
+    );
+    repo.resolve_side("l.cs", Side::Theirs).unwrap();
+    assert_eq!(
+        std::fs::read(work.join("l.cs")).unwrap(),
+        "café, side\n".as_bytes()
+    );
 }

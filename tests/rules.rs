@@ -441,3 +441,40 @@ fn update_one_branch_with_another() {
     assert!(update_branch(&repo, "nope", "main", false).is_err());
     assert!(update_branch(&repo, "feature/own", "nope", false).is_err());
 }
+
+#[test]
+fn a_branch_open_in_another_worktree_is_left_alone() {
+    let t = Temp::new("worktree");
+    let (me, _) = setup(&t);
+    let repo = Repo::open(&me).unwrap();
+    let there = t.dir.join("there");
+    git(&me, &["branch", "feature/empty"]);
+    git(
+        &me,
+        &[
+            "worktree",
+            "add",
+            "-q",
+            there.to_str().unwrap(),
+            "feature/empty",
+        ],
+    );
+    commit(&me, "n.txt", "n\n", "new on main");
+    let before = git(&me, &["rev-parse", "feature/empty"]);
+    let r = rule(Action::MergeBase, "feature/*", Some("main"));
+    let done = evaluate(&repo, &r, true).unwrap();
+    assert_eq!(find(&done, "feature/empty").code, "in_worktree");
+    assert!(find(&done, "feature/empty").blocked);
+    assert_eq!(git(&me, &["rev-parse", "feature/empty"]), before);
+    assert!(git(&there, &["status", "--short"]).is_empty());
+
+    // With work of its own (a real merge) the same.
+    commit(&there, "own.txt", "x\n", "own work");
+    let done = evaluate(&repo, &r, true).unwrap();
+    assert_eq!(find(&done, "feature/empty").code, "in_worktree");
+
+    // Without that folder it works as usual.
+    std::fs::remove_dir_all(&there).unwrap();
+    let done = evaluate(&repo, &r, true).unwrap();
+    assert_eq!(find(&done, "feature/empty").code, "merged");
+}

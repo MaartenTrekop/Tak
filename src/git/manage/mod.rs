@@ -31,7 +31,8 @@ pub struct DeleteCheck {
     /// Commits that exist only on this branch (not on another branch or remote).
     pub only_here: Vec<Commit>,
     pub is_current: bool,
-    /// The upstream, for example `origin/feature/x`.
+    /// The remote branch that can be deleted along, for example `origin/feature/x`. Only
+    /// the branch's own one: same name, and not the default branch of the remote.
     pub upstream: Option<String>,
 }
 
@@ -46,6 +47,19 @@ pub struct PushState {
     pub overwritten: Vec<Commit>,
     /// The state of the upstream the user saw; the lease for force pushing.
     pub expected: Option<String>,
+    /// The upstream, for example `origin/feature/x`.
+    pub upstream: Option<String>,
+    /// Set if the upstream has another name than the branch (such as `origin/main`). Tak
+    /// does not push there; this is where the branch goes when it is published itself.
+    pub publish_as: Option<String>,
+}
+
+/// The last commit, for amending it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LastCommit {
+    pub id: String,
+    pub message: String,
+    pub pushed: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -155,6 +169,9 @@ pub struct ConflictFile {
     /// Which versions exist: our own (`ours`) and the incoming one (`theirs`).
     pub has_ours: bool,
     pub has_theirs: bool,
+    /// The versions have different text encodings, so they cannot be combined: only the
+    /// whole file from one side.
+    pub mixed_encoding: bool,
 }
 
 /// Which side of a conflict is kept.
@@ -285,6 +302,43 @@ impl Repo {
             .ok()?;
         let name = merge.trim().strip_prefix("refs/heads/")?.to_string();
         Some((remote.trim().to_string(), name))
+    }
+
+    /// The remote branch that belongs to a local branch: the upstream, if it has the same
+    /// name. Tak pushes, renames and deletes only there. A branch can also follow another
+    /// one, such as `feature/x` that tracks `origin/main`; that one is never touched.
+    fn own_upstream(&self, branch: &str) -> Option<(String, String)> {
+        self.upstream_parts(branch)
+            .filter(|(remote, name)| remote != "." && name == branch)
+    }
+
+    /// Checks that the remote branch may be renamed or deleted along with the local one.
+    fn check_own_upstream(&self, branch: &str) -> Result<(String, String)> {
+        let Some((remote, name)) = self.own_upstream(branch) else {
+            return Err(refused(match self.upstream_of(branch) {
+                Some(up) => Refusal::OtherUpstream(up),
+                None => Refusal::NoUpstream,
+            }));
+        };
+        let full = format!("{remote}/{name}");
+        if self
+            .branches()?
+            .iter()
+            .any(|b| b.is_default && b.name == full)
+        {
+            return Err(refused(Refusal::DefaultBranch(full)));
+        }
+        Ok((remote, name))
+    }
+
+    /// The upstream of a branch if it has another name than the branch itself.
+    pub(in crate::git) fn other_upstream(&self, branch: &str) -> Option<String> {
+        let (remote, name) = self.upstream_parts(branch)?;
+        if remote == "." {
+            Some(name)
+        } else {
+            (name != branch).then(|| format!("{remote}/{name}"))
+        }
     }
 
     pub(super) fn current_branch(&self) -> Result<String> {

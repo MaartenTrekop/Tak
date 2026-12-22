@@ -5,7 +5,7 @@ import { Pipelines } from '../pages/pipelines/pipelines.service';
 import { Pulls } from '../pages/pulls/pulls.service';
 import { RulesService } from '../pages/rules/rules.service';
 import { Terminals } from '../pages/terminal/terminals.service';
-import { I18n, Lang } from './i18n';
+import { I18n, Lang, Notice } from './i18n';
 import { lazy } from './lazy';
 import { Nav } from './nav';
 import { Prefs } from './prefs';
@@ -59,19 +59,24 @@ export class Work {
     const t = this.i18n.t;
     const message = this.store.commitMsg();
     const push = this.store.pushAfter();
+    // The branch follows a remote branch with another name: ask where it should go.
+    let publish = false;
     return this.ui.act(t('Committing'), async () => {
       const result = await this.tauri.invoke<{ shortId: string; pushed: boolean; pushError: unknown }>('commit', { path: this.store.repo(), message, push });
       this.store.commitMsg.set('');
       await this.workspace.refresh();
       const id = result.shortId;
-      if (result.pushError) {
+      if (result.pushError && (result.pushError as Notice).code === 'other_upstream') {
+        this.ui.note(t('Created commit {id}. Not pushed yet.', { id }), 'ok');
+        publish = true;
+      } else if (result.pushError) {
         this.ui.note(`${t('Commit {id} was created, but pushing failed:', { id })}\n${this.i18n.noticeText(result.pushError)}`, 'error');
       } else if (result.pushed) {
         this.ui.note(t('Created commit {id} and pushed it.', { id }), 'ok');
       } else {
         this.ui.note(t('Created commit {id}. Not pushed yet.', { id }), 'ok');
       }
-    });
+    }).then(() => (publish ? this.manage().smartPush() : undefined));
   }
 
   /// Opens the root of the open repository in VS Code.
@@ -160,11 +165,12 @@ export class Work {
 
   async toggleAmend(on: boolean): Promise<void> {
     const s = this.store;
-    s.amend.set(on ? { message: '', pushed: false, loading: true } : null);
+    s.amend.set(on ? { id: '', message: '', pushed: false, loading: true } : null);
     if (!on) return;
+    const repo = s.repo();
     try {
-      const last = await this.tauri.invoke<{ message: string; pushed: boolean }>('last_commit', { path: s.repo() });
-      if (!s.amend()) return;
+      const last = await this.tauri.invoke<{ id: string; message: string; pushed: boolean }>('last_commit', { path: repo });
+      if (!s.amend() || s.repo() !== repo) return;
       s.amend.set({ ...last, loading: false });
       if (!s.commitMsg().trim()) s.commitMsg.set(last.message);
     } catch (e) {
@@ -177,15 +183,18 @@ export class Work {
     const s = this.store;
     const t = this.i18n.t;
     const message = s.commitMsg();
+    const expected = s.amend()?.id;
     const pushAfter = s.pushAfter();
+    let done = false;
     await this.ui.act(t('Amending'), async () => {
-      const id = await this.tauri.invoke<string>('amend', { path: s.repo(), message });
+      const id = await this.tauri.invoke<string>('amend', { path: s.repo(), message, expected });
+      done = true;
       s.commitMsg.set('');
       s.amend.set(null);
       await this.workspace.refresh();
       this.ui.note(t('The last commit is now {id}.', { id }), 'ok');
     });
-    if (pushAfter && s.snap()?.upstream) await this.manage().smartPush();
+    if (done && pushAfter && s.snap()?.upstream) await this.manage().smartPush();
   }
 
   setPushAfter(on: boolean): void {

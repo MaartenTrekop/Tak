@@ -1135,3 +1135,45 @@ Object.assign(NOTICES.nl, {
   az_state: 'Onbekende soort pull request.',
 });
 export const FIELDS_NL: Record<string, string> = { name: 'naam', email: 'e-mail', 'key path': 'sleutelpad', username: 'gebruikersnaam' };
+Object.assign(NOTICES.en, {
+  other_upstream: 'This branch follows {arg}, which has another name. Tak does not change that one. Push the branch under its own name first.',
+  default_branch: '{arg} is the default branch of the remote. Tak does not rename or delete it along with a local branch.',
+  amend_moved: 'Another commit is checked out than the one you wanted to amend. Nothing changed; look again.',
+  encoding: 'This does not fit the text encoding of {arg}. Nothing changed. Leave out special characters, or choose a whole version.',
+  keep_copy: 'Nothing changed: Tak could not save a copy of {arg}, which you keep local.',
+});
+Object.assign(NOTICES.nl, {
+  other_upstream: 'Deze branch volgt {arg}, en die heet anders. Die verandert Tak niet. Push de branch eerst onder zijn eigen naam.',
+  default_branch: '{arg} is de standaardbranch van de remote. Tak hernoemt of verwijdert die niet mee met een lokale branch.',
+  amend_moved: 'Er is een andere commit uitgecheckt dan die je wilde aanpassen. Er is niets veranderd; kijk opnieuw.',
+  encoding: 'Dit past niet in de tekencodering van {arg}. Er is niets veranderd. Laat bijzondere tekens weg of kies een hele versie.',
+  keep_copy: 'Er is niets veranderd: Tak kon geen kopie bewaren van {arg}, dat je lokaal houdt.',
+});
+Object.assign(NL, {
+  '{upstream} stays as it is. The next push puts the branch on the remote under its new name.': '{upstream} blijft zoals hij is. De volgende push zet de branch onder zijn nieuwe naam op de remote.',
+  '{branch} and {upstream} have gone apart, for example after an amend, rebase or reset. A normal push is not possible.': '{branch} en {upstream} zijn uit elkaar gelopen, bijvoorbeeld na een amend, rebase of reset. Gewoon pushen kan niet.',
+  '1 commit on {upstream} will be replaced': '1 commit op {upstream} wordt vervangen',
+  '{n} commits on {upstream} will be replaced': '{n} commits op {upstream} worden vervangen',
+  'its remote': 'zijn remote',
+  'the remote': 'de remote',
+  'Push under its own name': 'Pushen onder zijn eigen naam',
+  '{branch} follows {upstream}, which has another name. Tak does not push there, so your commits cannot end up on the wrong branch.': '{branch} volgt {upstream}, en die heet anders. Daar pusht Tak niet heen, zodat je commits nooit op de verkeerde branch belanden.',
+  'Pushes to {name}': 'Pusht naar {name}',
+  'From now on that is the upstream of this branch.': 'Dat is vanaf nu de upstream van deze branch.',
+  '{upstream} stays as it is': '{upstream} blijft zoals hij is',
+  'Push as {name}': 'Pushen als {name}',
+  'Your local version of {path} is thrown away. This cannot be undone.': 'Je lokale versie van {path} wordt weggegooid. Dat is niet terug te draaien.',
+  'Opening': 'Openen',
+  'Show': 'Tonen',
+  'Show your version of {path}': 'Jouw versie van {path} tonen',
+  'Your local version is saved. Opens the folder it is in.': 'Je lokale versie is bewaard. Opent de map waar hij staat.',
+  'Throw away your version of {path}': 'Jouw versie van {path} weggooien',
+  'saved; comes back when this is finished': 'bewaard; komt terug als dit klaar is',
+  'not on this branch; your version is saved': 'niet op deze branch; jouw versie is bewaard',
+  'has other changes; your version is saved': 'heeft andere wijzigingen; jouw versie is bewaard',
+  '{name} is open in another folder': '{name} staat open in een andere map',
+  'update it there.': 'werk hem daar bij.',
+  'Nothing changed: {name} is open in {folder}. Update it there.': 'Er is niets veranderd: {name} staat open in {folder}. Werk hem daar bij.',
+  'Stopped: the branch is open in another folder': 'Gestopt: de branch staat open in een andere map',
+  'The versions of this file have different text encodings (UTF-8 and Windows-1252). Mixing them would damage special characters, so choose a whole version.': 'De versies van dit bestand hebben een verschillende tekencodering (UTF-8 en Windows-1252). Mengen zou bijzondere tekens beschadigen; kies daarom een hele versie.',
+});

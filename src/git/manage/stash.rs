@@ -81,17 +81,7 @@ impl Repo {
     /// they stay in the list.
     pub fn stash_pop(&self, index: usize, id: &str) -> Result<Outcome> {
         let name = self.stash_ref(index, id)?;
-        match self.run(&["stash", "pop", "--quiet", &name]) {
-            Ok(_) => Ok(Outcome::Done),
-            Err(e) => {
-                let conflicts = self.conflicted_files()?;
-                if conflicts.is_empty() {
-                    Err(e)
-                } else {
-                    Ok(Outcome::Conflicts(conflicts))
-                }
-            }
-        }
+        self.keeping_local(|| self.with_conflicts(&["stash", "pop", "--quiet", &name]))
     }
 
     pub fn stash_drop(&self, index: usize, id: &str) -> Result<()> {

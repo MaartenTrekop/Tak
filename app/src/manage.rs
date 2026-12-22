@@ -224,6 +224,9 @@ pub struct PushStateDto {
     needs_force: bool,
     overwritten: Vec<CommitDto>,
     expected: Option<String>,
+    upstream: Option<String>,
+    /// Set if the upstream has another name: where the branch goes under its own name.
+    publish_as: Option<String>,
 }
 
 #[tauri::command(async)]
@@ -235,6 +238,8 @@ pub fn push_state(path: String) -> CmdResult<PushStateDto> {
         needs_force: s.needs_force,
         overwritten: s.overwritten.into_iter().map(flat).collect(),
         expected: s.expected,
+        upstream: s.upstream,
+        publish_as: s.publish_as,
     })
 }
 
@@ -245,20 +250,25 @@ pub fn push_force(app: tauri::AppHandle, path: String, expected: String) -> CmdR
 
 #[derive(Serialize)]
 pub struct LastCommitDto {
+    id: String,
     message: String,
     pushed: bool,
 }
 
 #[tauri::command(async)]
 pub fn last_commit(path: String) -> CmdResult<LastCommitDto> {
-    let (message, pushed) = open(&path)?.last_commit()?;
-    Ok(LastCommitDto { message, pushed })
+    let last = open(&path)?.last_commit()?;
+    Ok(LastCommitDto {
+        id: last.id,
+        message: last.message,
+        pushed: last.pushed,
+    })
 }
 
-/// Amends the last commit; returns the new short hash.
+/// Amends the last commit, if that is still `expected`; returns the new short hash.
 #[tauri::command(async)]
-pub fn amend(path: String, message: String) -> CmdResult<String> {
-    let id = open(&path)?.amend(&message)?;
+pub fn amend(path: String, message: String, expected: String) -> CmdResult<String> {
+    let id = open(&path)?.amend(&message, &expected)?;
     Ok(id.chars().take(7).collect())
 }
 
@@ -303,6 +313,22 @@ pub fn keep_local(path: String, file: String) -> CmdResult<()> {
 #[tauri::command(async)]
 pub fn stop_keeping_local(path: String, file: String) -> CmdResult<()> {
     Ok(open(&path)?.stop_keeping_local(&file)?)
+}
+
+/// Shows the saved local version of a kept file in the file manager.
+#[tauri::command(async)]
+pub fn kept_copy_show(app: tauri::AppHandle, path: String, file: String) -> CmdResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    let copy = open(&path)?.kept_copy(&file)?;
+    app.opener()
+        .reveal_item_in_dir(copy)
+        .map_err(|e| notice("open_failed", &e.to_string()))
+}
+
+/// Throws the saved local version of a kept file away.
+#[tauri::command(async)]
+pub fn kept_copy_drop(path: String, file: String) -> CmdResult<()> {
+    Ok(open(&path)?.drop_kept_copy(&file)?)
 }
 
 #[tauri::command(async)]
@@ -452,6 +478,8 @@ pub struct ConflictFileDto {
     three_way: Option<Vec<PartDto>>,
     has_ours: bool,
     has_theirs: bool,
+    /// The versions have different text encodings: only a whole version can be chosen.
+    mixed_encoding: bool,
 }
 
 /// A piece of the three-way view. Lines keep their line endings.
@@ -540,6 +568,7 @@ pub fn conflict_file(path: String, file: String) -> CmdResult<ConflictFileDto> {
             .map(|parts| parts.into_iter().map(part_dto).collect()),
         has_ours: f.has_ours,
         has_theirs: f.has_theirs,
+        mixed_encoding: f.mixed_encoding,
     })
 }
 

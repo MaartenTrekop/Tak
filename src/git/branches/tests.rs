@@ -1,7 +1,39 @@
 use super::*;
 
+/// The first six fields and the subject; no symref and no worktree.
 fn line(fields: [&str; 7]) -> String {
-    fields.join("\x1f") + "\n"
+    full(fields, "", "")
+}
+
+fn full(fields: [&str; 7], symref: &str, worktree: &str) -> String {
+    let mut f = fields.to_vec();
+    f.insert(6, worktree);
+    f.insert(6, symref);
+    f.join("\x1f") + "\n"
+}
+
+#[test]
+fn knows_the_default_branch_and_other_worktrees() {
+    let row = |name: &'static str, head: &'static str| [name, "aaa", "", "", head, "1", "s"];
+    let out = full(row("refs/heads/a", "*"), "", "/work/here")
+        + &full(row("refs/heads/b", " "), "", "/work/there")
+        + &full(
+            row("refs/remotes/origin/HEAD", " "),
+            "refs/remotes/origin/develop",
+            "",
+        )
+        + &line(row("refs/remotes/origin/develop", " "))
+        + &line(row("refs/remotes/origin/main", " "))
+        + &line(row("refs/remotes/other/main", " "));
+    let b = parse(&out).unwrap();
+    assert_eq!(b[0].worktree, None, "this is the worktree Tak has open");
+    assert_eq!(b[1].worktree.as_deref(), Some("/work/there"));
+    let defaults: Vec<&str> = b
+        .iter()
+        .filter(|b| b.is_default)
+        .map(|b| b.name.as_str())
+        .collect();
+    assert_eq!(defaults, ["origin/develop", "other/main"]);
 }
 
 #[test]

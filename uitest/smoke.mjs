@@ -81,6 +81,7 @@ const handlers = {};
 let pushState = { ahead: 2, behind: 0, needsForce: false, overwritten: [], expected: null };
 let remotes = [{ name: 'origin', url: 'https://example.invalid/customer-portal.git' }];
 let nextConflicts = [];
+let nextConflictFile = null;
 const links = {};
 const cloned = new Set();
 const cleanupInfo = {
@@ -226,9 +227,9 @@ async function invoke(command, args) {
     case 'op_continue': return { conflicts: nextConflicts };
     case 'pick_check': return [];
     case 'reset_check': return { removed: [commit('a', 'work on feature', { joins: [], parentLanes: [] })], pushed: 1, dirty: true };
-    case 'last_commit': return { message: 'previous message', pushed: true };
+    case 'last_commit': return { id: 'a'.repeat(40), message: 'previous message', pushed: true };
     case 'amend': return 'fff0000';
-    case 'conflict_file': return {
+    case 'conflict_file': return nextConflictFile || {
       path: args.file, hasOurs: true, hasTheirs: true,
       segments: [
         { kind: 'text', text: 'begin\n', ours: '', base: null, theirs: '', oursLabel: '', theirsLabel: '' },
@@ -1454,7 +1455,7 @@ assert.equal($('amend-note').hidden, false);
 assert.equal($('commit-btn').textContent, 'Amend last commit');
 $('commit-btn').click();
 await tick(); await tick();
-assert.deepEqual(plain(last('amend').args), { path: '/work/customer-portal', message: 'previous message' });
+assert.deepEqual(plain(last('amend').args), { path: '/work/customer-portal', message: 'previous message', expected: 'a'.repeat(40) });
 assert.equal($('amend').checked, false);
 assert.equal($('toast-text').textContent, 'The last commit is now fff0000.');
 
@@ -2059,6 +2060,132 @@ dlgBtn('Close anyway').click();
 await tick();
 assert.ok(last('quit_now'), 'closing anyway goes to Rust');
 $('act-dialog').removeAttribute('open');
+
+// 56. Amend belongs to one commit: another repository or another checked-out commit turns it off.
+const show = async (snap) => {
+  current = snap;
+  window.dispatchEvent(new window.Event('focus'));
+  await tick(); await tick(); await tick();
+};
+const setMsg = (text) => { $('commit-msg').value = text; $('commit-msg').dispatchEvent(new window.Event('input')); };
+const amendOn = async () => { $('amend').click(); await tick(); await tick(); };
+$('nav-history').click();
+await show(snapshot({ head: 'a'.repeat(40) }));
+setMsg('');
+await amendOn();
+assert.equal($('amend').checked, true);
+assert.equal($('commit-msg').value, 'previous message');
+await show(snapshot({ head: 'a'.repeat(40) }));
+assert.equal($('amend').checked, true, 'a refresh on the same commit keeps it');
+await show(snapshot({ head: 'b'.repeat(40), branch: 'main' }));
+assert.equal($('amend').checked, false, 'another commit is checked out');
+assert.equal($('commit-msg').value, '', 'the old message goes too');
+await show(snapshot({ head: 'a'.repeat(40) }));
+await amendOn();
+setMsg('typed myself');
+await show(snapshot({ head: 'b'.repeat(40) }));
+assert.equal($('commit-msg').value, 'typed myself', 'own text stays');
+
+await show(snapshot({ head: 'a'.repeat(40) }));
+await amendOn();
+cloned.add('/work/projects/other');
+$('repo-btn').click();
+await tick(); await tick();
+const otherRepo = [...document.querySelectorAll('#repo-menu .item')].find((b) => !b.textContent.includes('customer-portal'));
+const amendsBefore = calls.filter((c) => c.command === 'amend').length;
+otherRepo.click();
+await tick(); await tick(); await tick(); await tick();
+assert.notEqual(last('open_repo').args.path, '/work/customer-portal');
+assert.equal($('amend').checked, false, 'amend does not come along to another repository');
+assert.equal($('commit-msg').value, '', 'nor does the message');
+$('repo-btn').click();
+await tick(); await tick();
+[...document.querySelectorAll('#repo-menu .item')].find((b) => b.textContent.includes('/work/customer-portal')).click();
+await tick(); await tick(); await tick(); await tick();
+assert.equal($('commit-msg').value, 'typed myself', 'the draft is back in its own repository');
+assert.equal($('amend').checked, false);
+assert.equal(calls.filter((c) => c.command === 'amend').length, amendsBefore);
+setMsg('');
+
+// 57. A branch that follows a remote branch with another name is published under its own name.
+await show(snapshot({ head: 'a'.repeat(40), upstream: 'origin/main' }));
+pushState = { ahead: 1, behind: 1, needsForce: false, overwritten: [], expected: null, upstream: 'origin/main', publishAs: 'origin/feature/x' };
+const forcesBefore = calls.filter((c) => c.command === 'push_force' || c.command === 'push').length;
+$('push-btn').click();
+await tick(); await tick();
+assert.equal($('act-title').textContent, 'Push under its own name');
+assert.match($('act-body').textContent, /follows origin\/main.*Pushes to origin\/feature\/x.*origin\/main stays as it is/);
+dlgBtn('Push as origin/feature/x').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('branch_publish').args), { path: '/work/customer-portal', name: 'feature/x' });
+assert.equal(calls.filter((c) => c.command === 'push_force' || c.command === 'push').length, forcesBefore);
+pushState = { ahead: 2, behind: 0, needsForce: false, overwritten: [], expected: null };
+
+// Renaming on the remote too is only offered for the branch's own remote branch.
+const withOwn = (own) => snapshot({ branches: snapshot().branches.map((b) => (b.name === 'feature/x' ? { ...b, ownRemote: own } : b)) });
+for (const own of [true, false]) {
+  await show(withOwn(own));
+  const menu = await menuFor('feature/x');
+  menuItem(menu, 'Rename…').click();
+  await tick(); await tick();
+  assert.equal(!!$('act-body').querySelector('input[type=checkbox]'), own);
+  if (!own) assert.match($('act-body').textContent, /origin\/feature\/x stays as it is/);
+  $('dlg-name').value = 'feature/z';
+  $('dlg-name').dispatchEvent(new window.Event('input'));
+  dlgBtn('Rename').click();
+  await tick(); await tick();
+  assert.equal(last('branch_rename').args.onRemote, own);
+}
+
+// 58. The local version of a kept file that cannot be in place now: shown, or thrown away.
+await show(snapshot({ kept: [{ path: 'cfg/dev.json', changed: true, waiting: 'nothere' }] }));
+const waitingRow = document.querySelector('.kept-file');
+assert.match(waitingRow.textContent, /cfg\/dev\.json.*not on this branch; your version is saved/);
+waitingRow.querySelector('button').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('kept_copy_show').args), { path: '/work/customer-portal', file: 'cfg/dev.json' });
+document.querySelector('.kept-file .file-discard').click();
+await tick();
+assert.match($('act-body').textContent, /cannot be undone/);
+dlgBtn('Throw away').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('kept_copy_drop').args), { path: '/work/customer-portal', file: 'cfg/dev.json' });
+await show(snapshot({ kept: [{ path: 'cfg/dev.json', changed: true, waiting: 'operation' }] }));
+assert.match(document.querySelector('.kept-file').textContent, /comes back when this is finished/);
+assert.equal(document.querySelector('.kept-file .file-discard'), null, 'not during a merge');
+
+// 59. Editing a conflict by hand keeps Windows line endings.
+const crlfFile = {
+  path: 'win.cs', hasOurs: true, hasTheirs: true, mixedEncoding: false,
+  segments: [
+    { kind: 'text', text: 'a\r\n', ours: '', base: null, theirs: '', oursLabel: '', theirsLabel: '' },
+    { kind: 'conflict', text: '', ours: 'B\r\n', base: null, theirs: 'C\r\n', oursLabel: 'HEAD', theirsLabel: 'x' },
+  ],
+  threeWay: [{ kind: 'same', from: '', base: ['a\r\n'], ours: ['a\r\n'], theirs: ['a\r\n'] }, { kind: 'conflict', from: '', base: ['b\r\n'], ours: ['B\r\n'], theirs: ['C\r\n'] }],
+};
+nextConflictFile = crlfFile;
+const clash = [{ path: 'win.cs', originalPath: null, staged: null, unstaged: null, conflicted: true }];
+await show(snapshot({ changes: clash, operation: { kind: 'merge', conflicts: ['win.cs'], step: null, steps: null, message: 'm' } }));
+document.querySelector('.file .btn.tiny').click();
+await tick(); await tick(); await tick();
+[...$('page-conflicts').querySelectorAll('button')].find((b) => b.textContent === 'Edit by hand').click();
+await tick();
+const area = document.querySelector('.cf-edit');
+area.value = 'a\nB and C\n';
+area.dispatchEvent(new window.Event('input'));
+[...$('page-conflicts').querySelectorAll('button')].find((b) => b.textContent === 'Mark as resolved').click();
+await tick(); await tick();
+assert.equal(last('resolve_text').args.content, 'a\r\nB and C\r\n');
+nextConflictFile = { ...crlfFile, mixedEncoding: true, segments: [], threeWay: null };
+await show(snapshot({ changes: clash, operation: { kind: 'merge', conflicts: ['win.cs'], step: null, steps: null, message: 'm' } }));
+$('nav-history').click();
+await tick();
+document.querySelector('.file .btn.tiny').click();
+await tick(); await tick(); await tick();
+assert.match($('page-conflicts').textContent, /different text encodings/);
+nextConflictFile = null;
+$('nav-history').click();
+await show(snapshot());
 
 // 52. Removing a repository: from the list, or the folder to the trash.
 $('repo-btn').click();

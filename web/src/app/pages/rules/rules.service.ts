@@ -19,6 +19,7 @@ export const STEP_TEXT: Record<string, string> = {
   merged: 'Merged {count} commits from the base',
   conflict: 'Stopped: conflict in {n} files',
   dirty_worktree: 'Stopped: the working tree has changes',
+  in_worktree: 'Stopped: the branch is open in another folder',
   would_delete: 'Would delete',
   deleted: 'Deleted',
   not_merged: 'Kept: not merged into the base',

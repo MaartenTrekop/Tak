@@ -73,12 +73,13 @@ function show(line: string): string {
                 <div class="preview-head"><h3 class="mono">{{ d.path }}</h3></div>
                 <p class="muted">{{ !d.hasOurs ? t('This file was deleted on one side ({side}) and changed on the other.', { side: names.ours })
                   : !d.hasTheirs ? t('This file was deleted on one side ({side}) and changed on the other.', { side: names.theirs })
+                    : d.mixedEncoding ? t('The versions of this file have different text encodings (UTF-8 and Windows-1252). Mixing them would damage special characters, so choose a whole version.')
                     : t('This file cannot be merged line by line (for example a binary file). Choose a whole version.') }}</p>
                 <ng-container *ngTemplateOutlet="whole" />
               } @else if (s.editing) {
                 <div class="preview-head"><h3 class="mono">{{ d.path }}</h3></div>
                 <p class="small muted">{{ t('Edit the result by hand. Remove the conflict markers before you mark it as resolved.') }}</p>
-                <textarea class="mono cf-edit" rows="24" [attr.aria-label]="t('Result')" spellcheck="false" [value]="s.text" (input)="s.text = $any($event.target).value"></textarea>
+                <textarea class="mono cf-edit" rows="24" [attr.aria-label]="t('Result')" spellcheck="false" [value]="s.text" (input)="cf.setText($any($event.target).value)"></textarea>
                 <div class="row">
                   <button type="button" class="btn primary" [disabled]="store.busyNow()" (click)="cf.resolve('resolve_text', { content: s.text })">{{ t('Mark as resolved') }}</button>
                   <button type="button" class="btn" [disabled]="store.busyNow()" (click)="cf.edit(false)">{{ t('Back to choosing') }}</button>
