@@ -1,5 +1,7 @@
 //! Parser for `git diff` of a single file, for the preview next to the file list.
 
+use super::encoding;
+
 /// The preview shows no more lines than this; the rest is cut off.
 const MAX_LINES: usize = 2000;
 /// A new file larger than this is not read.
@@ -50,6 +52,11 @@ impl FileDiff {
     }
 }
 
+/// Like [`parse`], for output of git as it is: the lines of the file can be in another encoding.
+pub(super) fn parse_bytes(out: &[u8]) -> FileDiff {
+    parse(&encoding::shown(out))
+}
+
 pub(super) fn parse(out: &str) -> FileDiff {
     let mut diff = FileDiff::default();
     let mut in_hunk = false;
@@ -82,9 +89,8 @@ pub(super) fn from_new_file(bytes: &[u8]) -> FileDiff {
         diff.binary = true;
         return diff;
     }
-    let shown = &bytes[..bytes.len().min(MAX_BYTES)];
     diff.truncated = bytes.len() > MAX_BYTES;
-    for line in String::from_utf8_lossy(shown).lines() {
+    for line in encoding::shown(&bytes[..bytes.len().min(MAX_BYTES)]).lines() {
         diff.push(LineKind::Added, line);
     }
     diff

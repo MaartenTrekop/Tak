@@ -90,13 +90,14 @@ export class Work {
     const t = this.i18n.t;
     const plural = this.i18n.plural;
     return this.ui.act(t('Fetching'), async () => {
-      await this.tauri.invoke('fetch', { path: this.store.repo() });
+      const failed = await this.tauri.invoke<string[]>('fetch', { path: this.store.repo() });
       this.store.lastFetch = Date.now();
       const ran = await this.rules().runFetchRules();
       await this.workspace.refresh();
       this.pipelines().checkQuietly();
       const changed = plural(ran.changed, 'branch', 'branches');
-      if (!ran.count) this.ui.note(t('All remotes were fetched.'), 'ok');
+      if (failed?.length) this.ui.note(t('Fetched, but {names} could not be reached. Check its address under Remotes.', { names: failed.join(', ') }), 'error');
+      else if (!ran.count) this.ui.note(t('All remotes were fetched.'), 'ok');
       else if (ran.blocked) {
         this.ui.note(t('Fetched. Rules updated {changed} and stopped for {blocked}. See Rules.', { changed, blocked: plural(ran.blocked, 'branch', 'branches') }), 'info');
       } else this.ui.note(t('Fetched. Rules updated {changed}.', { changed }), 'ok');

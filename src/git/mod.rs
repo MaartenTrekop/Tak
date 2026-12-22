@@ -183,7 +183,7 @@ impl Repo {
             args.push(original);
         }
         args.push(path);
-        Ok(diff::parse(&self.run(&args)?))
+        Ok(diff::parse_bytes(&self.run_bytes(&args)?))
     }
 
     /// Runs git and also returns the output on a non-zero exit code, for commands

@@ -395,3 +395,31 @@ fn switching_branches() {
         Refusal::UnknownBranch("--orphan".into())
     );
 }
+
+#[test]
+fn a_remote_that_cannot_be_reached_does_not_stop_the_others() {
+    let t = Temp::new("dead-remote");
+    let (me, colleague) = setup(&t);
+    let repo = Repo::open(&me).unwrap();
+    git(&me, &["remote", "add", "old", "/nonexistent/repo.git"]);
+    commit_and_push(&colleague, "b.txt", "b\n", "add b");
+    assert_eq!(repo.fetch().unwrap(), ["old"]);
+    assert_eq!(
+        git(&me, &["log", "-1", "--format=%s", "origin/main"]),
+        "add b"
+    );
+    // The same with git's own wording for fetching in parallel.
+    git(&me, &["config", "fetch.parallel", "4"]);
+    assert_eq!(repo.fetch().unwrap(), ["old"]);
+
+    // A pull has nothing to do with the other remote.
+    commit_and_push(&colleague, "c.txt", "c\n", "add c");
+    assert_eq!(
+        repo.pull().unwrap(),
+        PullOutcome::FastForwarded { commits: 2 }
+    );
+
+    // Nothing reachable is an error.
+    git(&me, &["remote", "remove", "origin"]);
+    assert!(repo.fetch().is_err());
+}

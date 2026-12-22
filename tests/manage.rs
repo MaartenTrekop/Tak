@@ -844,3 +844,67 @@ fn versions_in_different_encodings_are_only_taken_whole() {
         "café, side\n".as_bytes()
     );
 }
+
+fn index_bytes(work: &Path, name: &str) -> Vec<u8> {
+    Command::new("git")
+        .arg("-C")
+        .arg(work)
+        .args(["cat-file", "blob", &format!(":{name}")])
+        .output()
+        .unwrap()
+        .stdout
+}
+
+/// By line in a file with Windows line endings and Windows-1252 characters, also with
+/// settings of the user that change how git shows a diff.
+#[test]
+fn by_line_in_a_windows_file() {
+    for autocrlf in ["false", "true"] {
+        let temp = Temp::new(&format!("win-{autocrlf}"));
+        let work = temp.sub("w");
+        let repo = init(&work);
+        // Committed with \r\n, as in many older repositories.
+        write_bytes(&work, "w.cs", b"// caf\xe9\r\nb\r\nc\r\nd\r\n");
+        git(&work, &["add", "w.cs"]);
+        git(&work, &["commit", "-q", "-m", "windows"]);
+        for (key, value) in [
+            ("core.autocrlf", autocrlf),
+            ("diff.noprefix", "true"),
+            ("diff.mnemonicPrefix", "true"),
+        ] {
+            git(&work, &["config", key, value]);
+        }
+        let changed = b"// caf\xe9\r\nB \xfc\r\nc\r\nD\r\n";
+        write_bytes(&work, "w.cs", changed);
+
+        // 0 header, 1 café, 2 -b, 3 +B ü, 4 c, 5 -d, 6 +D
+        let shown = repo.diff_view("w.cs", false).unwrap();
+        assert_eq!(shown.lines[1].text, "// café");
+        assert_eq!(shown.lines[3].text, "B ü");
+        repo.stage_lines("w.cs", &[2, 3]).unwrap();
+        assert_eq!(
+            index_bytes(&work, "w.cs"),
+            b"// caf\xe9\r\nB \xfc\r\nc\r\nd\r\n",
+            "autocrlf={autocrlf}"
+        );
+        repo.unstage_lines("w.cs", &[2, 3]).unwrap();
+        assert_eq!(index_bytes(&work, "w.cs"), b"// caf\xe9\r\nb\r\nc\r\nd\r\n");
+        repo.discard_lines("w.cs", &[5, 6]).unwrap();
+        assert_eq!(
+            std::fs::read(work.join("w.cs")).unwrap(),
+            b"// caf\xe9\r\nB \xfc\r\nc\r\nd\r\n"
+        );
+    }
+}
+
+#[test]
+fn part_of_a_new_file_is_stored_like_git_would() {
+    let temp = Temp::new("new-crlf");
+    let work = temp.sub("w");
+    let repo = init(&work);
+    commit(&work, "a.txt", "a\n", "first");
+    git(&work, &["config", "core.autocrlf", "true"]);
+    write_bytes(&work, "n.txt", b"one\r\ntwo\r\nthree\r\n");
+    repo.stage_lines("n.txt", &[1, 3]).unwrap();
+    assert_eq!(index_bytes(&work, "n.txt"), b"one\nthree\n");
+}

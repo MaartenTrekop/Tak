@@ -354,7 +354,7 @@ fn check(status: u16, json: bool, text: &str) -> Result<()> {
 }
 
 mod pulls;
-pub use pulls::{repo_key, PrState, PullRequest, Reviewer, Vote};
+pub use pulls::{repo_key, PrState, PullList, PullRequest, Reviewer, Vote};
 
 #[cfg(test)]
 mod tests;

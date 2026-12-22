@@ -47,6 +47,20 @@ impl Encoding {
     }
 }
 
+/// Git output with lines from files in it, for showing. Each line on its own is UTF-8 or
+/// else Windows-1252: a commit can change the encoding of a file, so one diff can have both.
+pub(crate) fn shown(out: &[u8]) -> String {
+    if let Ok(text) = std::str::from_utf8(out) {
+        return text.to_string();
+    }
+    out.split_inclusive(|b| *b == b'\n')
+        .map(|line| match std::str::from_utf8(line) {
+            Ok(text) => text.to_string(),
+            Err(_) => Encoding::Windows1252.decode(line),
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -65,6 +79,11 @@ mod tests {
         assert_eq!(of(&[b"plain", "café".as_bytes()]), Some(Encoding::Utf8));
         assert_eq!(of(&[b"plain", b"caf\xe9"]), Some(Encoding::Windows1252));
         assert_eq!(of(&["café".as_bytes(), b"caf\xe9"]), None, "mixed");
+    }
+
+    #[test]
+    fn shows_both_encodings_in_one_diff() {
+        assert_eq!(shown(b"-caf\xe9\n+caf\xc3\xa9\n"), "-café\n+café\n");
     }
 
     #[test]

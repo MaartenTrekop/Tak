@@ -22,6 +22,18 @@ pub enum PullOutcome {
     Conflicts(Vec<String>),
 }
 
+/// Whether git says it could not fetch this remote: `could not fetch old`, or
+/// `could not fetch 'old' (exit code: 128)` when fetching in parallel.
+fn failed_remote(stderr: &str, name: &str) -> bool {
+    stderr.lines().any(|line| {
+        line.to_lowercase()
+            .find("could not fetch ")
+            .and_then(|at| line.get(at + "could not fetch ".len()..))
+            .and_then(|rest| rest.split_whitespace().next())
+            .is_some_and(|word| word.trim_matches('\'') == name)
+    })
+}
+
 fn refused(reason: Refusal) -> GitError {
     GitError::Refused(reason)
 }
@@ -49,9 +61,40 @@ impl Repo {
 
     /// Fetches all remotes and prunes references to deleted remote branches.
     /// Does not change any local branch and does not touch the working tree.
-    pub fn fetch(&self) -> Result<()> {
+    ///
+    /// One remote that cannot be reached does not stop the others. Returns the names of
+    /// the remotes that failed; an error only if none could be fetched.
+    pub fn fetch(&self) -> Result<Vec<String>> {
         self.default_remote()?;
-        self.run(&["fetch", "--all", "--prune", "--quiet"])?;
+        match self.run(&["fetch", "--all", "--prune", "--quiet"]) {
+            Ok(_) => Ok(Vec::new()),
+            Err(e) => {
+                let GitError::Failed { stderr, .. } = &e else {
+                    return Err(e);
+                };
+                let remotes = self.remote_urls()?;
+                let failed: Vec<String> = remotes
+                    .iter()
+                    .map(|(name, _)| name.clone())
+                    .filter(|name| failed_remote(stderr, name))
+                    .collect();
+                if failed.is_empty() || failed.len() == remotes.len() {
+                    Err(e)
+                } else {
+                    Ok(failed)
+                }
+            }
+        }
+    }
+
+    /// Fetches only the remote the branch follows, for a pull: another remote that cannot be
+    /// reached has nothing to do with it.
+    fn fetch_upstream(&self, branch: &str) -> Result<()> {
+        let remote = self.run(&["config", "--get", &format!("branch.{branch}.remote")])?;
+        // "." means that it follows another local branch.
+        if remote.trim() != "." {
+            self.run(&["fetch", "--prune", "--quiet", remote.trim()])?;
+        }
         Ok(())
     }
 
@@ -59,14 +102,14 @@ impl Repo {
     /// when possible, otherwise a merge commit (`git merge --no-edit <upstream>`).
     pub fn pull(&self) -> Result<PullOutcome> {
         let before = self.status()?;
-        if before.branch.is_none() {
-            return Err(refused(Refusal::DetachedHead));
-        }
+        let branch = before
+            .branch
+            .ok_or_else(|| refused(Refusal::DetachedHead))?;
         let upstream = before
             .upstream
             .ok_or_else(|| refused(Refusal::NoUpstream))?;
         self.no_operation()?;
-        self.fetch()?;
+        self.fetch_upstream(&branch)?;
         let status = self.status()?;
         match (status.ahead, status.behind) {
             (_, 0) => Ok(PullOutcome::UpToDate),

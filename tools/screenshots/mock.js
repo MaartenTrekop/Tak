@@ -231,7 +231,7 @@
       };
       case 'commit_diff': return diff;
       case 'azure_info': return { organization: args.account === 'work' ? 'contoso' : null };
-      case 'azure_pull_requests': return pulls.filter((p) => args.state === 'all' || p.status === args.state);
+      case 'azure_pull_requests': return { pulls: pulls.filter((p) => args.state === 'all' || p.status === args.state), skipped: [] };
       default: return null;
     }
   }

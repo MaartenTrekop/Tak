@@ -165,6 +165,13 @@ pub struct ReviewerDto {
 }
 
 #[derive(Serialize)]
+pub struct PullListDto {
+    pulls: Vec<PullDto>,
+    /// Projects that did not answer; the list is without their pull requests.
+    skipped: Vec<String>,
+}
+
+#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PullDto {
     id: u64,
@@ -233,7 +240,7 @@ pub fn azure_pull_requests(
     account: String,
     state: String,
     path: Option<String>,
-) -> CmdResult<Vec<PullDto>> {
+) -> CmdResult<PullListDto> {
     azure_account(&account)?;
     let state =
         PrState::parse(&state).ok_or_else(|| notice("az_state", "unknown kind of pull request"))?;
@@ -246,11 +253,15 @@ pub fn azure_pull_requests(
         .into_iter()
         .filter_map(|(name, url)| azure::repo_key(&url).map(|key| (name, key)))
         .collect();
-    Ok(client
-        .my_pulls(state)?
-        .into_iter()
-        .map(|pr| PullDto::new(pr, &remotes))
-        .collect())
+    let list = client.my_pulls(state)?;
+    Ok(PullListDto {
+        pulls: list
+            .pulls
+            .into_iter()
+            .map(|pr| PullDto::new(pr, &remotes))
+            .collect(),
+        skipped: list.skipped,
+    })
 }
 
 /// Opens a pull request in the default browser. Only pages on Azure DevOps.

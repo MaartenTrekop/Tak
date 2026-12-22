@@ -1177,3 +1177,7 @@ Object.assign(NL, {
   'Stopped: the branch is open in another folder': 'Gestopt: de branch staat open in een andere map',
   'The versions of this file have different text encodings (UTF-8 and Windows-1252). Mixing them would damage special characters, so choose a whole version.': 'De versies van dit bestand hebben een verschillende tekencodering (UTF-8 en Windows-1252). Mengen zou bijzondere tekens beschadigen; kies daarom een hele versie.',
 });
+Object.assign(NL, {
+  'Fetched, but {names} could not be reached. Check its address under Remotes.': 'Opgehaald, maar {names} was niet bereikbaar. Controleer het adres onder Remotes.',
+  'No answer from {projects}. Pull requests in there are missing here.': 'Geen antwoord van {projects}. Pull requests daaruit ontbreken hier.',
+});

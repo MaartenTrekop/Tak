@@ -14,60 +14,61 @@ fn refused(reason: Refusal) -> GitError {
 
 /// Builds a patch from the raw diff of one file with only the selected lines.
 ///
+/// Works on bytes and splits only on `\n`: a line can end with `\r\n` and does not have to be
+/// UTF-8. git compares the patch with the file byte for byte.
+///
 /// `selected` are positions as `diff::parse` counts them (header, `+`, `-` and context lines).
 /// Forward (`reverse == false`): unselected `-` become context, unselected `+` are dropped.
 /// Reverse (for `git apply -R`): unselected `+` become context, unselected `-` are dropped.
 /// Returns `None` if no selected change is included.
-pub(super) fn build_patch(raw: &str, selected: &[usize], reverse: bool) -> Option<String> {
-    let mut header = String::new();
-    let mut out = String::new();
-    let mut hunk: Vec<String> = Vec::new();
-    let mut hunk_head = String::new();
+pub(super) fn build_patch(raw: &[u8], selected: &[usize], reverse: bool) -> Option<Vec<u8>> {
+    let mut out: Vec<u8> = Vec::new();
+    let mut hunk: Vec<u8> = Vec::new();
     let mut hunk_used = false;
     let mut in_hunk = false;
     let mut index = 0usize;
     let mut last_kept = false;
     let mut any = false;
 
-    let flush = |head: &str, lines: &mut Vec<String>, used: &mut bool, out: &mut String| {
+    // A hunk counts only if a selected change is in it.
+    let flush = |hunk: &mut Vec<u8>, used: &mut bool, out: &mut Vec<u8>| {
         if *used {
-            out.push_str(head);
-            out.push('\n');
-            for l in lines.iter() {
-                out.push_str(l);
-                out.push('\n');
-            }
+            out.extend_from_slice(hunk);
         }
-        lines.clear();
+        hunk.clear();
         *used = false;
     };
+    let add = |to: &mut Vec<u8>, sign: &[u8], line: &[u8]| {
+        to.extend_from_slice(sign);
+        to.extend_from_slice(line);
+        to.push(b'\n');
+    };
 
-    for line in raw.lines() {
-        if line.starts_with("diff --git ") {
+    for line in raw.split_inclusive(|b| *b == b'\n') {
+        let line = line.strip_suffix(b"\n").unwrap_or(line);
+        if line.starts_with(b"diff --git ") {
             // One file per patch; a second file does not belong to it.
-            if in_hunk || !header.is_empty() {
+            if in_hunk || !out.is_empty() {
                 break;
             }
-            header.push_str(line);
-            header.push('\n');
+            add(&mut out, b"", line);
             continue;
         }
-        if line.starts_with("@@") {
-            flush(&hunk_head, &mut hunk, &mut hunk_used, &mut out);
-            hunk_head = line.to_string();
+        if line.starts_with(b"@@") {
+            flush(&mut hunk, &mut hunk_used, &mut out);
+            add(&mut hunk, b"", line);
             in_hunk = true;
             index += 1;
             continue;
         }
         if !in_hunk {
-            header.push_str(line);
-            header.push('\n');
+            add(&mut out, b"", line);
             continue;
         }
-        if line.starts_with('\\') {
+        if line.starts_with(b"\\") {
             // "\ No newline at end of file" belongs to the line before it.
             if last_kept {
-                hunk.push(line.to_string());
+                add(&mut hunk, b"", line);
             }
             continue;
         }
@@ -75,51 +76,58 @@ pub(super) fn build_patch(raw: &str, selected: &[usize], reverse: bool) -> Optio
         let picked = selected.contains(&index);
         index += 1;
         let kept = match (sign, picked, reverse) {
-            (" ", _, _) => Some(format!(" {text}")),
-            ("-", true, _) | ("+", true, _) => {
+            (b" ", _, _) => Some(sign),
+            (b"-" | b"+", true, _) => {
                 hunk_used = true;
                 any = true;
-                Some(format!("{sign}{text}"))
+                Some(sign)
             }
-            ("-", false, false) | ("+", false, true) => Some(format!(" {text}")),
-            ("-", false, true) | ("+", false, false) => None,
-            _ => Some(line.to_string()),
+            (b"-", false, false) | (b"+", false, true) => Some(b" ".as_slice()),
+            (b"-", false, true) | (b"+", false, false) => None,
+            _ => Some(sign),
         };
         last_kept = kept.is_some();
-        if let Some(l) = kept {
-            hunk.push(l);
+        if let Some(sign) = kept {
+            add(&mut hunk, sign, text);
         }
     }
-    flush(&hunk_head, &mut hunk, &mut hunk_used, &mut out);
-    if !any {
-        return None;
-    }
-    Some(format!("{header}{out}"))
+    flush(&mut hunk, &mut hunk_used, &mut out);
+    any.then_some(out)
 }
 
 /// A patch that adds a new file with only the selected lines.
-fn new_file_patch(path: &str, content: &str, selected: &[usize]) -> Option<String> {
-    let mut body = String::new();
+fn new_file_patch(path: &str, content: &[u8], selected: &[usize]) -> Option<Vec<u8>> {
+    let mut body = Vec::new();
     let mut n = 0;
     // Position 0 is the header the UI shows for a new file.
-    for (i, line) in content.split_inclusive('\n').enumerate() {
+    for (i, line) in content.split_inclusive(|b| *b == b'\n').enumerate() {
         if !selected.contains(&(i + 1)) {
             continue;
         }
         n += 1;
-        body.push('+');
-        body.push_str(line.trim_end_matches('\n'));
-        body.push('\n');
-        if !line.ends_with('\n') {
-            body.push_str("\\ No newline at end of file\n");
+        body.push(b'+');
+        body.extend_from_slice(line);
+        if !line.ends_with(b"\n") {
+            body.extend_from_slice(b"\n\\ No newline at end of file\n");
         }
     }
     if n == 0 {
         return None;
     }
-    Some(format!(
-        "diff --git a/{path} b/{path}\nnew file mode 100644\n--- /dev/null\n+++ b/{path}\n@@ -0,0 +1,{n} @@\n{body}"
-    ))
+    let mut patch = format!(
+        "diff --git a/{path} b/{path}\nnew file mode 100644\n--- /dev/null\n+++ b/{path}\n@@ -0,0 +1,{n} @@\n"
+    )
+    .into_bytes();
+    patch.extend_from_slice(&body);
+    Some(patch)
+}
+
+/// Whether git calls this diff binary. Only the lines before the first hunk say so; the
+/// file itself may well contain that text.
+fn is_binary(raw: &[u8]) -> bool {
+    raw.split(|b| *b == b'\n')
+        .take_while(|l| !l.starts_with(b"@@"))
+        .any(|l| l.starts_with(b"Binary files ") || l.starts_with(b"GIT binary patch"))
 }
 
 impl Repo {
@@ -129,19 +137,24 @@ impl Repo {
         }))
     }
 
-    fn raw_diff(&self, path: &str, staged: bool) -> Result<String> {
+    /// The diff in the form `git apply` needs, whatever the user's own settings for showing
+    /// a diff are (such as `diff.noprefix` or a text conversion).
+    fn raw_diff(&self, path: &str, staged: bool) -> Result<Vec<u8>> {
         let mut args = vec![
             "--literal-pathspecs",
             "diff",
             "--no-color",
             "--no-ext-diff",
+            "--no-textconv",
             "--no-renames",
+            "--src-prefix=a/",
+            "--dst-prefix=b/",
         ];
         if staged {
             args.push("--cached");
         }
         args.extend(["--", path]);
-        self.run(&args)
+        self.run_bytes(&args)
     }
 
     /// The changes in one file: not staged yet (working tree against index) or staged
@@ -163,10 +176,10 @@ impl Repo {
             }
             return Ok(d);
         }
-        Ok(diff::parse(&self.raw_diff(path, staged)?))
+        Ok(diff::parse_bytes(&self.raw_diff(path, staged)?))
     }
 
-    fn apply(&self, patch: &str, cached: bool, reverse: bool) -> Result<()> {
+    fn apply(&self, patch: &[u8], cached: bool, reverse: bool) -> Result<()> {
         let mut args = vec!["apply", "--recount", "--whitespace=nowarn"];
         if cached {
             args.push("--cached");
@@ -175,17 +188,14 @@ impl Repo {
             args.push("-R");
         }
         args.push("-");
-        run_input(self.root(), &args, patch.as_bytes())?;
+        run_input(self.root(), &args, patch)?;
         Ok(())
     }
 
-    fn check_partial(&self, path: &str, staged: bool) -> Result<String> {
+    fn check_partial(&self, path: &str, staged: bool) -> Result<Vec<u8>> {
         check_path(path)?;
         let raw = self.raw_diff(path, staged)?;
-        if raw.contains("\nBinary files ")
-            || raw.starts_with("Binary files ")
-            || raw.contains("\nGIT binary patch")
-        {
+        if is_binary(&raw) {
             return Err(refused(Refusal::PartialNotPossible(path.to_string())));
         }
         Ok(raw)
@@ -199,7 +209,10 @@ impl Repo {
             if bytes.iter().take(8000).any(|b| *b == 0) {
                 return Err(refused(Refusal::PartialNotPossible(path.to_string())));
             }
-            let patch = new_file_patch(path, &String::from_utf8_lossy(&bytes), lines)
+            // As git would store the file, for example with line endings according to autocrlf.
+            let id = self.run(&["hash-object", "-w", "--", path])?;
+            let stored = self.run_bytes(&["cat-file", "blob", id.trim()])?;
+            let patch = new_file_patch(path, &stored, lines)
                 .ok_or_else(|| refused(Refusal::NothingSelected))?;
             return self.apply(&patch, true, false);
         }

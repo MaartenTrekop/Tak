@@ -307,6 +307,13 @@ pub fn repo_key(url: &str) -> Option<(String, String, String)> {
     (!key.0.is_empty() && !key.1.is_empty() && !key.2.is_empty()).then_some(key)
 }
 
+/// The pull requests, and the projects that did not answer.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct PullList {
+    pub pulls: Vec<PullRequest>,
+    pub skipped: Vec<String>,
+}
+
 impl Client {
     /// The id of the owner of the token.
     pub fn user_id(&self) -> Result<String> {
@@ -331,7 +338,8 @@ impl Client {
 
     /// The pull requests the owner of the token created, in every project with a repository
     /// the token can see, newest first. The addresses come from the list of repositories.
-    pub fn my_pulls(&self, state: PrState) -> Result<Vec<PullRequest>> {
+    /// A project that does not answer is skipped and reported; an error only if none does.
+    pub fn my_pulls(&self, state: PrState) -> Result<PullList> {
         let repos = self.repos()?;
         let creator = self.user_id()?;
         let projects: Vec<String> = repos
@@ -342,6 +350,7 @@ impl Client {
             .into_iter()
             .collect();
         let mut pulls = Vec::new();
+        let mut failed: Vec<(String, ApiError)> = Vec::new();
         for chunk in projects.chunks(PARALLEL) {
             let answers: Vec<Result<Vec<PullRequest>>> = thread::scope(|scope| {
                 let handles: Vec<_> = chunk
@@ -356,9 +365,15 @@ impl Client {
                     })
                     .collect()
             });
-            for answer in answers {
-                pulls.extend(answer?);
+            for (project, answer) in chunk.iter().zip(answers) {
+                match answer {
+                    Ok(found) => pulls.extend(found),
+                    Err(e) => failed.push((project.clone(), e)),
+                }
             }
+        }
+        if !failed.is_empty() && failed.len() == projects.len() {
+            return Err(failed.remove(0).1);
         }
         let by_id: HashMap<&str, &AzureRepo> = repos.iter().map(|r| (r.id.as_str(), r)).collect();
         for pr in &mut pulls {
@@ -372,7 +387,10 @@ impl Client {
             }
         }
         sort_newest_first(&mut pulls);
-        Ok(pulls)
+        Ok(PullList {
+            pulls,
+            skipped: failed.into_iter().map(|(project, _)| project).collect(),
+        })
     }
 }
 

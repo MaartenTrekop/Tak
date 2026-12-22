@@ -75,6 +75,8 @@ let plSavedToken = null;
 let clTokens = { personal: false };
 let azOrgs = {};
 let prList = [];
+let prSkipped = [];
+let fetchFailed = [];
 let clFolder = '/work/projects';
 const handlers = {};
 // Fakes for phases 2 to 6.
@@ -195,7 +197,7 @@ async function invoke(command, args) {
     case 'azure_info': return { organization: azOrgs[args.account] ?? null };
     case 'azure_connect': azOrgs[args.account] = args.organization.replace('https://dev.azure.com/', ''); return [azOrgs[args.account], 2];
     case 'azure_disconnect': delete azOrgs[args.account]; return null;
-    case 'azure_pull_requests': return prList.filter((p) => args.state === 'all' || p.status === args.state);
+    case 'azure_pull_requests': return { pulls: prList.filter((p) => args.state === 'all' || p.status === args.state), skipped: prSkipped };
     case 'open_azure': return null;
     case 'azure_repos': return [
       { id: 'r1', fullName: 'Mortgages/mortgages-api', name: 'mortgages-api', project: 'Mortgages', defaultBranch: 'main', size: 3 * 1024 * 1024 },
@@ -227,6 +229,7 @@ async function invoke(command, args) {
     case 'op_continue': return { conflicts: nextConflicts };
     case 'pick_check': return [];
     case 'reset_check': return { removed: [commit('a', 'work on feature', { joins: [], parentLanes: [] })], pushed: 1, dirty: true };
+    case 'fetch': return fetchFailed;
     case 'last_commit': return { id: 'a'.repeat(40), message: 'previous message', pushed: true };
     case 'amend': return 'fff0000';
     case 'conflict_file': return nextConflictFile || {
@@ -1809,8 +1812,15 @@ await tick(); await tick();
 assert.equal(last('azure_pull_requests').args.state, 'completed');
 assert.match($('pr-list').textContent, /No completed pull requests/);
 assert.equal($('nav-pulls-badge').textContent, '3', 'the menu still counts the open ones');
+prSkipped = ['Archive'];
 $('pr-filter-active').click();
 await tick(); await tick();
+assert.match($('pr-skipped').textContent, /No answer from Archive/);
+assert.equal(document.querySelectorAll('#pr-list .pr-row').length, 3, 'the others are still listed');
+prSkipped = [];
+$('pr-refresh').click();
+await tick(); await tick();
+assert.equal($('pr-skipped'), null);
 // Checking out a branch that is already on the remote goes to the history.
 document.querySelectorAll('#pr-list .pr-row')[0].click();
 await tick();
@@ -2186,6 +2196,13 @@ assert.match($('page-conflicts').textContent, /different text encodings/);
 nextConflictFile = null;
 $('nav-history').click();
 await show(snapshot());
+
+// 60. A remote that cannot be reached is named; the rest of the fetch counts.
+fetchFailed = ['old'];
+$('fetch-btn').click();
+await tick(); await tick(); await tick();
+assert.match($('toast-text').textContent, /Fetched, but old could not be reached/);
+fetchFailed = [];
 
 // 52. Removing a repository: from the list, or the folder to the trash.
 $('repo-btn').click();

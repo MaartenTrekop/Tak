@@ -383,8 +383,9 @@ pub fn commit(
     })
 }
 
+/// Fetches all remotes; returns the names of the ones that could not be reached.
 #[tauri::command(async)]
-pub fn fetch(app: tauri::AppHandle, path: String) -> CmdResult<()> {
+pub fn fetch(app: tauri::AppHandle, path: String) -> CmdResult<Vec<String>> {
     crate::progress::with_progress(&app, || open(&path)?.fetch().map_err(Notice::from))
 }
 

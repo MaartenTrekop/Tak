@@ -329,7 +329,7 @@ impl Repo {
             args.push(old);
         }
         args.push(path);
-        Ok(diff::parse(&self.run(&args)?))
+        Ok(diff::parse_bytes(&self.run_bytes(&args)?))
     }
 
     /// Searches commits. Without `all_branches` only in the history of HEAD.
@@ -440,7 +440,8 @@ impl Repo {
     /// For each line of a file (as it is in HEAD) the commit that last changed it.
     pub fn blame(&self, path: &str) -> Result<Blame> {
         check_path(path)?;
-        let out = self.run(&["blame", "--porcelain", "HEAD", "--", path])?;
+        let out = self.run_bytes(&["blame", "--porcelain", "HEAD", "--", path])?;
+        let out = super::encoding::shown(&out);
         let mut blame = Blame::default();
         let mut known: HashMap<String, usize> = HashMap::new();
         let mut current: Option<(String, u32)> = None;

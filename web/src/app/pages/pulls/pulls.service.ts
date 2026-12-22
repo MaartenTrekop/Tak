@@ -58,6 +58,8 @@ interface PrState {
   /** The number of active pull requests, for the menu; null when unknown. */
   active: number | null;
   selected: number | null;
+  /** Projects that did not answer; their pull requests are missing from the list. */
+  skipped: string[];
   error: any;
   loading: boolean;
   loaded: number;
@@ -94,7 +96,7 @@ export class Pulls extends Versioned<PrState> {
 
   constructor() {
     super({
-      account: null, provider: null, org: undefined, filter: 'active', pulls: [], active: null, selected: null,
+      account: null, provider: null, org: undefined, filter: 'active', pulls: [], skipped: [], active: null, selected: null,
       error: null, loading: false, loaded: 0, repoAt: null, confirmRemove: false,
     });
     window.addEventListener('tak:pr-tick', () => { if (this.visible()) this.load(true); });
@@ -159,7 +161,7 @@ export class Pulls extends Versioned<PrState> {
       }
     }
     const changed = before !== `${pr.account}|${pr.org}`;
-    if (changed) Object.assign(pr, { pulls: [], selected: null, active: null, loaded: 0 });
+    if (changed) Object.assign(pr, { pulls: [], skipped: [], selected: null, active: null, loaded: 0 });
     this.touch();
     return changed;
   }
@@ -174,10 +176,11 @@ export class Pulls extends Versioned<PrState> {
     const filter = pr.filter;
     const repo = this.store.repo();
     try {
-      const pulls = await this.tauri.invoke<PullRequest[]>('azure_pull_requests', { account, state: filter, path: repo });
+      const { pulls, skipped } = await this.tauri.invoke<{ pulls: PullRequest[]; skipped: string[] }>('azure_pull_requests', { account, state: filter, path: repo });
       // The account or filter changed while waiting: this answer is old.
       if (pr.account !== account || pr.filter !== filter) return;
       pr.pulls = pulls;
+      pr.skipped = skipped;
       pr.error = null;
       pr.loaded = Date.now();
       pr.repoAt = repo;
@@ -195,7 +198,7 @@ export class Pulls extends Versioned<PrState> {
 
   setFilter(filter: PrFilter): void {
     if (this.raw.filter === filter) return;
-    this.patch({ filter, pulls: [], selected: null });
+    this.patch({ filter, pulls: [], skipped: [], selected: null });
     this.load();
   }
 

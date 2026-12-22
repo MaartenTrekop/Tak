@@ -160,6 +160,8 @@ fn my_pull_requests_from_every_project() {
     let pulls = Client::with_base(&base, "contoso", "secret")
         .my_pulls(PrState::Active)
         .unwrap();
+    assert!(pulls.skipped.is_empty());
+    let pulls = pulls.pulls;
     let ids: Vec<u64> = pulls.iter().map(|p| p.id).collect();
     assert_eq!(ids, [9, 7], "newest first");
     assert_eq!(
@@ -177,6 +179,28 @@ fn my_pull_requests_from_every_project() {
     ), "{lines:?}");
     assert!(seen.iter().all(|(_, auth)| auth == "Basic OnNlY3JldA=="));
     assert_eq!(seen.len(), 4, "repositories, user, one request per project");
+}
+
+#[test]
+fn a_project_that_does_not_answer_is_skipped() {
+    let shop_only = |shop: &'static str, web: &'static str| {
+        let (base, _) = routed(200, "application/json", move |line| {
+            if line.contains("/_apis/git/repositories") {
+                TWO_PROJECTS
+            } else if line.contains("/_apis/connectionData") {
+                ME
+            } else if line.contains("/My%20Shop/") {
+                shop
+            } else {
+                web
+            }
+        });
+        Client::with_base(&base, "contoso", "secret").my_pulls(PrState::Active)
+    };
+    let list = shop_only(SHOP_PULLS, "no json").unwrap();
+    assert_eq!(list.pulls.iter().map(|p| p.id).collect::<Vec<_>>(), [7]);
+    assert_eq!(list.skipped, ["Web"]);
+    assert!(shop_only("no json", "no json").is_err(), "none answered");
 }
 
 #[test]

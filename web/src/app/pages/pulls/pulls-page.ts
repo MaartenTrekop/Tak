@@ -67,6 +67,13 @@ const FILTERS: [PrFilter, string][] = [['active', 'Active'], ['completed', 'Comp
           <button type="button" class="btn" (click)="svc.load()">{{ t('Try again') }}</button>
         </div>
       }
+      @if (pr.skipped.length) {
+        <div class="pl-error" id="pr-skipped" role="status">
+          <svg takIcon="warn"></svg>
+          <span class="grow">{{ t('No answer from {projects}. Pull requests in there are missing here.', { projects: pr.skipped.join(', ') }) }}</span>
+          <button type="button" class="btn" [disabled]="pr.loading" (click)="svc.load()">{{ t('Try again') }}</button>
+        </div>
+      }
       <div class="commit-wrap"><div id="pr-list" class="pr-list">
         @if (pr.loading && !pr.pulls.length) {
           <p class="empty">{{ t('Loading pull requests…') }}</p>

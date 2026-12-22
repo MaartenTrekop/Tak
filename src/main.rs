@@ -310,8 +310,11 @@ fn write(path: &str, command: &str, args: &[String]) -> CliResult {
     let files: Vec<&str> = args.iter().map(String::as_str).collect();
     match command {
         "fetch" => {
-            repo.fetch()?;
+            let failed = repo.fetch()?;
             println!("fetched");
+            for name in failed {
+                println!("warning: {name} could not be reached");
+            }
         }
         "pull" => match repo.pull()? {
             PullOutcome::UpToDate => println!("already up to date"),
