@@ -471,7 +471,8 @@ export class Manage {
         after();
         if (fetchAfter) {
           try {
-            await this.tauri.invoke('fetch', { path: this.store.repo() });
+            const failed = await this.tauri.invoke<string[]>('fetch', { path: this.store.repo() });
+            if (failed?.length) d.note.set(t('Fetched, but {names} could not be reached. Check its address under Remotes.', { names: failed.join(', ') }));
           } catch (e) {
             d.note.set(t('Added, but fetching failed: {error}', { error: this.i18n.noticeText(e) }));
           }
