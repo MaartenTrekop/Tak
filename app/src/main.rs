@@ -207,6 +207,7 @@ fn main() {
             repo::pull,
             repo::push,
             repo::switch_branch,
+            repo::open_new_pr,
             accounts::use_account,
             accounts::repo_account,
             repo::scan_repos,

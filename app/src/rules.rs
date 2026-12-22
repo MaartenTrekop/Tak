@@ -54,6 +54,8 @@ pub(crate) struct StepDto {
     files: Vec<String>,
     changed: bool,
     blocked: bool,
+    /// Where a deleted branch was, to bring it back.
+    tip: Option<String>,
 }
 
 #[tauri::command(async)]
@@ -95,6 +97,7 @@ pub fn rule_run(
                 files: s.files,
                 changed: s.changed,
                 blocked: s.blocked,
+                tip: s.tip,
             })
             .collect())
     })
@@ -119,6 +122,7 @@ pub fn branch_update(
             files: s.files,
             changed: s.changed,
             blocked: s.blocked,
+            tip: s.tip,
         })
     })
 }

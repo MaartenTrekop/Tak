@@ -72,7 +72,7 @@ export class Work {
       } else if (result.pushError) {
         this.ui.note(`${t('Commit {id} was created, but pushing failed:', { id })}\n${this.i18n.noticeText(result.pushError)}`, 'error');
       } else if (result.pushed) {
-        this.ui.note(t('Created commit {id} and pushed it.', { id }), 'ok');
+        this.pushedNote(t('Created commit {id} and pushed it.', { id }));
       } else {
         this.ui.note(t('Created commit {id}. Not pushed yet.', { id }), 'ok');
       }
@@ -143,12 +143,34 @@ export class Work {
     });
   }
 
+  /// After a push: the message, with a button for the pull request of this branch.
+  pushedNote(text: string): void {
+    const branch = this.store.snap()?.branches.find((b) => b.isHead && !b.remote);
+    const action = branch && this.prAction(branch.name);
+    if (action) this.ui.noteAction(text, action.label, action.run);
+    else this.ui.note(text, 'ok');
+  }
+
+  /// Opening the pull request you already have for a branch, or the page to make one. Null
+  /// if the branch is not on GitHub or Azure DevOps, or is the default branch.
+  prAction(name: string): { label: string; run: () => void } | null {
+    const t = this.i18n.t;
+    const branch = this.store.snap()?.branches.find((b) => !b.remote && b.name === name);
+    if (!branch?.newPr) return null;
+    const open = this.pulls().openFor(name);
+    if (open) return { label: t('Open pull request'), run: () => this.pulls().open(open) };
+    return {
+      label: t('Create pull request'),
+      run: () => { this.tauri.invoke('open_new_pr', { path: this.store.repo(), branch: name }).catch((e) => this.ui.note(this.i18n.noticeText(e), 'error')); },
+    };
+  }
+
   push(): Promise<void> {
     const t = this.i18n.t;
     return this.ui.act(t('Pushing'), async () => {
       const upstream = await this.tauri.invoke<string | null>('push', { path: this.store.repo() });
       await this.workspace.refresh();
-      this.ui.note(upstream ? t('Pushed. The upstream is now {upstream}.', { upstream }) : t('Pushed.'), 'ok');
+      this.pushedNote(upstream ? t('Pushed. The upstream is now {upstream}.', { upstream }) : t('Pushed.'));
     });
   }
 

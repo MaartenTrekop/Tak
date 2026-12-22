@@ -58,6 +58,8 @@ pub(crate) struct BranchDto {
     /// The upstream is the branch's own remote branch, so it can be renamed or deleted along.
     /// Not for an upstream with another name, or the default branch of the remote.
     own_remote: bool,
+    /// The remote is on GitHub or Azure DevOps, so a pull request can be made for this branch.
+    new_pr: bool,
 }
 
 #[derive(Serialize)]
@@ -176,6 +178,11 @@ pub fn build_snapshot(repo: &Repo, accounts: Vec<Account>) -> CmdResult<Snapshot
         .filter(|b| b.kind == BranchKind::Remote && !b.is_default)
         .map(|b| b.name.clone())
         .collect();
+    let pr_remotes: std::collections::HashSet<&str> = remotes
+        .iter()
+        .filter(|(_, url)| tak::links::new_pull_request(url, "x", None).is_some())
+        .map(|(name, _)| name.as_str())
+        .collect();
     let root = repo.root().display().to_string();
     let name = repo
         .root()
@@ -217,8 +224,14 @@ pub fn build_snapshot(repo: &Repo, accounts: Vec<Account>) -> CmdResult<Snapshot
                 let own_remote = b.upstream.as_ref().is_some_and(|up| {
                     own_remotes.contains(up) && up.split_once('/').is_some_and(|(_, n)| n == b.name)
                 });
+                let new_pr = own_remote
+                    && b.upstream
+                        .as_ref()
+                        .and_then(|up| up.split_once('/'))
+                        .is_some_and(|(remote, _)| pr_remotes.contains(remote));
                 BranchDto {
                     own_remote,
+                    new_pr,
                     name: b.name,
                     remote: b.kind == BranchKind::Remote,
                     upstream: b.upstream,
@@ -451,6 +464,47 @@ pub fn switch_branch(path: String, name: String) -> CmdResult<String> {
 #[tauri::command(async)]
 pub fn file_diff(path: String, file: String) -> CmdResult<DiffDto> {
     Ok(diff_dto(open(&path)?.diff(&file)?))
+}
+
+/// Opens the page for a new pull request from a pushed branch into the default branch of its
+/// remote. The address is made here, so the UI cannot open anything else with this.
+#[tauri::command(async)]
+pub fn open_new_pr(app: tauri::AppHandle, path: String, branch: String) -> CmdResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    let url = new_pr_url(&open(&path)?, &branch)?.ok_or_else(|| {
+        super::notice(
+            "no_pr_page",
+            "this branch is not on GitHub or Azure DevOps yet",
+        )
+    })?;
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| super::notice("open_failed", &e.to_string()))
+}
+
+fn new_pr_url(repo: &Repo, branch: &str) -> CmdResult<Option<String>> {
+    let branches = repo.branches()?;
+    let Some((remote, name)) = branches
+        .iter()
+        .find(|b| b.kind == BranchKind::Local && b.name == branch)
+        .and_then(|b| b.upstream.as_deref())
+        .and_then(|up| up.split_once('/'))
+        .filter(|(_, name)| *name == branch)
+    else {
+        return Ok(None);
+    };
+    let prefix = format!("{remote}/");
+    let mut defaults = branches
+        .iter()
+        .filter(|b| b.is_default)
+        .filter_map(|b| b.name.strip_prefix(&prefix));
+    // Only a certain default; with both main and master the page itself knows better.
+    let base = defaults.next().filter(|_| defaults.next().is_none());
+    Ok(repo
+        .remote_urls()?
+        .iter()
+        .find(|(n, _)| n == remote)
+        .and_then(|(_, url)| tak::links::new_pull_request(url, name, base)))
 }
 
 #[cfg(test)]

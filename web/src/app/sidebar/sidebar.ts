@@ -62,8 +62,8 @@ interface Group {
           </button>
         }
         @if (store.feat('pulls')) {
-          @let openPrs = pulls.state().active;
-          @let prLabel = openPrs ? t('Pull requests') + ', ' + t('{n} open', { n: openPrs }) : t('Pull requests');
+          @let toReview = pulls.state().toReview;
+          @let prLabel = toReview ? t('Pull requests') + ', ' + t('{n} to review', { n: toReview }) : t('Pull requests');
           <button type="button" id="nav-pulls" class="nav-item rail-btn" [class.on]="on('pulls')" [attr.aria-current]="on('pulls') ? 'page' : null" [attr.aria-label]="prLabel" [title]="prLabel" (click)="pulls.show()">
             <svg [takIcon]="PR_ICON"></svg>
           </button>
@@ -117,8 +117,8 @@ interface Group {
       <button type="button" id="nav-pulls" class="nav-item" [attr.title]="navClosed ? t('Pull requests') : null" [class.on]="on('pulls')" [attr.aria-current]="on('pulls') ? 'page' : null" [hidden]="!store.feat('pulls')" (click)="pulls.show()">
         <svg [takIcon]="PR_ICON"></svg>
         <span class="nav-label">{{ t('Pull requests') }}</span>
-        @let openPrs = pulls.state().active;
-        <span id="nav-pulls-badge" class="pill info" [hidden]="!openPrs || !store.feat('pulls')" [attr.aria-label]="t('{n} open', { n: openPrs })">{{ openPrs }}</span>
+        @let toReview = pulls.state().toReview;
+        <span id="nav-pulls-badge" class="pill info" [hidden]="!toReview || !store.feat('pulls')" [attr.aria-label]="t('{n} to review', { n: toReview })">{{ toReview }}</span>
       </button>
       </div>
     </nav>

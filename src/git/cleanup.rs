@@ -281,7 +281,7 @@ impl Repo {
         Ok(out.trim().to_string())
     }
 
-    fn tree_of(&self, rev: &str) -> Result<String> {
+    pub(crate) fn tree_of(&self, rev: &str) -> Result<String> {
         Ok(self
             .run(&["rev-parse", &format!("{rev}^{{tree}}")])?
             .trim()

@@ -71,6 +71,21 @@ impl Repo {
         self.trial_merge_with(&[ours, theirs])
     }
 
+    /// Whether everything `branch` changed is already in `base`, although its commits are not:
+    /// the branch was squashed or rebased into it. Merging it would then change nothing.
+    /// When `base` has changed the same lines since, this says no: rather too careful.
+    pub fn is_squashed_into(&self, branch: &str, base: &str) -> Result<bool> {
+        let (code, fork) = self.run_status(&["merge-base", branch, base])?;
+        // Without a common history, or without changes of its own, there is nothing to say.
+        if code != 0 || self.tree_of(fork.trim())? == self.tree_of(branch)? {
+            return Ok(false);
+        }
+        Ok(match self.trial_merge(base, branch)? {
+            TrialMerge::Clean { tree } => tree == self.tree_of(base)?,
+            TrialMerge::Conflicts(_) => false,
+        })
+    }
+
     /// Like [`Repo::trial_merge`], with custom arguments for `git merge-tree` (for example `--merge-base`).
     pub(crate) fn trial_merge_with(&self, args: &[&str]) -> Result<TrialMerge> {
         let mut all = vec!["merge-tree", "--write-tree", "--name-only", "--no-messages"];

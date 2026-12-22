@@ -478,3 +478,67 @@ fn a_branch_open_in_another_worktree_is_left_alone() {
     let done = evaluate(&repo, &r, true).unwrap();
     assert_eq!(find(&done, "feature/empty").code, "merged");
 }
+
+/// Azure DevOps and GitHub can squash a pull request: one new commit on main.
+#[test]
+fn squash_merged_branches_are_cleaned_up_too() {
+    let t = Temp::new("squash");
+    let (me, _) = setup(&t);
+    let repo = Repo::open(&me).unwrap();
+    for name in ["feature/squashed", "feature/open", "feature/undone"] {
+        git(&me, &["switch", "-q", "-c", name, "main"]);
+        let file = format!("{}.txt", name.replace('/', "-"));
+        commit(&me, &file, "1\n", "one");
+        commit(&me, &file, "1\n2\n", "two");
+        git(&me, &["push", "-q", "-u", "origin", name]);
+    }
+    // Everything taken back again: no change of its own, but never merged either.
+    git(&me, &["rm", "-q", "feature-undone.txt"]);
+    git(&me, &["commit", "-q", "-m", "take back"]);
+    git(&me, &["switch", "-q", "main"]);
+    git(&me, &["merge", "-q", "--squash", "feature/squashed"]);
+    git(&me, &["commit", "-q", "-m", "Merged PR 12"]);
+    commit(&me, "later.txt", "x\n", "work after that");
+    git(&me, &["push", "-q"]);
+    git(
+        &me,
+        &[
+            "push",
+            "-q",
+            "origin",
+            "--delete",
+            "feature/squashed",
+            "feature/open",
+            "feature/undone",
+        ],
+    );
+
+    let tip = git(&me, &["rev-parse", "feature/squashed"]);
+    let r = rule(Action::DeleteMerged, "feature/*", Some("main"));
+    let dry = evaluate(&repo, &r, false).unwrap();
+    assert_eq!(find(&dry, "feature/squashed").code, "would_delete_squashed");
+    assert_eq!(find(&dry, "feature/open").code, "not_merged");
+    assert_eq!(find(&dry, "feature/undone").code, "not_merged");
+
+    let done = evaluate(&repo, &r, true).unwrap();
+    let gone = find(&done, "feature/squashed");
+    assert_eq!(gone.code, "deleted_squashed");
+    assert_eq!(gone.tip.as_deref(), Some(tip.as_str()));
+    // With that commit id the branch can come back.
+    repo.create_branch("feature/squashed", &tip, false).unwrap();
+    assert_eq!(git(&me, &["rev-parse", "feature/squashed"]), tip);
+
+    // Main changed the same lines since: too uncertain, so the branch stays.
+    git(&me, &["config", "branch.feature/squashed.remote", "origin"]);
+    git(
+        &me,
+        &[
+            "config",
+            "branch.feature/squashed.merge",
+            "refs/heads/feature/squashed",
+        ],
+    );
+    commit(&me, "feature-squashed.txt", "other\n", "changed since");
+    let dry = evaluate(&repo, &r, false).unwrap();
+    assert_eq!(find(&dry, "feature/squashed").code, "not_merged");
+}

@@ -338,6 +338,8 @@ pub struct Step {
     pub changed: bool,
     /// The rule stopped for this branch and the user has to act.
     pub blocked: bool,
+    /// For a deleted branch the commit it pointed to, to bring it back.
+    pub tip: Option<String>,
 }
 
 fn step(branch: &str, code: &'static str) -> Step {
@@ -348,6 +350,7 @@ fn step(branch: &str, code: &'static str) -> Step {
         files: Vec::new(),
         changed: false,
         blocked: false,
+        tip: None,
     }
 }
 
@@ -514,18 +517,37 @@ fn run_delete_merged(
             steps.push(step(name, "is_current"));
             continue;
         }
-        if !repo.is_ancestor(name, base)? {
+        let squashed = if repo.is_ancestor(name, base)? {
+            false
+        } else if repo.is_squashed_into(name, base)? {
+            true
+        } else {
             steps.push(step(name, "not_merged"));
-        } else if let Some(s) = in_worktree(branch) {
+            continue;
+        };
+        if let Some(s) = in_worktree(branch) {
             steps.push(s);
         } else if !apply {
-            steps.push(step(name, "would_delete"));
+            let code = if squashed {
+                "would_delete_squashed"
+            } else {
+                "would_delete"
+            };
+            steps.push(step(name, code));
         } else {
             // Via the git layer, with the same checks as deleting in the UI.
-            repo.delete_branch(name, false)?;
+            let tip = repo.delete_branch(name, false)?;
             steps.push(Step {
                 changed: true,
-                ..step(name, "deleted")
+                tip: Some(tip),
+                ..step(
+                    name,
+                    if squashed {
+                        "deleted_squashed"
+                    } else {
+                        "deleted"
+                    },
+                )
             });
         }
     }

@@ -76,6 +76,7 @@ let clTokens = { personal: false };
 let azOrgs = {};
 let prList = [];
 let prSkipped = [];
+let prReview = [];
 let fetchFailed = [];
 let clFolder = '/work/projects';
 const handlers = {};
@@ -197,7 +198,7 @@ async function invoke(command, args) {
     case 'azure_info': return { organization: azOrgs[args.account] ?? null };
     case 'azure_connect': azOrgs[args.account] = args.organization.replace('https://dev.azure.com/', ''); return [azOrgs[args.account], 2];
     case 'azure_disconnect': delete azOrgs[args.account]; return null;
-    case 'azure_pull_requests': return { pulls: prList.filter((p) => args.state === 'all' || p.status === args.state), skipped: prSkipped };
+    case 'azure_pull_requests': return { pulls: (args.role === 'review' ? prReview : prList).filter((p) => args.state === 'all' || p.status === args.state), skipped: prSkipped };
     case 'open_azure': return null;
     case 'azure_repos': return [
       { id: 'r1', fullName: 'Mortgages/mortgages-api', name: 'mortgages-api', project: 'Mortgages', defaultBranch: 'main', size: 3 * 1024 * 1024 },
@@ -1777,6 +1778,11 @@ prList = [
   { id: 4790, title: 'HYP-2198 Partner income', description: '', project: 'Mortgages', repository: 'mortgages-api', sourceBranch: 'bugfix/HYP-2198', targetBranch: 'main', status: 'active', draft: false, mergeStatus: 'conflicts', created: prAt(60 * 26), closed: null, reviewers: [], url: 'https://dev.azure.com/contoso/Mortgages/_git/mortgages-api/pullrequest/4790', localRemote: null },
   { id: 1377, title: 'HYP-2240 Monthly costs', description: '', project: 'Mortgages', repository: 'portal', sourceBranch: 'feature/HYP-2240', targetBranch: 'develop', status: 'active', draft: true, mergeStatus: 'notSet', created: prAt(60 * 50), closed: null, reviewers: [], url: '', localRemote: null },
 ];
+prReview = [
+  { ...prList[1], id: 5001, title: 'Please look', myVote: 'none' },
+  { ...prList[1], id: 5002, title: 'Seen already', myVote: 'approved' },
+  { ...prList[1], id: 5003, title: 'Still a draft', draft: true, myVote: 'none' },
+];
 $('pr-org').value = 'contoso';
 $('pr-token').value = 'azure-pat-123';
 $('pr-token-form').dispatchEvent(new window.Event('submit', { cancelable: true }));
@@ -1784,7 +1790,7 @@ await tick(); await tick(); await tick();
 assert.deepEqual(plain(last('azure_connect').args), { account: 'work', organization: 'contoso', token: 'azure-pat-123' });
 assert.equal($('pr-token') ? $('pr-token').value : '', '', 'the token field is empty again');
 assert.equal($('pr-setup').hidden, true);
-assert.deepEqual(plain(last('azure_pull_requests').args), { account: 'work', state: 'active', path: '/work/customer-portal' });
+assert.deepEqual(plain(calls.filter((c) => c.command === 'azure_pull_requests' && c.args.role === 'mine').at(-1).args), { account: 'work', role: 'mine', state: 'active', fresh: false, path: '/work/customer-portal' });
 assert.match($('pr-meta').textContent, /organization contoso via account work/);
 const groups = [...document.querySelectorAll('#pr-list .pr-group')].map((h) => h.textContent.replace(/\s+/g, ' ').trim());
 assert.deepEqual(groups, ['Mortgages / mortgages-api 2', 'Mortgages / portal 1']);
@@ -1793,7 +1799,7 @@ assert.match($('pr-list').textContent, /HYP-2231 Fixed <b>rate<\/b>/, 'titles ar
 assert.match($('pr-list').textContent, /1 of 2 approved/);
 assert.match($('pr-list').textContent, /Merge conflicts/);
 assert.match($('pr-list').textContent, /Draft/);
-assert.equal($('nav-pulls-badge').textContent, '3');
+assert.equal($('nav-pulls-badge').textContent, '1', 'the menu counts what waits for your vote');
 assert.equal($('nav-pulls-badge').hidden, false);
 // The newest is selected: reviewers, merge state and description.
 assert.match($('pr-detail').textContent, /Jolijn van Huffelen.*Approved/);
@@ -1814,7 +1820,7 @@ $('pr-filter-completed').click();
 await tick(); await tick();
 assert.equal(last('azure_pull_requests').args.state, 'completed');
 assert.match($('pr-list').textContent, /No completed pull requests/);
-assert.equal($('nav-pulls-badge').textContent, '3', 'the menu still counts the open ones');
+assert.equal($('nav-pulls-badge').textContent, '1');
 prSkipped = ['Archive'];
 $('pr-filter-active').click();
 await tick(); await tick();
@@ -1831,6 +1837,26 @@ $('pr-checkout').click();
 await tick(); await tick(); await tick();
 assert.deepEqual(plain(last('switch_branch').args), { path: '/work/customer-portal', name: 'origin/main' });
 assert.equal($('page-history').hidden, false);
+// The list to review shows your own vote; refreshing by hand also asks for the projects again.
+$('nav-pulls').click();
+await tick(); await tick();
+$('pr-role-review').click();
+await tick(); await tick();
+assert.equal(last('azure_pull_requests').args.role, 'review');
+assert.match($('pr-list').textContent, /Please look.*Waits for your vote/);
+assert.match($('pr-list').textContent, /Seen already.*You: Approved/);
+$('pr-refresh').click();
+await tick(); await tick();
+assert.equal(last('azure_pull_requests').args.fresh, true);
+prReview = [];
+$('pr-refresh').click();
+await tick(); await tick();
+assert.match($('pr-list').textContent, /No pull requests with you as a reviewer/);
+assert.equal($('nav-pulls-badge').hidden, true);
+$('pr-role-mine').click();
+await tick(); await tick();
+$('nav-history').click();
+await tick();
 // An expired token: the error offers to replace it.
 failNext = { command: 'azure_pull_requests', error: { code: 'az_unauthorized', message: 'x', arg: null } };
 $('nav-pulls').click();
@@ -2206,6 +2232,40 @@ $('fetch-btn').click();
 await tick(); await tick(); await tick();
 assert.match($('toast-text').textContent, /Fetched, but old could not be reached/);
 fetchFailed = [];
+
+// 61. After a push: a button to make the pull request, also in the menu of the branch.
+const prSnap = snapshot({ branches: snapshot().branches.map((b) => (b.name === 'feature/x' ? { ...b, ownRemote: true, newPr: true } : b)) });
+await show(prSnap);
+$('push-btn').click();
+await tick(); await tick(); await tick();
+assert.equal($('toast-action').textContent, 'Create pull request');
+$('toast-action').click();
+await tick();
+assert.deepEqual(plain(last('open_new_pr').args), { path: '/work/customer-portal', branch: 'feature/x' });
+assert.ok(menuItem(await menuFor('feature/x'), 'Create pull request'));
+document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+await tick();
+assert.equal(menuItem(await menuFor('main'), 'Create pull request'), undefined, 'not for the default branch');
+document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+await tick();
+
+// 62. A squash-merged branch that a rule deleted can come back.
+rules = [{ id: 'clean', name: 'Clean up', action: 'delete-merged', pattern: 'feature/*', base: 'main', trigger: 'manual', enabled: true }];
+ruleSteps = () => [{ branch: 'feature/old', code: 'deleted_squashed', count: 0, files: [], changed: true, blocked: false, tip: '7'.repeat(40) }];
+$('repo-btn').click();
+await tick(); await tick();
+[...document.querySelectorAll('#repo-menu .item')].find((b) => b.textContent.includes('/work/customer-portal')).click();
+await tick(); await tick(); await tick(); await tick();
+$('nav-rules').click();
+await tick();
+[...$('rule-list').querySelectorAll('button')].find((b) => b.textContent === 'Run').click();
+await tick(); await tick(); await tick();
+assert.match($('rule-steps').textContent, /feature\/old.*squash-merged into the base/);
+document.querySelector('.step-back').click();
+await tick(); await tick();
+assert.deepEqual(plain(last('branch_create').args), { path: '/work/customer-portal', name: 'feature/old', start: '7'.repeat(40), checkout: false, publish: false });
+$('nav-history').click();
+await tick();
 
 // 52. Removing a repository: from the list, or the folder to the trash.
 $('repo-btn').click();

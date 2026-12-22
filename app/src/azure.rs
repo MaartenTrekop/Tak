@@ -6,9 +6,13 @@
 //! sends a new token once to be stored and never gets it back; it only learns the
 //! organization.
 
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
 use serde::{Deserialize, Serialize};
 use tak::accounts::{clone_as_with_env, Provider};
-use tak::azure::{self, ApiError, AzureRepo, Client, PrState, PullRequest};
+use tak::azure::{self, ApiError, AzureRepo, Client, Directory, PrRole, PrState, PullRequest};
 
 use crate::clone::{clone_parent, CloneDto};
 use crate::pipelines::{store_error, SERVICE};
@@ -53,6 +57,58 @@ fn client(account: &str) -> CmdResult<(Client, Secret)> {
         )
     })?;
     Ok((Client::new(&secret.organization, &secret.token), secret))
+}
+
+/// How long the projects and the user behind a token are remembered. They hardly ever
+/// change, and otherwise every refresh of the pull requests asks for them again.
+const DIRECTORY_AGE: Duration = Duration::from_secs(15 * 60);
+
+struct Known {
+    organization: String,
+    at: Instant,
+    directory: Arc<Directory>,
+}
+
+static DIRECTORIES: Mutex<Option<HashMap<String, Known>>> = Mutex::new(None);
+
+fn forget_directory(account: &str) {
+    let mut known = DIRECTORIES.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(map) = known.as_mut() {
+        map.remove(account);
+    }
+}
+
+/// The projects and user for an account, from memory unless they are old or `fresh` is set.
+fn directory(
+    account: &str,
+    client: &Client,
+    organization: &str,
+    fresh: bool,
+) -> CmdResult<Arc<Directory>> {
+    if !fresh {
+        let known = DIRECTORIES.lock().unwrap_or_else(|e| e.into_inner());
+        let hit = known.as_ref().and_then(|map| map.get(account));
+        if let Some(k) = hit {
+            if k.organization == organization && k.at.elapsed() < DIRECTORY_AGE {
+                return Ok(k.directory.clone());
+            }
+        }
+    }
+    // Without the lock, because this waits for the network.
+    let directory = Arc::new(client.directory()?);
+    DIRECTORIES
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get_or_insert_with(HashMap::new)
+        .insert(
+            account.to_string(),
+            Known {
+                organization: organization.to_string(),
+                at: Instant::now(),
+                directory: directory.clone(),
+            },
+        );
+    Ok(directory)
 }
 
 fn azure_account(account: &str) -> CmdResult<tak::accounts::Account> {
@@ -110,12 +166,14 @@ pub fn azure_connect(
     };
     let text = serde_json::to_string(&secret).map_err(|e| notice("az_parse", &e.to_string()))?;
     entry(&account)?.set_password(&text).map_err(store_error)?;
+    forget_directory(&account);
     Ok((organization, count))
 }
 
 /// Removes the organization and token of an account from the secret store.
 #[tauri::command(async)]
 pub fn azure_disconnect(account: String) -> CmdResult<()> {
+    forget_directory(&account);
     match entry(&account)?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
         Err(e) => Err(store_error(e)),
@@ -187,6 +245,8 @@ pub struct PullDto {
     created: String,
     closed: Option<String>,
     reviewers: Vec<ReviewerDto>,
+    /// The own vote, if the user is a reviewer.
+    my_vote: Option<&'static str>,
     url: String,
     /// The remote of the open repository that points at this pull request's repository,
     /// so the UI can offer to check out its branch. `None` if the open repository is another one.
@@ -226,25 +286,31 @@ impl PullDto {
                     group: r.group,
                 })
                 .collect(),
+            my_vote: pr.my_vote.map(|v| v.code()),
             url: pr.web_url,
             local_remote,
         }
     }
 }
 
-/// The pull requests the owner of the account's token created, in every project of the
-/// organization. `state`: `active`, `completed`, `abandoned` or `all`. `path`: the open
+/// The pull requests the owner of the account's token created (`role` "mine") or has to
+/// review ("review"), in every project of the organization. `fresh`: also ask again which
+/// projects there are. `state`: `active`, `completed`, `abandoned` or `all`. `path`: the open
 /// repository, to mark the pull requests whose branch can be checked out there.
 #[tauri::command(async)]
 pub fn azure_pull_requests(
     account: String,
+    role: String,
     state: String,
+    fresh: bool,
     path: Option<String>,
 ) -> CmdResult<PullListDto> {
     azure_account(&account)?;
     let state =
         PrState::parse(&state).ok_or_else(|| notice("az_state", "unknown kind of pull request"))?;
-    let (client, _) = client(&account)?;
+    let role =
+        PrRole::parse(&role).ok_or_else(|| notice("az_state", "unknown kind of pull request"))?;
+    let (client, secret) = client(&account)?;
     // The remotes of the open repository; a repository that cannot be read just offers no checkout.
     let remotes: Vec<(String, (String, String, String))> = path
         .and_then(|p| open(&p).ok())
@@ -253,7 +319,8 @@ pub fn azure_pull_requests(
         .into_iter()
         .filter_map(|(name, url)| azure::repo_key(&url).map(|key| (name, key)))
         .collect();
-    let list = client.my_pulls(state)?;
+    let known = directory(&account, &client, &secret.organization, fresh)?;
+    let list = client.pulls(&known, role, state)?;
     Ok(PullListDto {
         pulls: list
             .pulls

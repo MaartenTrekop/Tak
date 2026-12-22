@@ -1,9 +1,10 @@
-//! The pull requests the user created, in every project of the organization.
+//! The pull requests the user created or has to review, in every project of the organization.
 //!
 //! Azure DevOps lists pull requests per project, so Tak first asks which projects have
 //! repositories the token can see (the same request as the clone dialog, so the token
 //! needs no other scope than *Code: Read*), then asks each project for the pull requests
-//! created by the owner of the token.
+//! created by, or with as a reviewer, the owner of the token. The projects and the id of the
+//! owner hardly ever change, so the caller can keep them in a [`Directory`].
 
 use std::collections::{BTreeSet, HashMap};
 use std::thread;
@@ -17,6 +18,40 @@ const PER_PROJECT: usize = 100;
 
 /// At most this many projects are asked at the same time.
 const PARALLEL: usize = 4;
+
+/// Whose pull requests to list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrRole {
+    /// Created by the owner of the token.
+    Mine,
+    /// With the owner of the token as a reviewer.
+    Review,
+}
+
+impl PrRole {
+    fn criterion(self) -> &'static str {
+        match self {
+            PrRole::Mine => "creatorId",
+            PrRole::Review => "reviewerId",
+        }
+    }
+
+    /// From the UI; anything unknown is `None`.
+    pub fn parse(text: &str) -> Option<PrRole> {
+        match text {
+            "mine" => Some(PrRole::Mine),
+            "review" => Some(PrRole::Review),
+            _ => None,
+        }
+    }
+}
+
+/// Who owns the token and which repositories it can see.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Directory {
+    pub user: String,
+    pub repos: Vec<AzureRepo>,
+}
 
 /// Which pull requests to list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,6 +126,7 @@ impl Vote {
 /// A reviewer of a pull request: a person or a group (a team).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Reviewer {
+    pub id: String,
     pub name: String,
     pub vote: Vote,
     /// Required by a branch policy.
@@ -121,6 +157,8 @@ pub struct PullRequest {
     pub created: String,
     pub closed: Option<String>,
     pub reviewers: Vec<Reviewer>,
+    /// The vote of the owner of the token; `None` if not a reviewer.
+    pub my_vote: Option<Vote>,
     /// The page of the pull request; empty if the repository is not in the list of the
     /// organization's repositories.
     pub web_url: String,
@@ -181,6 +219,7 @@ pub fn parse_pulls(text: &str) -> Result<Vec<PullRequest>> {
                 .map(|list| {
                     list.iter()
                         .map(|r| Reviewer {
+                            id: s(r, "id"),
                             name: s(r, "displayName"),
                             vote: Vote::from_number(
                                 r.get("vote").and_then(Value::as_i64).unwrap_or(0),
@@ -212,6 +251,7 @@ pub fn parse_pulls(text: &str) -> Result<Vec<PullRequest>> {
                 // Azure DevOps sends 0001-01-01 for a pull request that is still open.
                 closed: (!closed.is_empty() && !closed.starts_with("0001")).then_some(closed),
                 reviewers,
+                my_vote: None,
                 web_url: String::new(),
                 remote_url: String::new(),
                 ssh_url: String::new(),
@@ -320,28 +360,37 @@ impl Client {
         parse_user_id(&self.get("_apis/connectionData")?)
     }
 
-    /// Pull requests in one project created by `creator`.
+    /// The owner of the token and the repositories, for [`Client::pulls`].
+    pub fn directory(&self) -> Result<Directory> {
+        Ok(Directory {
+            repos: self.repos()?,
+            user: self.user_id()?,
+        })
+    }
+
+    /// Pull requests in one project created by `user`, or with `user` as a reviewer.
     pub fn project_pulls(
         &self,
         project: &str,
-        creator: &str,
+        user: &str,
+        role: PrRole,
         state: PrState,
     ) -> Result<Vec<PullRequest>> {
         let path = format!(
-            "{}/_apis/git/pullrequests?searchCriteria.creatorId={}&searchCriteria.status={}&$top={PER_PROJECT}&api-version=7.1",
+            "{}/_apis/git/pullrequests?searchCriteria.{}={}&searchCriteria.status={}&$top={PER_PROJECT}&api-version=7.1",
             encode_segment(project),
-            encode_segment(creator),
+            role.criterion(),
+            encode_segment(user),
             state.query()
         );
         parse_pulls(&self.get(&path)?)
     }
 
-    /// The pull requests the owner of the token created, in every project with a repository
+    /// The pull requests of the owner of the token, in every project with a repository
     /// the token can see, newest first. The addresses come from the list of repositories.
     /// A project that does not answer is skipped and reported; an error only if none does.
-    pub fn my_pulls(&self, state: PrState) -> Result<PullList> {
-        let repos = self.repos()?;
-        let creator = self.user_id()?;
+    pub fn pulls(&self, directory: &Directory, role: PrRole, state: PrState) -> Result<PullList> {
+        let Directory { user, repos } = directory;
         let projects: Vec<String> = repos
             .iter()
             .map(|r| r.project.clone())
@@ -355,7 +404,7 @@ impl Client {
             let answers: Vec<Result<Vec<PullRequest>>> = thread::scope(|scope| {
                 let handles: Vec<_> = chunk
                     .iter()
-                    .map(|p| scope.spawn(|| self.project_pulls(p, &creator, state)))
+                    .map(|p| scope.spawn(|| self.project_pulls(p, user, role, state)))
                     .collect();
                 handles
                     .into_iter()
@@ -377,6 +426,11 @@ impl Client {
         }
         let by_id: HashMap<&str, &AzureRepo> = repos.iter().map(|r| (r.id.as_str(), r)).collect();
         for pr in &mut pulls {
+            pr.my_vote = pr
+                .reviewers
+                .iter()
+                .find(|r| r.id.eq_ignore_ascii_case(user))
+                .map(|r| r.vote);
             if let Some(repo) = by_id.get(pr.repository_id.as_str()) {
                 let web = repo.web_url();
                 if !web.is_empty() {

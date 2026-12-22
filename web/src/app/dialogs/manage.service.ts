@@ -416,6 +416,8 @@ export class Manage {
     if (!isCurrent) items.push([t('Check out'), () => this.work.switchBranch(b.name)]);
     items.push([t('New branch from here…'), () => this.newBranch(b.name)]);
     if (!b.remote) items.push([t('Update with…'), () => this.updateBranch(b.name)]);
+    const pr = b.remote ? null : this.work.prAction(b.name);
+    if (pr) items.push([pr.label, pr.run]);
     if (!isCurrent && cur) {
       items.push(null);
       items.push([t('Merge into {cur}…', { cur }), () => this.mergeOrRebase(b.name, 'merge')]);
@@ -695,7 +697,7 @@ export class Manage {
             await this.tauri.invoke('push_force', { path: this.store.repo(), expected: ps.expected });
             await this.refresh();
           });
-          if (ok) this.ui.note(t('Pushed with force.'), 'ok');
+          if (ok) this.work.pushedNote(t('Pushed with force.'));
         }, 'danger'),
         d.cancel(),
       ],
@@ -724,7 +726,7 @@ export class Manage {
             to = await this.tauri.invoke('branch_publish', { path: this.store.repo(), name: branch });
             await this.refresh();
           });
-          if (ok) this.ui.note(t('Pushed. The upstream is now {upstream}.', { upstream: to }), 'ok');
+          if (ok) this.work.pushedNote(t('Pushed. The upstream is now {upstream}.', { upstream: to }));
         }, 'primary'),
         d.cancel(),
       ],

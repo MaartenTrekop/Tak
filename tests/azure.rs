@@ -7,7 +7,7 @@ use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-use tak::azure::{ApiError, Client, PrState};
+use tak::azure::{ApiError, Client, Directory, PrRole, PrState, Vote};
 
 /// Request line and Authorization header of each request.
 type Seen = Arc<Mutex<Vec<(String, String)>>>;
@@ -157,8 +157,10 @@ fn my_pull_requests_from_every_project() {
             WEB_PULLS
         }
     });
-    let pulls = Client::with_base(&base, "contoso", "secret")
-        .my_pulls(PrState::Active)
+    let client = Client::with_base(&base, "contoso", "secret");
+    let directory = client.directory().unwrap();
+    let pulls = client
+        .pulls(&directory, PrRole::Mine, PrState::Active)
         .unwrap();
     assert!(pulls.skipped.is_empty());
     let pulls = pulls.pulls;
@@ -195,7 +197,8 @@ fn a_project_that_does_not_answer_is_skipped() {
                 web
             }
         });
-        Client::with_base(&base, "contoso", "secret").my_pulls(PrState::Active)
+        let client = Client::with_base(&base, "contoso", "secret");
+        client.pulls(&client.directory().unwrap(), PrRole::Mine, PrState::Active)
     };
     let list = shop_only(SHOP_PULLS, "no json").unwrap();
     assert_eq!(list.pulls.iter().map(|p| p.id).collect::<Vec<_>>(), [7]);
@@ -207,7 +210,43 @@ fn a_project_that_does_not_answer_is_skipped() {
 fn a_refused_token_stops_the_pull_requests() {
     let (base, _) = server(401, "application/json", "{}");
     assert_eq!(
-        Client::with_base(&base, "contoso", "bad").my_pulls(PrState::All),
+        Client::with_base(&base, "contoso", "bad").directory(),
         Err(ApiError::Unauthorized)
     );
+}
+
+#[test]
+fn pull_requests_to_review_with_my_own_vote() {
+    const REVIEW: &str = r#"{"value":[
+{"pullRequestId":11,"title":"Not voted","status":"active","creationDate":"2026-12-02T08:00:00Z",
+ "repository":{"id":"r1","name":"api","project":{"name":"My Shop"}},
+ "reviewers":[{"id":"USER-1","displayName":"Me","vote":0},{"id":"x","displayName":"Other","vote":10}]},
+{"pullRequestId":10,"title":"Approved","status":"active","creationDate":"2026-12-01T08:00:00Z",
+ "repository":{"id":"r1","name":"api","project":{"name":"My Shop"}},
+ "reviewers":[{"id":"user-1","displayName":"Me","vote":10}]}]}"#;
+    let (base, seen) = routed(200, "application/json", |line| {
+        if line.contains("/My%20Shop/") {
+            REVIEW
+        } else {
+            r#"{"value":[]}"#
+        }
+    });
+    let directory = Directory {
+        user: "user-1".into(),
+        repos: tak::azure::parse_repos(TWO_PROJECTS).unwrap(),
+    };
+    let list = Client::with_base(&base, "contoso", "secret")
+        .pulls(&directory, PrRole::Review, PrState::Active)
+        .unwrap();
+    let votes: Vec<_> = list.pulls.iter().map(|p| (p.id, p.my_vote)).collect();
+    assert_eq!(votes, [(11, Some(Vote::None)), (10, Some(Vote::Approved))]);
+    let seen = seen.lock().unwrap();
+    assert_eq!(
+        seen.len(),
+        2,
+        "with a known directory only one request per project"
+    );
+    assert!(seen
+        .iter()
+        .all(|(l, _)| l.contains("searchCriteria.reviewerId=user-1&")));
 }

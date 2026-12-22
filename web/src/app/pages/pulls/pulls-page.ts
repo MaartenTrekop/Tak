@@ -6,9 +6,11 @@ import { Ui } from '../../core/ui';
 import { when } from '../../shared/format';
 import { Icon } from '../../shared/icon';
 import { PLATFORM } from '../../shared/shortcuts';
-import { PrFilter, PullRequest, Pulls, prTone } from './pulls.service';
+import { PrFilter, PrRole, PullRequest, Pulls, prTone } from './pulls.service';
 
 const FILTERS: [PrFilter, string][] = [['active', 'Active'], ['completed', 'Completed'], ['abandoned', 'Abandoned'], ['all', 'All']];
+
+const ROLES: [PrRole, string][] = [['mine', 'Created by me'], ['review', 'To review']];
 
 @Component({
   selector: 'div[takPullsPage]',
@@ -47,15 +49,20 @@ const FILTERS: [PrFilter, string][] = [['active', 'Active'], ['completed', 'Comp
     <section class="panel col" id="pr-list-panel" [attr.aria-label]="t('Pull requests')" [hidden]="setup()">
       <div class="panel-head">
         <div class="col tight grow">
-          <h2>{{ t('My pull requests') }}</h2>
+          <h2>{{ t('Pull requests') }}</h2>
           <span id="pr-meta" class="small muted">{{ meta() }}</span>
+        </div>
+        <div class="segs" role="group" [attr.aria-label]="t('Whose pull requests')">
+          @for (r of roles; track r[0]) {
+            <button type="button" [id]="'pr-role-' + r[0]" class="seg" [class.on]="pr.role === r[0]" [attr.aria-pressed]="pr.role === r[0]" (click)="svc.setRole(r[0])">{{ t(r[1]) }}@if (r[0] === 'review' && pr.toReview) {&nbsp;<span class="count">{{ pr.toReview }}</span>}</button>
+          }
         </div>
         <div class="segs" role="group" [attr.aria-label]="t('Which pull requests')">
           @for (f of filters; track f[0]) {
             <button type="button" [id]="'pr-filter-' + f[0]" class="seg" [class.on]="pr.filter === f[0]" [attr.aria-pressed]="pr.filter === f[0]" (click)="svc.setFilter(f[0])">{{ t(f[1]) }}</button>
           }
         </div>
-        <button type="button" id="pr-refresh" class="btn icon" [attr.aria-label]="t('Refresh')" [title]="t('Refresh')" [disabled]="pr.loading" (click)="svc.load()">
+        <button type="button" id="pr-refresh" class="btn icon" [attr.aria-label]="t('Refresh')" [title]="t('Refresh')" [disabled]="pr.loading" (click)="svc.load(false, true)">
           <svg [takIcon]="['M20 12a8 8 0 1 1-2.34-5.66', 'M20 4v5h-5']"></svg>
         </button>
       </div>
@@ -97,7 +104,7 @@ const FILTERS: [PrFilter, string][] = [['active', 'Active'], ['completed', 'Comp
                       }
                       @if (p.reviewers.length > 4) {<span class="small muted">+{{ p.reviewers.length - 4 }}</span>}
                     </span>
-                    <span [attr.class]="'small pl-state pr-state ' + tone(p)">{{ svc.stateText(p) }}</span>
+                    <span [attr.class]="'small pl-state pr-state ' + rowTone(p)">{{ rowText(p) }}</span>
                     <span class="small muted pl-when">{{ whenIso(p.closed || p.created) }}</span>
                   </button>
                 </li>
@@ -164,6 +171,7 @@ export class PullsPage {
   protected readonly t = this.i18n.t;
   protected readonly tone = prTone;
   protected readonly filters = FILTERS;
+  protected readonly roles = ROLES;
 
   private readonly orgInput = viewChild<ElementRef<HTMLInputElement>>('org');
   private readonly tokenInput = viewChild<ElementRef<HTMLInputElement>>('token');
@@ -192,10 +200,22 @@ export class PullsPage {
 
   protected emptyText(): string {
     const t = this.t;
+    if (this.svc.state().role === 'review') return t('No pull requests with you as a reviewer.');
     return ({
       active: t('You have no open pull requests.'), completed: t('No completed pull requests.'),
       abandoned: t('No abandoned pull requests.'), all: t('You have not created any pull requests yet.'),
     } as Record<PrFilter, string>)[this.svc.state().filter];
+  }
+
+  /// In the list to review your own vote counts; otherwise the state of the pull request.
+  protected rowText(p: PullRequest): string {
+    if (this.svc.state().role !== 'review' || p.status !== 'active' || p.draft || !p.myVote) return this.svc.stateText(p);
+    return p.myVote === 'none' ? this.t('Waits for your vote') : this.t('You: {vote}', { vote: this.svc.voteText(p.myVote) });
+  }
+
+  protected rowTone(p: PullRequest): string {
+    if (this.svc.state().role !== 'review' || p.status !== 'active' || p.draft || !p.myVote) return prTone(p);
+    return p.myVote === 'none' ? 'waiting' : 'muted';
   }
 
   /// The dot reuses the Pipelines colours; a completed pull request is green.

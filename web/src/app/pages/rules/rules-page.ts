@@ -76,6 +76,9 @@ import { RulesService, Tone } from './rules.service';
                   <ul class="mono">@for (file of step.files; track $index) {<li>{{ file }}</li>}</ul>
                 }
               </div>
+              @if (rules.canBringBack(step)) {
+                <button type="button" class="btn tiny step-back" [attr.aria-label]="t('Bring back {name}', { name: step.branch })" [disabled]="store.busyNow()" (click)="rules.bringBack(step)">{{ t('Bring back') }}</button>
+              }
             </div>
           } @empty {
             <div class="empty">{{ t('No branches match this rule.') }}</div>

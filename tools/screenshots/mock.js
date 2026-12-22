@@ -146,6 +146,14 @@
       reviewers: [who('Pim Jansen', 'none')],
     }),
   ];
+  const reviews = [
+    pr(1290, 'TRAIL-163 Share a route with a friend', 'trailmap', 'feature/TRAIL-163-share-route', 'main', 35, {
+      myVote: 'none', reviewers: [who('Maarten Trekop', 'none', true), who('Joris Bakker', 'approved')],
+    }),
+    pr(1271, 'TRAIL-149 Smaller map tiles', 'trailmap', 'feature/TRAIL-149-smaller-tiles', 'main', 60 * 26, {
+      myVote: 'approved', reviewers: [who('Maarten Trekop', 'approved')],
+    }),
+  ];
 
   async function invoke(command, args) {
     switch (command) {
@@ -231,7 +239,7 @@
       };
       case 'commit_diff': return diff;
       case 'azure_info': return { organization: args.account === 'work' ? 'contoso' : null };
-      case 'azure_pull_requests': return { pulls: pulls.filter((p) => args.state === 'all' || p.status === args.state), skipped: [] };
+      case 'azure_pull_requests': return { pulls: (args.role === 'review' ? reviews : pulls).filter((p) => args.state === 'all' || p.status === args.state), skipped: [] };
       default: return null;
     }
   }

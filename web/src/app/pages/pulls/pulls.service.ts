@@ -12,6 +12,8 @@ import { Workspace } from '../../core/workspace';
 /// Refresh every 2 minutes while the page is open and the window has focus.
 const PR_REFRESH_MS = 120000;
 
+/// Created by the user, or with the user as a reviewer.
+export type PrRole = 'mine' | 'review';
 export type PrFilter = 'active' | 'completed' | 'abandoned' | 'all';
 export type Vote = 'approved' | 'suggestions' | 'none' | 'waiting' | 'rejected';
 
@@ -36,6 +38,8 @@ export interface PullRequest {
   created: string;
   closed: string | null;
   reviewers: Reviewer[];
+  /** Your own vote, if you are a reviewer. */
+  myVote?: Vote | null;
   url: string;
   /** The remote of the open repository that points at this repository. */
   localRemote: string | null;
@@ -53,10 +57,12 @@ interface PrState {
   provider: string | null;
   /** The organization; null without a token, undefined while checking. */
   org: string | null | undefined;
+  role: PrRole;
   filter: PrFilter;
   pulls: PullRequest[];
-  /** The number of active pull requests, for the menu; null when unknown. */
-  active: number | null;
+  /** How many open pull requests wait for your vote, for the menu; null when unknown. */
+  toReview: number | null;
+  counted: number;
   selected: number | null;
   /** Projects that did not answer; their pull requests are missing from the list. */
   skipped: string[];
@@ -80,7 +86,7 @@ export function prTone(pr: PullRequest): 'ok' | 'bad' | 'running' | 'waiting' | 
 
 export const approves = (vote: Vote): boolean => vote === 'approved' || vote === 'suggestions';
 
-/// The pull requests the user created on Azure DevOps, for the active account and across
+/// The pull requests the user created or has to review on Azure DevOps, for the active account and across
 /// every project of its organization; not tied to the open repository. The token is the
 /// one from the clone dialog and stays on the Rust side.
 @Injectable({ providedIn: 'root' })
@@ -93,10 +99,12 @@ export class Pulls extends Versioned<PrState> {
   private readonly work = lazy(Work);
   private readonly workspace = lazy(Workspace);
   private timer: ReturnType<typeof setTimeout> | null = null;
+  /// Counts the loads, so an answer that was overtaken is recognised.
+  private turn = 0;
 
   constructor() {
     super({
-      account: null, provider: null, org: undefined, filter: 'active', pulls: [], skipped: [], active: null, selected: null,
+      account: null, provider: null, org: undefined, role: 'mine', filter: 'active', pulls: [], skipped: [], toReview: null, counted: 0, selected: null,
       error: null, loading: false, loaded: 0, repoAt: null, confirmRemove: false,
     });
     window.addEventListener('tak:pr-tick', () => { if (this.visible()) this.load(true); });
@@ -161,44 +169,85 @@ export class Pulls extends Versioned<PrState> {
       }
     }
     const changed = before !== `${pr.account}|${pr.org}`;
-    if (changed) Object.assign(pr, { pulls: [], skipped: [], selected: null, active: null, loaded: 0 });
+    if (changed) Object.assign(pr, { pulls: [], skipped: [], selected: null, toReview: null, counted: 0, loaded: 0 });
     this.touch();
     return changed;
   }
 
   /// Fetches the list. `quiet`: keep the current list on screen without a loading text.
-  async load(quiet = false): Promise<void> {
+  /// `fresh`: also ask again which projects there are; Tak remembers those for a while.
+  async load(quiet = false, fresh = false): Promise<void> {
     const pr = this.raw;
     if (!pr.account || !pr.org || pr.loading) return;
     pr.loading = true;
+    const turn = ++this.turn;
     if (!quiet) this.touch();
     const account = pr.account;
-    const filter = pr.filter;
+    const { role, filter } = pr;
     const repo = this.store.repo();
     try {
-      const { pulls, skipped } = await this.tauri.invoke<{ pulls: PullRequest[]; skipped: string[] }>('azure_pull_requests', { account, state: filter, path: repo });
-      // The account or filter changed while waiting: this answer is old.
-      if (pr.account !== account || pr.filter !== filter) return;
+      const { pulls, skipped } = await this.tauri.invoke<{ pulls: PullRequest[]; skipped: string[] }>('azure_pull_requests', { account, role, state: filter, fresh, path: repo });
+      // The account, list or filter changed while waiting: this answer is old.
+      if (pr.account !== account || pr.role !== role || pr.filter !== filter) return;
       pr.pulls = pulls;
       pr.skipped = skipped;
       pr.error = null;
       pr.loaded = Date.now();
       pr.repoAt = repo;
-      if (filter === 'active') pr.active = pulls.length;
-      else if (filter === 'all') pr.active = pulls.filter((p) => p.status === 'active').length;
+      if (role === 'review' && filter === 'active') this.setToReview(pulls);
+      else if (Date.now() - pr.counted > PR_REFRESH_MS) void this.countReviews();
       if (!pulls.some((p) => p.id === pr.selected)) pr.selected = pulls[0]?.id ?? null;
     } catch (e) {
-      pr.error = e;
+      if (turn === this.turn) pr.error = e;
     } finally {
-      pr.loading = false;
-      this.touch();
-      this.schedule();
+      if (turn === this.turn) {
+        pr.loading = false;
+        this.touch();
+        this.schedule();
+      }
     }
+  }
+
+  private setToReview(pulls: PullRequest[]): void {
+    this.raw.toReview = pulls.filter((p) => p.myVote === 'none' && !p.draft).length;
+    this.raw.counted = Date.now();
+  }
+
+  /// Only the number for the menu. An error is not worth a message: the page shows it.
+  private async countReviews(): Promise<void> {
+    const pr = this.raw;
+    const account = pr.account;
+    if (!account || !pr.org) return;
+    pr.counted = Date.now();
+    try {
+      const { pulls } = await this.tauri.invoke<{ pulls: PullRequest[] }>('azure_pull_requests', { account, role: 'review', state: 'active', fresh: false, path: null });
+      if (pr.account !== account) return;
+      this.setToReview(pulls);
+      this.touch();
+    } catch {
+      // The next refresh tries again.
+    }
+  }
+
+  /// Your open pull request for a branch of the open repository, if the list has it.
+  openFor(branch: string): PullRequest | null {
+    const pr = this.raw;
+    if (pr.role !== 'mine' || pr.repoAt !== this.store.repo()) return null;
+    return pr.pulls.find((p) => p.status === 'active' && p.localRemote && p.sourceBranch === branch) || null;
+  }
+
+  setRole(role: PrRole): void {
+    if (this.raw.role === role) return;
+    this.patch({ role, pulls: [], skipped: [], selected: null });
+    // An answer that is still on its way is for the other list and will be ignored.
+    this.raw.loading = false;
+    this.load();
   }
 
   setFilter(filter: PrFilter): void {
     if (this.raw.filter === filter) return;
     this.patch({ filter, pulls: [], skipped: [], selected: null });
+    this.raw.loading = false;
     this.load();
   }
 
@@ -307,6 +356,6 @@ export class Pulls extends Versioned<PrState> {
     if (!this.store.feat('pulls')) return;
     const changed = await this.loadInfo();
     const pr = this.raw;
-    if (pr.org && pr.filter === 'active' && (changed || this.stale(false))) await this.load(true);
+    if (pr.org && (changed || Date.now() - pr.counted > PR_REFRESH_MS)) await this.countReviews();
   }
 }

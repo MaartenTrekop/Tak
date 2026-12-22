@@ -22,6 +22,8 @@ export interface Branch {
   subject: string;
   /** The upstream is this branch's own remote branch: it can be renamed or deleted along. */
   ownRemote?: boolean;
+  /** Its remote is on GitHub or Azure DevOps: a pull request can be made for it. */
+  newPr?: boolean;
 }
 
 export interface Commit {
@@ -117,6 +119,8 @@ export interface Step {
   files: string[];
   changed: boolean;
   blocked: boolean;
+  /** For a deleted branch the commit it pointed to. */
+  tip?: string | null;
 }
 
 export interface RuleResult {

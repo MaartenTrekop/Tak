@@ -1181,3 +1181,20 @@ Object.assign(NL, {
   'Fetched, but {names} could not be reached. Check its address under Remotes.': 'Opgehaald, maar {names} was niet bereikbaar. Controleer het adres onder Remotes.',
   'No answer from {projects}. Pull requests in there are missing here.': 'Geen antwoord van {projects}. Pull requests daaruit ontbreken hier.',
 });
+Object.assign(NOTICES.en, { no_pr_page: 'This branch is not on GitHub or Azure DevOps yet. Push it first.' });
+Object.assign(NOTICES.nl, { no_pr_page: 'Deze branch staat nog niet op GitHub of Azure DevOps. Push hem eerst.' });
+Object.assign(NL, {
+  'Would delete: squash-merged into the base': 'Zou verwijderen: met squash samengevoegd in de basis',
+  'Deleted: was squash-merged into the base': 'Verwijderd: was met squash samengevoegd in de basis',
+  'Bring back': 'Terughalen',
+  'Bring back {name}': '{name} terughalen',
+  'Created by me': 'Door mij gemaakt',
+  'To review': 'Te beoordelen',
+  'Whose pull requests': 'Van wie',
+  'No pull requests with you as a reviewer.': 'Geen pull requests met jou als reviewer.',
+  'Waits for your vote': 'Wacht op jouw stem',
+  'You: {vote}': 'Jij: {vote}',
+  '{n} to review': '{n} te beoordelen',
+  'Create pull request': 'Pull request maken',
+  'Open pull request': 'Pull request openen',
+});

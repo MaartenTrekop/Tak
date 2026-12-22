@@ -21,7 +21,9 @@ export const STEP_TEXT: Record<string, string> = {
   dirty_worktree: 'Stopped: the working tree has changes',
   in_worktree: 'Stopped: the branch is open in another folder',
   would_delete: 'Would delete',
+  would_delete_squashed: 'Would delete: squash-merged into the base',
   deleted: 'Deleted',
+  deleted_squashed: 'Deleted: was squash-merged into the base',
   not_merged: 'Kept: not merged into the base',
   is_current: 'Kept: this is the current branch',
   base_missing: 'Stopped: the base branch does not exist',
@@ -116,6 +118,19 @@ export class RulesService {
       total.blocked += steps.filter((x) => x.blocked).length;
     }
     return total;
+  }
+
+  /// Can this deleted branch come back? Not if there is a branch with that name again.
+  canBringBack = (step: Step): boolean => !!step.tip && !(this.store.snap()?.branches || []).some((b) => !b.remote && b.name === step.branch);
+
+  /// Puts a branch the rule deleted back where it was.
+  bringBack(step: Step): Promise<void> {
+    const t = this.i18n.t;
+    return this.ui.act(t('Restoring'), async () => {
+      await this.tauri.invoke('branch_create', { path: this.store.repo(), name: step.branch, start: step.tip, checkout: false, publish: false });
+      await this.workspace.refresh();
+      this.ui.note(t('Branch {name} is back.', { name: step.branch }), 'ok');
+    });
   }
 
   setEnabled(rule: Rule, enabled: boolean): Promise<void> {
